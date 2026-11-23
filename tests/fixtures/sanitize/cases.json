@@ -808,5 +808,50 @@
     "name": "height style only on tr",
     "input": "<table><tbody><tr><td style=\"height: 40px\">a</td></tr></tbody></table><p style=\"height: 40px\">b</p>",
     "expected": "<table><tbody><tr><td>a</td></tr></tbody></table><p>b</p>"
+  },
+  {
+    "name": "comment anchor stripped by default",
+    "input": "<p><span data-vive-comment=\"c1\">not</span> düz</p>",
+    "expected": "<p><span>not</span> düz</p>"
+  },
+  {
+    "name": "comment anchor kept",
+    "input": "<p><span data-vive-comment=\"c1\" onclick=\"x()\">not</span></p>",
+    "options": {
+      "comments": "keep"
+    },
+    "expected": "<p><span data-vive-comment=\"c1\">not</span></p>"
+  },
+  {
+    "name": "comment anchor with a colour",
+    "input": "<p><span data-vive-comment=\"c1\" style=\"color: #ff0000\">not</span></p>",
+    "options": {
+      "comments": "keep"
+    },
+    "expected": "<p><span data-vive-comment=\"c1\" style=\"color: #ff0000\">not</span></p>"
+  },
+  {
+    "name": "comment anchor with a bad id",
+    "input": "<p><span data-vive-comment=\"&quot;><img src=x>\">a</span><span data-vive-comment=\"\">b</span><span data-vive-comment=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\">c</span></p>",
+    "options": {
+      "comments": "keep"
+    },
+    "expected": "<p><span>a</span><span>b</span><span>c</span></p>"
+  },
+  {
+    "name": "comment anchor inside a footnote",
+    "input": "<p>a<sup data-footnote=\"\"><span data-vive-comment=\"c1\">not</span></sup></p>",
+    "options": {
+      "comments": "keep"
+    },
+    "expected": "<p>a<sup data-footnote=\"\">not</sup></p>"
+  },
+  {
+    "name": "comment anchor inside a link",
+    "input": "<p><a href=\"https://example.com\"><span data-vive-comment=\"c1\">bağ</span></a></p>",
+    "options": {
+      "comments": "keep"
+    },
+    "expected": "<p><a rel=\"noopener noreferrer nofollow\" href=\"https://example.com\"><span data-vive-comment=\"c1\">bağ</span></a></p>"
   }
 ]

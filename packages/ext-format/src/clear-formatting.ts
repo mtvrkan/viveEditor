@@ -1,5 +1,5 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
-import type { Mark } from 'prosemirror-model'
+import { defineExtension, type Extension, isAnnotationMark } from '@viveeditor/core'
+import type { Mark, MarkType } from 'prosemirror-model'
 import type { Command } from 'prosemirror-state'
 
 export interface ClearFormattingOptions {
@@ -16,7 +16,9 @@ declare module '@viveeditor/core' {
 function clearFormatting(options: ClearFormattingOptions): Command {
   return (state, dispatch) => {
     const { from, to, empty, $from } = state.selection
-    const removable = (mark: Mark): boolean => !options.keepMarks.includes(mark.type.name)
+    const kept = (type: MarkType): boolean =>
+      options.keepMarks.includes(type.name) || isAnnotationMark(type)
+    const removable = (mark: Mark): boolean => !kept(mark.type)
     const transaction = state.tr
     let changed = false
 
@@ -28,7 +30,7 @@ function clearFormatting(options: ClearFormattingOptions): Command {
       }
     } else {
       for (const type of Object.values(state.schema.marks)) {
-        if (options.keepMarks.includes(type.name) || !state.doc.rangeHasMark(from, to, type)) {
+        if (kept(type) || !state.doc.rangeHasMark(from, to, type)) {
           continue
         }
         transaction.removeMark(from, to, type)

@@ -26,6 +26,8 @@ const MENTION_ID = new RegExp(
   `^(?!.*\\.\\.)[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,${limits.maxMentionId - 1}}$`,
 )
 
+const COMMENT_ID = new RegExp(`^[A-Za-z0-9_-]{1,${limits.maxCommentId}}$`)
+
 export const byteLength = (value: string): number => Buffer.byteLength(value, 'utf8')
 
 export const lowerAscii = (value: string): string =>
@@ -53,6 +55,8 @@ const isHidden = (code: number): boolean =>
   code === 0xfeff
 
 export const isMentionId = (value: string): boolean => MENTION_ID.test(value)
+
+export const isCommentId = (value: string): boolean => COMMENT_ID.test(value)
 
 export function cleanMentionLabel(value: string): string {
   let result = ''

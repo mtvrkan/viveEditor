@@ -187,6 +187,8 @@ export declare const REMOTE_META = "viveRemote";
 export declare function isRemote(transaction: Transaction): boolean;
 export declare function getNodeType(schema: Schema, name: string): NodeType;
 export declare function getMarkType(schema: Schema, name: string): MarkType;
+export declare const ANNOTATION_GROUP = "annotation";
+export declare function isAnnotationMark(type: MarkType): boolean;
 export declare const DEFAULT_ALLOWED_PROTOCOLS: readonly string[];
 export declare function isAllowedUrl(url: string, protocols?: readonly string[]): boolean;
 export type { AttributeSpec, CommandFactories, CommandFactory, CommandName, CommandRegistry, EditorCommands, EditorContent, EditorEventMap, EditorOptions, EditorQueries, EditorRect, EditorSelection, Extension, ExtensionConfig, ExtensionContext, FoundItem, GlobalAttributes, JSONContent, JSONMark, QueryFactories, QueryFactory, QueryName, QueryRegistry, ViveEditorErrorCode };

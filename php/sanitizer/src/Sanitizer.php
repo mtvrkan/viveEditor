@@ -18,6 +18,7 @@ final class Sanitizer
     private HTMLDocument $document;
     private int $maxTags;
     private bool $embeds;
+    private bool $comments;
     private bool $allowBase64;
     private bool $allowRelative;
     private array $fonts;
@@ -27,6 +28,7 @@ final class Sanitizer
         $this->document = HTMLDocument::createEmpty();
         $this->maxTags = $options['maxTags'] ?? Profile::limit('maxTags');
         $this->embeds = ($options['embeds'] ?? false) === true;
+        $this->comments = ($options['comments'] ?? 'strip') === 'keep';
         $this->allowBase64 = ($options['allowBase64'] ?? false) === true;
         $this->allowRelative = ($options['allowRelativeImages'] ?? false) === true;
         $this->fonts = isset($options['fontFamilies'])
@@ -443,6 +445,12 @@ final class Sanitizer
                     ? $this->styleOf($tag, $source, $context['inFontSize'] ? 'font-size' : null)
                     : null;
                 $next['inFontSize'] = $next['inFontSize'] || ($tag === 'span' && self::hasStyle($attributes, 'font-size'));
+                if ($tag === 'span' && $attributes !== null && $this->comments) {
+                    $comment = $source['data-vive-comment'] ?? null;
+                    if ($comment !== null && Values::isCommentId($comment)) {
+                        $attributes = [['data-vive-comment', $comment], ...$attributes];
+                    }
+                }
         }
 
         if ($attributes === null) {

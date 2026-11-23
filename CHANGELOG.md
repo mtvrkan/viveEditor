@@ -4,6 +4,8 @@
 
 ### Added
 
+- Server-side sanitizers can keep or remove comment anchors (removed by default), PHP validates comment threads exactly like the browser, and Laravel gets a threads cast while its HTML cast keeps comment anchors for editing. [2026-11-23]
+- Comments package: comment anchors in the document that can overlap and survive clear formatting and the format painter, plus a validated thread store kept beside the content. [2026-11-23]
 - Core hooks for comments, track changes and collaboration: extensions can replace the undo history and rewrite local edits before they apply, remote edits can be marked, and the change event says whether an edit was remote (autosave and the character limit skip remote edits). [2026-11-23]
 - Images get four corner handles with a live size badge (double-click resets to natural size) and a Crop dialog with ratio presets and keyboard control; the cropped file goes through the normal upload path. [2026-11-23]
 - Tables can be resized by touch: grips appear on a tapped cell's column and row borders on phones and tablets. [2026-11-23]

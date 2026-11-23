@@ -1,5 +1,5 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
-import type { Mark } from 'prosemirror-model'
+import { defineExtension, type Extension, isAnnotationMark } from '@viveeditor/core'
+import type { Mark, MarkType } from 'prosemirror-model'
 import {
   type Command,
   type EditorState,
@@ -60,11 +60,13 @@ function applyFormat(options: FormatPainterOptions): Command {
     if (!copied || empty) return false
     if (dispatch) {
       const transaction = state.tr
+      const painted = (type: MarkType): boolean =>
+        !options.keepMarks.includes(type.name) && !isAnnotationMark(type)
       for (const type of Object.values(state.schema.marks)) {
-        if (!options.keepMarks.includes(type.name)) transaction.removeMark(from, to, type)
+        if (painted(type)) transaction.removeMark(from, to, type)
       }
       for (const mark of copied) {
-        if (!options.keepMarks.includes(mark.type.name)) transaction.addMark(from, to, mark)
+        if (painted(mark.type)) transaction.addMark(from, to, mark)
       }
       dispatch(transaction.setMeta(painterKey, null))
     }

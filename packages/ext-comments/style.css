@@ -1,0 +1,8 @@
+.vive-content [data-vive-comment] {
+  background: var(--ve-comment, hsl(45 100% 60% / 0.28));
+  border-bottom: 2px solid var(--ve-comment-line, hsl(40 95% 48%));
+}
+
+.vive-content .vive-comment-active {
+  background: var(--ve-comment-active, hsl(42 100% 55% / 0.55));
+}

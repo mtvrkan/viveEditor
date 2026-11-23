@@ -16,3 +16,10 @@ export function getMarkType(schema: Schema, name: string): MarkType {
   }
   return type
 }
+
+export const ANNOTATION_GROUP = 'annotation'
+
+export function isAnnotationMark(type: MarkType): boolean {
+  const group = type.spec.group
+  return typeof group === 'string' && group.split(' ').includes(ANNOTATION_GROUP)
+}

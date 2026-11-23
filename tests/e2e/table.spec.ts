@@ -324,8 +324,17 @@ test.describe('touch grips', () => {
         [cell, table, surface(page)].map((locator) => locator.evaluate(touchAction)),
       ),
     ).toEqual(['auto', 'auto', 'auto'])
-    await page.evaluate(() => window.scrollBy(0, 40))
-    await expect(grip(page, 'column')).toBeHidden()
+    await grip(page, 'column').evaluate(
+      (element) =>
+        new Promise<void>((resolve) => {
+          const check = (): void => {
+            if (element.checkVisibility()) requestAnimationFrame(check)
+            else resolve()
+          }
+          window.scrollBy(0, 40)
+          check()
+        }),
+    )
     await expect(grip(page, 'column')).toBeVisible()
   })
 })

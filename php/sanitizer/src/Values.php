@@ -60,6 +60,11 @@ final class Values
             || $code === 0xfeff;
     }
 
+    public static function isCommentId(string $value): bool
+    {
+        return self::matches('/\A[A-Za-z0-9_-]{1,' . Profile::limit('maxCommentId') . '}\z/D', $value);
+    }
+
     public static function isMentionId(string $value): bool
     {
         $max = Profile::limit('maxMentionId') - 1;

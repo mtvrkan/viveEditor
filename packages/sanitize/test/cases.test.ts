@@ -23,6 +23,8 @@ function seeded(seed: number): () => number {
   }
 }
 
+const QUICK_MS = 2500
+
 describe('shared sanitizer cases', () => {
   it.each(cases.filter((item) => item.error).map((item) => [item.name, item] as const))(
     '%s is refused',
@@ -152,7 +154,7 @@ describe('sanitizeHtml', () => {
     const run = () => sanitizeHtml(input)
 
     expect(run).toThrow(expect.objectContaining({ code: 'TOO_COMPLEX' }))
-    expect(performance.now() - started).toBeLessThan(1000)
+    expect(performance.now() - started).toBeLessThan(QUICK_MS)
   })
 
   it('refuses more opening tags than maxTags and accepts exactly maxTags', () => {

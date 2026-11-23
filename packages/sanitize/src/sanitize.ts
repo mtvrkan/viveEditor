@@ -23,6 +23,7 @@ import {
   type FontFamilies,
   fontFamilyMap,
   type ImagePolicy,
+  isCommentId,
   isMentionId,
   lowerAscii,
   takeCodePoints,
@@ -39,6 +40,7 @@ export interface SanitizeOptions {
   maxBytes?: number
   maxTags?: number
   fontFamilies?: readonly string[]
+  comments?: 'strip' | 'keep'
 }
 
 export type SanitizeErrorCode = 'TOO_LARGE' | 'TOO_COMPLEX'
@@ -65,6 +67,7 @@ interface Context {
 
 interface Settings {
   embeds: boolean
+  comments: boolean
   image: ImagePolicy
   fonts: FontFamilies
 }
@@ -431,6 +434,12 @@ function element(
         ? styleOf(tag, source, settings.fonts, context.inFontSize ? 'font-size' : null)
         : null
       next.inFontSize ||= tag === 'span' && hasStyle(attributes, 'font-size')
+      if (tag === 'span' && attributes !== null && settings.comments) {
+        const comment = source.get('data-vive-comment')
+        if (comment !== undefined && isCommentId(comment)) {
+          attributes = [['data-vive-comment', comment], ...attributes]
+        }
+      }
   }
 
   if (attributes === null) {
@@ -490,6 +499,7 @@ export function sanitizeHtml(input: string, options: SanitizeOptions = {}): stri
   }
   const settings: Settings = {
     embeds: options.embeds === true,
+    comments: options.comments === 'keep',
     image: {
       allowBase64: options.allowBase64 === true,
       allowRelative: options.allowRelativeImages === true,

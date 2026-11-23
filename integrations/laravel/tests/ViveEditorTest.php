@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Viveeditor\Laravel\Casts\ViveHtml;
+use Viveeditor\Laravel\Casts\ViveThreads;
 use Viveeditor\Laravel\Facades\ViveEditor;
 use Viveeditor\Laravel\ViveEditorServiceProvider;
 use Viveeditor\Sanitizer\SanitizeException;
@@ -19,7 +20,7 @@ final class Article extends Model
 
     protected function casts(): array
     {
-        return ['body' => ViveHtml::class];
+        return ['body' => ViveHtml::class, 'threads' => ViveThreads::class];
     }
 }
 
@@ -104,6 +105,32 @@ final class ViveEditorTest extends TestCase
         $body = $article->body;
 
         $this->assertSame('', $body);
+    }
+
+    public function testCastKeepsCommentAnchorsForEditingButTheDirectiveStripsThem(): void
+    {
+        $article = new Article();
+
+        $article->body = '<p><span data-vive-comment="c1">not</span></p>';
+
+        $this->assertSame('<p><span data-vive-comment="c1">not</span></p>', $article->body);
+        $this->assertSame('<div><p><span>not</span></p></div>', Blade::render('<div>@viveHtml($body)</div>', ['body' => $article->body]));
+    }
+
+    public function testThreadsCastStoresOnlyValidThreads(): void
+    {
+        $article = new Article();
+        $thread = [
+            'id' => 't1',
+            'resolved' => false,
+            'comments' => [['id' => 'c1', 'author' => ['id' => 'u1', 'name' => 'Ada'], 'body' => 'Metin', 'created' => '2026-11-23T10:00:00.000Z']],
+        ];
+
+        $article->threads = [$thread, ['id' => 'bad id'], 'x'];
+
+        $this->assertSame([$thread], $article->threads);
+        $this->assertSame([], (new Article())->setRawAttributes(['threads' => '{broken'])->threads);
+        $this->assertSame([], (new Article())->setRawAttributes(['threads' => null])->threads);
     }
 
     public function testCastKeepsNull(): void

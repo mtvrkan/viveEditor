@@ -18,6 +18,8 @@ use Viveeditor\Sanitizer\Sanitizer;
 $clean = Sanitizer::sanitize($html, ['embeds' => true]);
 ```
 
+Comment anchors (`<span data-vive-comment>`) are removed unless you pass `'comments' => 'keep'` (for stored drafts, not for published pages). `Threads::cleanJson($json)` validates the comment threads saved next to the content with the same rules as the Node package and returns clean JSON (broken JSON becomes `[]`, over 2 MB throws `TOO_LARGE`).
+
 PHP 8.4+ with `ext-dom` and `ext-mbstring`, no other dependencies. Shares one allowlist and one test corpus with the Node package `@viveeditor/sanitize` and gives the same output. Keep `memory_limit` and the request body size at their usual values on endpoints that sanitize. See [Sanitize on the server](https://github.com/mtvrkan/viveeditor#sanitize-on-the-server).
 
 ## License

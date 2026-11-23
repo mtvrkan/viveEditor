@@ -38,6 +38,7 @@ export interface SanitizeProfile {
     readonly maxEmbedTitle: number
     readonly maxMentionId: number
     readonly maxMentionLabel: number
+    readonly maxCommentId: number
     readonly maxMathLength: number
     readonly maxMathDepth: number
     readonly maxFootnoteLength: number
