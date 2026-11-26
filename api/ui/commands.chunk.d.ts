@@ -77,6 +77,7 @@ interface Messages {
   deleteColumn: string;
   deleteTable: string;
   search: string;
+  comments: string;
   source: string;
   outline: string;
   accessibilityCheck: string;
@@ -128,6 +129,7 @@ interface Messages {
   categoryInsert: string;
   categoryParagraph: string;
   categoryLinks: string;
+  categoryReview: string;
   categoryDocument: string;
   panelLoading: string;
   panelFailed: string;

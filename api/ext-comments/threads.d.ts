@@ -62,4 +62,10 @@ export declare function createCommentId(): string;
 export declare function cleanComment(value: unknown): ThreadComment | null;
 export declare function cleanThread(value: unknown): Thread | null;
 export declare function cleanThreads(value: unknown): Thread[];
+export interface ReconcileOptions {
+  user: CommentAuthor;
+  moderator?: boolean;
+  now?: string;
+}
+export declare function reconcileThreads(stored: unknown, incoming: unknown, options: ReconcileOptions): Thread[];
 export declare function createThreadStore(initial?: unknown): ThreadStore;

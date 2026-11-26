@@ -13,6 +13,7 @@ use Viveeditor\Laravel\Casts\ViveThreads;
 use Viveeditor\Laravel\Facades\ViveEditor;
 use Viveeditor\Laravel\ViveEditorServiceProvider;
 use Viveeditor\Sanitizer\SanitizeException;
+use Viveeditor\Sanitizer\Threads;
 
 final class Article extends Model
 {
@@ -131,6 +132,60 @@ final class ViveEditorTest extends TestCase
         $this->assertSame([$thread], $article->threads);
         $this->assertSame([], (new Article())->setRawAttributes(['threads' => '{broken'])->threads);
         $this->assertSame([], (new Article())->setRawAttributes(['threads' => null])->threads);
+    }
+
+    public function testThreadsCastRefusesToSaveBrokenJson(): void
+    {
+        $article = new Article();
+
+        $this->expectException(SanitizeException::class);
+
+        $article->threads = '{broken';
+    }
+
+    public function testReconcileKeepsOtherPeoplesStoredComments(): void
+    {
+        $stored = [[
+            'id' => 't1',
+            'resolved' => false,
+            'comments' => [['id' => 'c1', 'author' => ['id' => 'u1', 'name' => 'Ada'], 'body' => 'Metin', 'created' => '2026-11-23T10:00:00.000Z']],
+        ]];
+        $article = (new Article())->setRawAttributes(['threads' => json_encode($stored, JSON_THROW_ON_ERROR)]);
+
+        $article->threads = Threads::reconcile($article->threads, '[]', ['user' => ['id' => 7, 'name' => 'Bora']]);
+
+        $this->assertSame($stored, $article->threads);
+    }
+
+    public function testEditorComponentAddsAThreadsFieldAndTheCurrentUser(): void
+    {
+        $thread = [
+            'id' => 't1',
+            'resolved' => false,
+            'comments' => [['id' => 'c1', 'author' => ['id' => 'u1', 'name' => 'Ada "A"'], 'body' => '</script>', 'created' => '2026-11-23T10:00:00.000Z']],
+        ];
+
+        $html = Blade::render(
+            '<x-viveeditor::editor name="body" threads-name="threads" :threads="$threads" :user="$user" />',
+            ['threads' => [$thread, ['id' => 'bad id']], 'user' => ['id' => 7, 'name' => 'Bora <b>']],
+        );
+
+        $this->assertStringContainsString('<input type="hidden" name="threads" id="vive-threads-threads" value="', $html);
+        $this->assertStringContainsString('data-threads="vive-threads-threads"', $html);
+        $this->assertStringContainsString('data-user-id="7" data-user-name="Bora &lt;b&gt;"', $html);
+        $this->assertStringNotContainsString('</script>', $html);
+        $this->assertStringNotContainsString('bad id', $html);
+        preg_match('/value="([^"]*)"/', $html, $match);
+        $this->assertSame([$thread], json_decode(html_entity_decode($match[1]), true));
+    }
+
+    public function testEditorComponentLeavesTheThreadsFieldOutByDefault(): void
+    {
+        $html = Blade::render('<x-viveeditor::editor name="body" :user="$user" />', ['user' => ['id' => 1]]);
+
+        $this->assertStringNotContainsString('data-threads', $html);
+        $this->assertStringNotContainsString('data-user-id', $html);
+        $this->assertStringNotContainsString('type="hidden"', $html);
     }
 
     public function testCastKeepsNull(): void

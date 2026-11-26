@@ -19,6 +19,7 @@ export interface ToolSpec {
   narrowCollapse?: number
   popup?: 'menu' | 'dialog'
   enabledQuery?: string
+  plugin?: boolean
 }
 
 export interface BlockSpec {
@@ -307,6 +308,16 @@ export const TOOL_GROUPS: readonly (readonly ToolSpec[])[] = [
       collapse: 2,
       popup: 'dialog',
     },
+    {
+      id: 'comments',
+      command: 'addComment',
+      label: 'comments',
+      icon: 'comment',
+      narrow: true,
+      collapse: 2,
+      narrowCollapse: 0,
+      plugin: true,
+    },
   ],
   [
     {
@@ -413,6 +424,7 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
   },
   { label: 'categoryParagraph', icon: 'alignLeft', tools: ['align', 'lineHeight'] },
   { label: 'categoryLinks', icon: 'link', tools: ['link', 'search'] },
+  { label: 'categoryReview', icon: 'comment', tools: ['comments'] },
   {
     label: 'categoryDocument',
     icon: 'file',
@@ -573,6 +585,7 @@ export interface ToolFilter {
   source: boolean
   files: boolean
   exclude?: readonly string[]
+  claimed?: ReadonlySet<string>
 }
 
 export function availableTools(filter: ToolFilter): (readonly ToolSpec[])[] {
@@ -580,6 +593,7 @@ export function availableTools(filter: ToolFilter): (readonly ToolSpec[])[] {
     group.filter(
       (tool) =>
         filter.has(tool.command) &&
+        (!tool.plugin || filter.claimed?.has(tool.id) === true) &&
         !filter.exclude?.includes(tool.id) &&
         (tool.id !== 'outline' || filter.has('toggleHeading')) &&
         (tool.id !== 'source' || filter.source) &&

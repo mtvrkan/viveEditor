@@ -1,5 +1,6 @@
 import type { Editor } from '@viveeditor/core'
 import type { CommandAccess } from './commands.js'
+import type { DocumentThreads } from './file-menu.js'
 import type { IconName } from './icons.js'
 import type { Locale, Messages } from './messages.js'
 
@@ -28,6 +29,8 @@ export interface UiPluginInstance {
   bubble?: readonly HTMLButtonElement[]
   handleKey?(event: KeyboardEvent): boolean
   update?(focused: boolean): void
+  tools?: Readonly<Record<string, (anchor: HTMLElement) => void>>
+  threads?: DocumentThreads
   isOpen?(): boolean
   destroy?(): void
 }
@@ -40,6 +43,8 @@ export interface PluginSet {
   isOpen(): boolean
   handleKey(event: KeyboardEvent): boolean
   update(focused: boolean): void
+  tools: ReadonlyMap<string, (anchor: HTMLElement) => void>
+  threads(): DocumentThreads | null
   destroy(): void
 }
 
@@ -57,7 +62,22 @@ export function startPlugins(
     }
   }
   const instances = plugins.flatMap((plugin) => guard<UiPluginInstance[]>([], () => [plugin(host)]))
+  const tools = new Map<string, (anchor: HTMLElement) => void>()
+  for (const plugin of instances) {
+    for (const [id, run] of Object.entries(plugin.tools ?? {})) {
+      if (!tools.has(id)) tools.set(id, (anchor) => guard(undefined, () => run(anchor)))
+    }
+  }
+  const owner = instances.find((plugin) => plugin.threads)?.threads
+  const documentThreads: DocumentThreads | null = owner
+    ? {
+        export: () => guard([], () => owner.export()),
+        import: (list) => guard(undefined, () => owner.import(list)),
+      }
+    : null
   return {
+    tools,
+    threads: () => documentThreads,
     slash: () => instances.flatMap((plugin) => plugin.slash ?? []),
     bubble: () => instances.flatMap((plugin) => plugin.bubble ?? []),
     isOpen: () => instances.some((plugin) => guard(false, () => plugin.isOpen?.() ?? false)),

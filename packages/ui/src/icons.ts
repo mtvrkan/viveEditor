@@ -56,6 +56,8 @@ export type IconName =
   | 'download'
   | 'print'
   | 'lineHeight'
+  | 'comment'
+  | 'close'
   | 'listStyle'
 
 const PATHS: Record<IconName, string> = {
@@ -63,6 +65,9 @@ const PATHS: Record<IconName, string> = {
     'M16 6.5C15.4 5 13.9 4 12 4c-2.2 0-4 1.3-4 3.2 0 1.3.8 2.2 2.2 2.8M4 12h16M8 17.3c.7 1.6 2.2 2.7 4.2 2.7 2.3 0 4-1.4 4-3.3 0-.7-.2-1.3-.6-1.7',
   code: 'm16 18 6-6-6-6M8 6l-6 6 6 6',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4',
+  close: 'M6 6l12 12M18 6 6 18',
+  comment:
+    'M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M8 8.5h8M8 11.5h5',
   arrowUp: 'M12 19V5M6 11l6-6 6 6',
   image:
     'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M4 16l4.5-4.5a1.5 1.5 0 0 1 2.1 0L16 17M14 14.5l1.5-1.5a1.5 1.5 0 0 1 2.1 0L20 15.5M15.5 7.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2',

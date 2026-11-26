@@ -2,7 +2,7 @@
 key: security
 title: Güvenlik ve CSP
 description: viveEditor güvensiz işaretlemeyi nasıl dışarıda tutar, sunucuda neden yeniden temizlersiniz ve CDN betiği hangi CSP ayarlarını ister.
-updated: 2026-11-01
+updated: 2026-11-23
 ---
 
 viveEditor sizi iki katmanda korur: editör yalnızca bilinen bir HTML kümesi üretir, sunucunuz da gönderilen her belgeyi yeniden temizler. Bu sayfa iki katmanı, CDN betiğinin ve ek dosyalarının istediği İçerik Güvenliği Politikası (CSP) ayarlarını ve bir güvenlik açığını nasıl bildireceğinizi anlatıyor.
@@ -34,7 +34,7 @@ Kaydederken temizleyin; kayıtlı HTML'i sayfaya basarken de bir temizleme yard�
 
 ### CDN betiği ve ek dosyaları
 
-CDN betiği üç ek dosyayı ilk kullanımda kendi klasöründen yükler: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` ve `viveeditor.panels.iife.js`. Her biri ana betiğe gömülü bir `sha384` parmak iziyle denetlenir.
+CDN betiği dört ek dosyayı ilk kullanımda kendi klasöründen yükler: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js` ve `viveeditor.review.iife.js`. Her biri ana betiğe gömülü bir `sha384` parmak iziyle denetlenir.
 
 - `script-src`, betiklerin bulunduğu klasöre izin vermelidir; örneğin tam sürümünüzle `https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/`.
 - `nonce` kullanıyorsanız onu ana betiğe koyun. Ek dosyalara da aynısı kopyalanır.

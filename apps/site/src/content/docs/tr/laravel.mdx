@@ -2,7 +2,7 @@
 key: laravel
 title: Laravel
 description: viveEditor'ü Laravel'e Blade bileşeni, yerel editör dosyaları, @viveHtml yönergesi ve temiz HTML için ViveHtml cast ile ekleyin.
-updated: 2026-11-01
+updated: 2026-11-26
 faq:
   - q: Laravel paketi bir CDN'den bir şey yüklüyor mu?
     a: Hayır. Editör dosyaları kendi public/vendor/viveeditor klasörünüze yayımlanır ve oradan sunulur.
@@ -51,6 +51,9 @@ Bileşen, editörün devraldığı bir `<textarea>` üretir. Form, HTML'i alanı
 | `name` | Zorunlu. Form alanının adı. |
 | `value` | Başlangıç HTML'i. Sizin için kaçışlanır. |
 | `label` | İsteğe bağlı. Görünür bir `<label>` yoksa alanın `aria-label` değeri olur. |
+| `threads-name` | İsteğe bağlı. [Yorum](/dokumantasyon/yorumlar/) konuşmalarını tutan bu adla gizli bir alan ekler ve yorum panelini açar. |
+| `threads` | Başlangıçtaki konuşmalar; dizi ya da JSON. Sizin için temizlenir. |
+| `user` | Yazan kişi için `['id' => …, 'name' => …]`. Verilmezse yorum paneli salt okunurdur. |
 
 `id`, `required` ya da Dosya menüsünü gizleyen `data-files="false"` gibi diğer öznitelikler textarea'ya aktarılır.
 
@@ -86,6 +89,31 @@ class Post extends Model
 ```
 
 Cast'ın okurken temizleyemediği bir kayıt (çok büyük ya da çok karmaşık) boş metin olarak okunur ve hata, istisna işleyicinize gider. Kaydederken ise hata fırlatılır.
+
+`ViveHtml`, düzenlerken kaybolmasınlar diye yorum işaretlerini tutar; `@viveHtml` HTML'i gösterirken onları kaldırır. Konuşmaları kendi sütunlarında, yalnızca geçerli konuşmaları tutan `ViveThreads` cast'ıyla saklayın:
+
+```php
+use Viveeditor\Laravel\Casts\ViveThreads;
+
+return ['body' => ViveHtml::class, 'threads' => ViveThreads::class];
+```
+
+```blade
+<x-viveeditor::editor name="body" :value="old('body', $post->body)"
+  threads-name="threads" :threads="old('threads', $post->threads)"
+  :user="['id' => auth()->id(), 'name' => auth()->user()->name]" />
+```
+
+Cast konuşmaların biçimini denetler, kimin yazdığını denetlemez; gönderilen JSON bozuksa `SanitizeException` fırlatır. Herkesin yalnızca kendi yorumunu değiştirebilmesi için kaydetmeden önce gönderilen konuşmaları saklananlarla birleştirin. Kurallar için [Yorumlar](/dokumantasyon/yorumlar/) sayfasına bakın:
+
+```php
+use Viveeditor\Sanitizer\Threads;
+
+$post->threads = Threads::reconcile($post->threads, $request->input('threads', '[]'), [
+    'user' => ['id' => $request->user()->id, 'name' => $request->user()->name],
+    'moderator' => $request->user()->can('moderate', $post),
+]);
+```
 
 Başka bir yerde temizlemek için facade'ı kullanın. İkinci bağımsız değişken, o çağrı için ayar dosyasındaki seçenekleri ezer:
 

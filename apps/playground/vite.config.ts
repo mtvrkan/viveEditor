@@ -26,6 +26,7 @@ const config: UserConfig = defineConfig({
         element: page('element'),
         extras: page('extras'),
         perf: page('perf'),
+        review: page('review'),
       },
     },
   },

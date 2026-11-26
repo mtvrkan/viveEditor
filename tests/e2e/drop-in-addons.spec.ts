@@ -98,3 +98,35 @@ test('leaves the File menu out for data-files="false"', async ({ page }) => {
 
   await expect(page.locator('[data-tool="file"]')).toHaveCount(0)
 })
+
+test('adds the comments panel from the review add-on for a threads field', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const requested = await serveCdn(page)
+  const threads = JSON.stringify([
+    {
+      id: 'c1',
+      resolved: false,
+      comments: [
+        {
+          id: 'm1',
+          author: { id: 'u1', name: 'Ada' },
+          body: 'Bunu kontrol et',
+          created: '2026-11-23T10:00:00.000Z',
+        },
+      ],
+    },
+  ]).replaceAll('"', '&quot;')
+  await openDropIn(
+    page,
+    `<textarea data-editor data-threads="threads" data-user-id="u2" data-user-name="Bora">&lt;p&gt;&lt;span data-vive-comment="c1"&gt;not&lt;/span&gt; metin&lt;/p&gt;</textarea><input type="hidden" id="threads" value="${threads}">`,
+  )
+
+  const tool = page.locator('[data-tool="comments"]')
+  await expect(tool).toHaveAttribute('data-count', '1')
+  if (await tool.isVisible()) await tool.click()
+  else await chooseFromOverflow(page, 'Yorumlar')
+
+  await expect(page.getByText('Bunu kontrol et')).toBeVisible()
+  expect(requested).toContain('viveeditor.review.iife.js')
+  expect(JSON.parse(await page.locator('#threads').inputValue())).toHaveLength(1)
+})

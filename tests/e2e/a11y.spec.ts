@@ -310,6 +310,15 @@ for (const theme of ['light', 'dark']) {
     await expect(page.getByRole('dialog', { name: 'Yapay zekâ yardımı' })).toBeVisible()
     await expectNoViolations(page)
   })
+
+  test(`comments panel has no WCAG violations in the ${theme} theme`, async ({ page }) => {
+    await page.goto(`/review.html?open&theme=${theme}`)
+    const panel = page.getByRole('complementary', { name: 'Yorumlar' })
+    await expect(panel).toBeVisible()
+    await panel.getByRole('button', { name: 'Yanıtla' }).first().click()
+    await expect(panel.getByRole('textbox', { name: 'Yanıt yazın' })).toBeVisible()
+    await expectNoViolations(page)
+  })
 }
 
 test('reaches every scrolled slash menu option from the keyboard', async ({ page }) => {

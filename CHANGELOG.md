@@ -4,6 +4,11 @@
 
 ### Added
 
+- Server-side thread merge (`reconcileThreads` in Node, `Threads::reconcile()` in PHP): people can change and delete only their own comments, new comments take the signed-in person and the server time, and moderators may change any comment. [2026-11-26]
+- Comments imported from Word show a small Word badge next to the author in the comments panel. [2026-11-26]
+- Comments panel in @viveeditor/ui/review: add a comment from the selection (bubble button, Ctrl/Cmd+Alt+M or the panel), reply, edit or delete your own comments, resolve and reopen threads; it sits beside the text on wide screens and opens as a bottom sheet on phones. [2026-11-23]
+- The one-script build keeps comment anchors, and a textarea with `data-threads` gets the comments panel and saves its threads to a hidden field. [2026-11-23]
+- Word export and import keep comments, including replies and resolved threads. [2026-11-23]
 - Server-side sanitizers can keep or remove comment anchors (removed by default), PHP validates comment threads exactly like the browser, and Laravel gets a threads cast while its HTML cast keeps comment anchors for editing. [2026-11-23]
 - Comments package: comment anchors in the document that can overlap and survive clear formatting and the format painter, plus a validated thread store kept beside the content. [2026-11-23]
 - Core hooks for comments, track changes and collaboration: extensions can replace the undo history and rewrite local edits before they apply, remote edits can be marked, and the change event says whether an edit was remote (autosave and the character limit skip remote edits). [2026-11-23]
@@ -114,6 +119,7 @@
 
 ### Changed
 
+- PHP `Threads::cleanJson()` throws `INVALID_JSON` (or `TOO_COMPLEX` when nested too deep) for thread JSON it cannot read instead of returning an empty list, so a broken request can no longer wipe the stored comments; the Laravel `ViveThreads` cast refuses to save it. [2026-11-26]
 - Undo, redo and File always stay on the toolbar at laptop and tablet widths; phones show undo and redo when there is room, and link moves to the More menu first. [2026-11-23]
 - The More tools menu is grouped into categories (Text, Format, Lists and quotes, Insert, Paragraph, Links and search, Document) with submenus. [2026-11-23]
 - Pasted fonts are matched to the font list by their first name, and Word's percentage line heights become the editor's values; both sanitizers follow the same font rule. [2026-11-23]
@@ -202,6 +208,7 @@
 
 ### Security
 
+- Word import caps how many comments can be open at once and counts comment anchors toward its element limit, PHP thread JSON escapes markup characters, and author names with text-direction control characters or a year 0 date are refused on both sides. [2026-11-23]
 - The `main` branch can no longer be deleted or force-pushed, needs the six CI checks (only the repository admin may push past them), and Dependabot alerts and private vulnerability reporting are on. [2026-11-23]
 - The PHP sanitizer checks the structure of the HTML before it parses it. Short inputs that made the parser rebuild formatting tags again and again (17 KB used 213 MB) and very deep nesting (600 KB crashed the PHP process and took seconds to parse) are now refused with `TOO_COMPLEX` in well under a second, without building the document. [2026-11-21]
 - The Node and PHP sanitizers refuse HTML with more than `maxTags` opening tags (100 000 by default, a new option) and any HTML that contains a `<template>` tag, whose content the PHP checks cannot see. [2026-11-21]

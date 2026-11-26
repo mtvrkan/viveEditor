@@ -91,11 +91,13 @@ export function createCommentId(): string {
   return id
 }
 
+const BIDI = /[\u202A-\u202E\u2066-\u2069]/
+
 function cleanText(value: unknown, limit: number, multiline: boolean): string | null {
   if (typeof value !== 'string' || LONE_SURROGATE.test(value)) return null
   const text = multiline ? value.replace(/\r\n?/g, '\n') : value
   if (BLANK.test(text) || codePoints(text) > limit || hasControl(text)) return null
-  if (!multiline && text.includes('\n')) return null
+  if (!multiline && (text.includes('\n') || BIDI.test(text))) return null
   return text
 }
 
@@ -120,6 +122,7 @@ function cleanTime(value: unknown): string | null {
     number,
   ]
   const valid =
+    year >= 1 &&
     month >= 1 &&
     month <= 12 &&
     day >= 1 &&
@@ -183,6 +186,91 @@ export function cleanThreads(value: unknown): Thread[] {
     threads.push(thread)
   }
   return threads
+}
+
+export interface ReconcileOptions {
+  user: CommentAuthor
+  moderator?: boolean
+  now?: string
+}
+
+export function reconcileThreads(
+  stored: unknown,
+  incoming: unknown,
+  options: ReconcileOptions,
+): Thread[] {
+  const user = cleanAuthor(options?.user)
+  if (user === null) throw new TypeError('reconcileThreads needs a user with a valid id and name.')
+  const now = cleanTime(options.now ?? new Date().toISOString())
+  if (now === null) throw new TypeError('reconcileThreads needs `now` as an ISO UTC time.')
+  const moderator = options.moderator === true
+  const before = cleanThreads(stored)
+  const after = cleanThreads(incoming)
+  const storedById = new Map(before.map((thread) => [thread.id, thread]))
+  const incomingIds = new Set(after.map((thread) => thread.id))
+
+  const added = (comment: ThreadComment): ThreadComment =>
+    Object.freeze({ id: comment.id, author: user, body: comment.body, created: now })
+
+  const merge = (old: Thread, next: Thread | undefined): Thread | null => {
+    const nextById = new Map(next?.comments.map((comment) => [comment.id, comment]))
+    const comments: ThreadComment[] = []
+    for (const comment of old.comments) {
+      const change = nextById.get(comment.id)
+      const allowed = moderator || comment.author.id === user.id
+      if (!change) {
+        if (!allowed) comments.push(comment)
+      } else if (allowed && change.body !== comment.body) {
+        comments.push(Object.freeze({ ...comment, body: change.body, edited: now }))
+      } else {
+        comments.push(comment)
+      }
+    }
+    const oldIds = new Set(old.comments.map((comment) => comment.id))
+    for (const comment of next?.comments ?? []) {
+      if (comments.length === THREAD_LIMITS.comments) break
+      if (!oldIds.has(comment.id)) comments.push(added(comment))
+    }
+    if (comments.length === 0) return null
+    return Object.freeze({
+      id: old.id,
+      resolved: next ? next.resolved : old.resolved,
+      comments: Object.freeze(comments),
+    })
+  }
+
+  const merged = new Map<string, Thread | null>()
+  for (const thread of after) {
+    const old = storedById.get(thread.id)
+    if (old) merged.set(thread.id, merge(old, thread))
+  }
+  const kept: Thread[] = []
+  for (const old of before) {
+    if (incomingIds.has(old.id)) continue
+    const thread = merge(old, undefined)
+    if (thread) kept.push(thread)
+  }
+  let room =
+    THREAD_LIMITS.threads -
+    kept.length -
+    [...merged.values()].filter((thread) => thread !== null).length
+  const result: Thread[] = []
+  for (const thread of after) {
+    if (merged.has(thread.id)) {
+      const value = merged.get(thread.id)
+      if (value) result.push(value)
+    } else if (room > 0) {
+      room -= 1
+      result.push(
+        Object.freeze({
+          id: thread.id,
+          resolved: thread.resolved,
+          comments: Object.freeze(thread.comments.map(added)),
+        }),
+      )
+    }
+  }
+  return [...result, ...kept]
 }
 
 function updateThread(

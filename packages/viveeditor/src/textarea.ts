@@ -2,6 +2,7 @@ import { Editor, type EditorOptions } from '@viveeditor/core'
 import { createUI, type EditorUI, resolveLocale, type UiOptions } from '@viveeditor/ui'
 import { dropInDefaults } from './defaults.js'
 import { classicPreset } from './presets.js'
+import { prepareReview } from './review.js'
 
 export interface TextareaEditorOptions extends Omit<EditorOptions, 'content'> {
   ui?: UiOptions | false
@@ -69,6 +70,7 @@ async function createTextareaEditor(
   const label = options.label ?? labelFor(textarea)
   const defaults = dropInDefaults()
   const locale = uiOptions ? uiOptions.locale : undefined
+  const reviewing = uiOptions === false ? null : prepareReview(textarea, defaults.review)
   let editor: Editor
   try {
     editor = await Editor.create(container, {
@@ -80,8 +82,10 @@ async function createTextareaEditor(
     })
   } catch (error) {
     container.remove()
+    ;(await reviewing)?.destroy()
     throw error
   }
+  const review = await reviewing
 
   const files =
     textarea.dataset.files === 'false'
@@ -99,6 +103,7 @@ async function createTextareaEditor(
           ...(files === undefined ? {} : { files }),
           ...(panels === undefined ? {} : { panels }),
           ...(autosave === undefined ? {} : { autosave }),
+          ...(review ? { plugins: [...(uiOptions?.plugins ?? []), review.plugin] } : {}),
         })
   const wasRequired = textarea.required
   const wasHidden = textarea.hidden
@@ -204,6 +209,7 @@ async function createTextareaEditor(
   const onReset = (): void => {
     setTimeout(() => {
       editor.setContent(textarea.defaultValue)
+      review?.reset()
       clearInvalid()
     })
   }
@@ -239,6 +245,7 @@ async function createTextareaEditor(
       window.removeEventListener('submit', onSubmitted)
       for (const element of labels) element.removeEventListener('click', onLabelClick)
       ui?.destroy()
+      review?.destroy()
       editor.destroy()
       error.remove()
       notice.remove()

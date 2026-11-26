@@ -24,6 +24,7 @@ setDropInDefaults({
   files: { markdown: () => addons.load('markdown'), docx: () => addons.load('docx') },
   markdown: () => addons.load('markdown'),
   panels: () => addons.load('panels'),
+  review: () => addons.load('review'),
 })
 
 function start(): void {

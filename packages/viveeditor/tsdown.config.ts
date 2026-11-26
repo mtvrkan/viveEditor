@@ -43,6 +43,7 @@ const config: UserConfig[] = defineConfig([
         markdown: integrity('viveeditor.markdown.iife.js'),
         docx: integrity('viveeditor.docx.iife.js'),
         panels: integrity('viveeditor.panels.iife.js'),
+        review: integrity('viveeditor.review.iife.js'),
       }),
     },
     clean: false,

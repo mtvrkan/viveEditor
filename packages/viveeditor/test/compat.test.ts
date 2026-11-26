@@ -194,3 +194,28 @@ describe.skipIf(WRITE)(`documents written by ${BASELINE}`, () => {
     expect(toMarkdown(editor)).toBe(baseline('markdown'))
   })
 })
+
+describe('documents with comments', () => {
+  const html =
+    '<p>Önce <span data-vive-comment="c1">bir <strong>kalın</strong></span> sonra</p><p><span data-vive-comment="c1"><span data-vive-comment="c2">ikinci</span></span> paragraf</p>'
+
+  it('keep comment anchors through HTML and JSON', async () => {
+    const editor = await open(html)
+    const saved = editor.getHTML()
+    const reopened = await open(saved)
+    const fromJson = await open(editor.getJSON())
+
+    expect(saved).toBe(
+      '<p>Önce <span data-vive-comment="c1">bir </span><strong><span data-vive-comment="c1">kalın</span></strong> sonra</p><p><span data-vive-comment="c1"><span data-vive-comment="c2">ikinci</span></span> paragraf</p>',
+    )
+    expect(reopened.getHTML()).toBe(saved)
+    expect(fromJson.getHTML()).toBe(saved)
+    expect(editor.query.comments().map((anchor) => anchor.id)).toEqual(['c1', 'c2'])
+  })
+
+  it('write comments as plain text in Markdown', async () => {
+    const editor = await open(html)
+
+    expect(toMarkdown(editor)).toBe('Önce bir **kalın** sonra\n\nikinci paragraf')
+  })
+})

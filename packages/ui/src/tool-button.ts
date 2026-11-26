@@ -9,6 +9,7 @@ export const toolArgs = (tool: ToolSpec): unknown[] => [...(tool.args ?? [])]
 
 export const toolEnabled = (tool: ToolSpec, commands: CommandAccess): boolean =>
   tool.id === 'link' ||
+  tool.plugin === true ||
   commands.can(tool.command, ...toolArgs(tool)) ||
   (tool.enabledQuery !== undefined && Boolean(commands.query(tool.enabledQuery)))
 

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>viveEditor — Yorumlar</title>
+  </head>
+  <body>
+    <main class="page page-wide">
+      <header class="site">
+        <strong>Örnek Dergi</strong>
+        <span>Yorumlar</span>
+      </header>
+      <label class="field-label" for="article">Makale metni</label>
+      <div id="article" class="article" data-testid="review-editor"></div>
+      <h2 class="output-title">Yorum dizileri</h2>
+      <pre class="output" data-testid="threads" aria-live="polite"></pre>
+    </main>
+    <script type="module" src="/src/review.ts"></script>
+  </body>
+</html>

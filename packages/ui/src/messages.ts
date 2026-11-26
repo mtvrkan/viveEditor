@@ -76,6 +76,7 @@ export interface Messages {
   deleteColumn: string
   deleteTable: string
   search: string
+  comments: string
   source: string
   outline: string
   accessibilityCheck: string
@@ -127,6 +128,7 @@ export interface Messages {
   categoryInsert: string
   categoryParagraph: string
   categoryLinks: string
+  categoryReview: string
   categoryDocument: string
   panelLoading: string
   panelFailed: string
@@ -384,6 +386,7 @@ const tr: Messages = {
   deleteColumn: 'Sütunu sil',
   deleteTable: 'Tabloyu sil',
   search: 'Bul ve değiştir',
+  comments: 'Yorumlar',
   source: 'HTML kaynağı',
   outline: 'Ana hat',
   accessibilityCheck: 'Erişilebilirlik denetimi',
@@ -436,6 +439,7 @@ const tr: Messages = {
   categoryInsert: 'Ekle',
   categoryParagraph: 'Paragraf',
   categoryLinks: 'Bağlantı ve arama',
+  categoryReview: 'İnceleme',
   categoryDocument: 'Belge',
   panelLoading: 'Yükleniyor…',
   panelFailed: 'Bu panel yüklenemedi.',
@@ -690,6 +694,7 @@ const en: Messages = {
   deleteColumn: 'Delete column',
   deleteTable: 'Delete table',
   search: 'Find and replace',
+  comments: 'Comments',
   source: 'HTML source',
   outline: 'Outline',
   accessibilityCheck: 'Accessibility check',
@@ -742,6 +747,7 @@ const en: Messages = {
   categoryInsert: 'Insert',
   categoryParagraph: 'Paragraph',
   categoryLinks: 'Links and search',
+  categoryReview: 'Review',
   categoryDocument: 'Document',
   panelLoading: 'Loading…',
   panelFailed: 'This panel could not be loaded.',

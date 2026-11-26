@@ -2,7 +2,7 @@
 key: security
 title: Security and CSP
 description: How viveEditor keeps unsafe markup out, why you sanitize again on the server, and the CSP settings the CDN script needs.
-updated: 2026-11-01
+updated: 2026-11-23
 ---
 
 viveEditor protects you in two layers: the editor only produces a known set of HTML, and your server cleans every posted document again. This page explains both layers, the Content Security Policy settings the CDN script and its add-ons need, and how to report a vulnerability.
@@ -34,7 +34,7 @@ Clean when you save, and print stored HTML through a cleaning helper too, so row
 
 ### The CDN script and its add-ons
 
-The CDN script loads three add-ons on first use from its own folder: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` and `viveeditor.panels.iife.js`. Each one is checked against a `sha384` fingerprint built into the main script.
+The CDN script loads four add-ons on first use from its own folder: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js` and `viveeditor.review.iife.js`. Each one is checked against a `sha384` fingerprint built into the main script.
 
 - `script-src` must allow the folder that holds the scripts, for example `https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/` with your exact version.
 - If you use a `nonce`, put it on the main script. It is copied to the add-ons.

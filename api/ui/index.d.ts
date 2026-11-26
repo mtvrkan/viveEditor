@@ -1,6 +1,6 @@
 import { h as DocumentMessages, t as panel_kit_d_exports } from "./panel-kit.chunk.js";
 import { a as Messages, i as MessageKey, n as Locale, o as resolveLocale, r as MESSAGES } from "./commands.chunk.js";
-import { i as UiPluginInstance, n as UiPlugin, r as UiPluginHost, t as SlashEntry } from "./plugins.chunk.js";
+import { a as DocumentThreads, c as DocxThread, d as MarkdownModule, f as safeFileName, i as UiPluginInstance, l as FileImageUploader, n as UiPlugin, o as DocxComment, r as UiPluginHost, s as DocxModule, t as SlashEntry, u as FileOptions } from "./plugins.chunk.js";
 import { Editor } from "@viveeditor/core";
 type AutosaveStatus = "idle" | "pending" | "saving" | "saved" | "error";
 interface AutosaveOptions {
@@ -26,47 +26,6 @@ interface Autosave {
   destroy(): void;
 }
 export declare function createAutosave(editor: Editor, options: AutosaveOptions): Autosave;
-interface DocxImportResult {
-  html: string;
-  warnings: readonly {
-    code: string;
-    count: number;
-  }[];
-}
-interface DocxModule {
-  importDocx(file: Blob, options?: {
-    upload?: FileImageUploader;
-    allowBase64?: boolean;
-    signal?: AbortSignal;
-    fontFamilies?: readonly string[];
-  }): Promise<DocxImportResult>;
-  exportDocx(editor: Editor, options?: {
-    title?: string;
-    signal?: AbortSignal;
-  }): Promise<Blob>;
-}
-interface MarkdownModule {
-  markdownToHtml(source: string): string;
-  toMarkdown(editor: Editor): string;
-}
-type FileImageUploader = (file: File, context: {
-  signal: AbortSignal;
-  onProgress: (fraction: number) => void;
-}) => Promise<string | {
-  src: string;
-  width?: number;
-  height?: number;
-}>;
-interface FileOptions {
-  docx?: () => Promise<DocxModule>;
-  markdown?: () => Promise<MarkdownModule>;
-  html?: boolean;
-  print?: boolean;
-  fileName?: string;
-  upload?: FileImageUploader;
-  allowBase64?: boolean;
-}
-export declare function safeFileName(name: string, extension: string, fallback: string): string;
 type PanelKit = typeof panel_kit_d_exports;
 type PanelKitLoader = () => Promise<PanelKit>;
 type PanelSource = PanelKit | PanelKitLoader;
@@ -118,4 +77,4 @@ interface EditorUI {
   destroy(): void;
 }
 export declare function createUI(editor: Editor, options?: UiOptions): EditorUI;
-export { type Autosave, type AutosaveDraft, type AutosaveOptions, type AutosaveStatus, type ContextMenuMode, type DocumentMessages, type DocxModule, type EditorUI, type FileImageUploader, type FileOptions, type Locale, MESSAGES, type MarkdownModule, type MessageKey, type Messages, type PanelKit, type PanelKitLoader, type PanelSource, type PrintOptions, type ReadabilityBand, type ReadabilityFormula, type SlashEntry, type TextMeasure, type UiOptions, type UiPlugin, type UiPluginHost, type UiPluginInstance, type UiTheme, resolveLocale };
+export { type Autosave, type AutosaveDraft, type AutosaveOptions, type AutosaveStatus, type ContextMenuMode, type DocumentMessages, type DocumentThreads, type DocxComment, type DocxModule, type DocxThread, type EditorUI, type FileImageUploader, type FileOptions, type Locale, MESSAGES, type MarkdownModule, type MessageKey, type Messages, type PanelKit, type PanelKitLoader, type PanelSource, type PrintOptions, type ReadabilityBand, type ReadabilityFormula, type SlashEntry, type TextMeasure, type UiOptions, type UiPlugin, type UiPluginHost, type UiPluginInstance, type UiTheme, resolveLocale, safeFileName };

@@ -77,6 +77,9 @@ importers:
       '@viveeditor/ext-code-block':
         specifier: workspace:*
         version: link:../../packages/ext-code-block
+      '@viveeditor/ext-comments':
+        specifier: workspace:*
+        version: link:../../packages/ext-comments
       '@viveeditor/ext-embed':
         specifier: workspace:*
         version: link:../../packages/ext-embed
@@ -1168,6 +1171,9 @@ importers:
       '@viveeditor/ext-code-block':
         specifier: workspace:*
         version: link:../ext-code-block
+      '@viveeditor/ext-comments':
+        specifier: workspace:*
+        version: link:../ext-comments
       '@viveeditor/ext-embed':
         specifier: workspace:*
         version: link:../ext-embed
@@ -1225,6 +1231,9 @@ importers:
       '@viveeditor/ext-code-block':
         specifier: workspace:^
         version: link:../ext-code-block
+      '@viveeditor/ext-comments':
+        specifier: workspace:^
+        version: link:../ext-comments
       '@viveeditor/ext-embed':
         specifier: workspace:^
         version: link:../ext-embed

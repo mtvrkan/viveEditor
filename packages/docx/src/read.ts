@@ -31,6 +31,7 @@ export interface ImportOptions {
   signal?: AbortSignal
   limits?: Partial<ImportLimits>
   fontFamilies?: readonly string[]
+  comments?: boolean
 }
 
 export type ImportWarningCode =
@@ -45,9 +46,23 @@ export interface ImportWarning {
   count: number
 }
 
+export interface ImportedComment {
+  id: string
+  author: { id: string; name: string }
+  body: string
+  created: string
+}
+
+export interface ImportedThread {
+  id: string
+  resolved: boolean
+  comments: ImportedComment[]
+}
+
 export interface DocxImport {
   html: string
   warnings: ImportWarning[]
+  threads: ImportedThread[]
 }
 
 export const DEFAULT_IMPORT_LIMITS: Readonly<ImportLimits> = Object.freeze({
@@ -78,6 +93,15 @@ function cellStyleOf(tcPr: Element | null): string {
     .filter(Boolean)
     .join('; ')
 }
+const W15 = 'http://schemas.microsoft.com/office/word/2012/wordml'
+const W14 = 'http://schemas.microsoft.com/office/word/2010/wordml'
+const WORD_ID = /^\d{1,9}$/
+const WORD_DATE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z?$/
+const MAX_COMMENT_BODY = 5000
+const MAX_COMMENT_AUTHOR = 100
+const MAX_THREADS = 1000
+const MAX_THREAD_COMMENTS = 200
+const MAX_OPEN_COMMENTS = 16
 const MAX_DEPTH = 64
 const MAX_TABLE_DEPTH = 3
 const MAX_COLUMNS = 100
@@ -529,6 +553,98 @@ function readRunFormat(rPr: Element | null): Partial<RunFormat> {
   return format
 }
 
+interface WordComments {
+  readonly comments: Map<string, ImportedComment>
+  readonly parentOf: Map<string, string>
+  readonly resolved: Set<string>
+}
+
+const NO_COMMENTS: WordComments = {
+  comments: new Map(),
+  parentOf: new Map(),
+  resolved: new Set(),
+}
+
+function codePointSlice(value: string, max: number): string {
+  return [...value].slice(0, max).join('')
+}
+
+function wordTime(value: string | null, fallback: string): string {
+  const match = value ? WORD_DATE.exec(value) : null
+  if (!match) return fallback
+  const [year, month, day, hour, minute, second] = match.slice(1).map(Number) as number[]
+  const date = new Date(
+    Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1, hour ?? 0, minute ?? 0, second ?? 0),
+  )
+  const valid =
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === (month ?? 0) - 1 &&
+    date.getUTCDate() === day &&
+    date.getUTCHours() === hour &&
+    date.getUTCMinutes() === minute &&
+    date.getUTCSeconds() === second
+  return valid ? date.toISOString() : fallback
+}
+
+function commentBody(comment: Element): string {
+  const lines: string[] = []
+  for (const paragraph of children(comment, NS.w, 'p')) {
+    let line = ''
+    for (const node of paragraph.getElementsByTagNameNS(NS.w, '*')) {
+      if (node.localName === 't') line += node.textContent ?? ''
+      else if (node.localName === 'tab') line += '\t'
+      else if (node.localName === 'br' || node.localName === 'cr') line += '\n'
+    }
+    lines.push(without(line, isControl).replace(/\r\n?/g, '\n'))
+  }
+  return codePointSlice(lines.join('\n').replace(/^\n+|\n+$/g, ''), MAX_COMMENT_BODY)
+}
+
+function readComments(comments: Document | null, extended: Document | null): WordComments {
+  if (!comments) return NO_COMMENTS
+  const now = new Date().toISOString()
+  const prefix = [...crypto.getRandomValues(new Uint8Array(6))]
+    .map((byte) => (byte % 36).toString(36))
+    .join('')
+  const result = new Map<string, ImportedComment>()
+  const byParagraph = new Map<string, string>()
+  for (const comment of children(comments.documentElement, NS.w, 'comment')) {
+    if (result.size >= MAX_THREADS * MAX_THREAD_COMMENTS) break
+    const id = wAttr(comment, 'id') ?? ''
+    if (!WORD_ID.test(id) || result.has(id)) continue
+    const body = commentBody(comment)
+    if (!body.trim()) continue
+    const name =
+      codePointSlice(
+        cleanText(wAttr(comment, 'author'))
+          .replace(/[\t\n\r]+/g, ' ')
+          .replace(/[\u202A-\u202E\u2066-\u2069]/g, ''),
+        MAX_COMMENT_AUTHOR,
+      ).trim() || 'Word'
+    result.set(id, {
+      id: `word-${prefix}-${id}`,
+      author: { id: codePointSlice(`word:${name}`, 128), name },
+      body,
+      created: wordTime(wAttr(comment, 'date'), now),
+    })
+    const paragraphs = children(comment, NS.w, 'p')
+    const last = paragraphs.at(-1)?.getAttributeNS(W14, 'paraId')
+    if (last) byParagraph.set(last.toUpperCase(), id)
+  }
+  const parentOf = new Map<string, string>()
+  const resolved = new Set<string>()
+  for (const entry of children(extended?.documentElement, W15, 'commentEx')) {
+    const id = byParagraph.get((entry.getAttributeNS(W15, 'paraId') ?? '').toUpperCase())
+    if (!id) continue
+    const parent = byParagraph.get((entry.getAttributeNS(W15, 'paraIdParent') ?? '').toUpperCase())
+    if (parent && parent !== id) parentOf.set(id, parent)
+    if (onOffValue(entry.getAttributeNS(W15, 'done'))) resolved.add(id)
+  }
+  return { comments: result, parentOf, resolved }
+}
+
+const onOffValue = (value: string | null): boolean => value === '1' || value === 'true'
+
 class Reader {
   readonly doc: Document = document.implementation.createHTMLDocument('')
   readonly images: ImageJob[] = []
@@ -540,6 +656,8 @@ class Reader {
   private paragraphSize: number | null = null
   private readonly paragraphStyles: Map<string, ParagraphStyle>
   private readonly runStyles: Map<string, Partial<RunFormat>>
+  private readonly openComments = new Set<string>()
+  private readonly anchored = new Set<string>()
 
   constructor(
     private readonly limits: ImportLimits,
@@ -548,6 +666,7 @@ class Reader {
     private readonly styles: StyleSheet,
     private readonly listLevel: (numId: string, ilvl: number) => ListLevel,
     private readonly fonts: FontLookup,
+    private readonly wordComments: WordComments = NO_COMMENTS,
   ) {
     this.paragraphStyles = styles.paragraphs
     this.runStyles = styles.runs
@@ -555,6 +674,46 @@ class Reader {
 
   warn(code: ImportWarningCode): void {
     this.warnings.set(code, (this.warnings.get(code) ?? 0) + 1)
+  }
+
+  private rootComment(id: string | null): string | null {
+    if (!id || !this.wordComments.comments.has(id)) return null
+    let root = id
+    for (let step = 0; step < MAX_THREAD_COMMENTS; step++) {
+      const parent = this.wordComments.parentOf.get(root)
+      if (!parent || !this.wordComments.comments.has(parent)) break
+      root = parent
+    }
+    return root
+  }
+
+  private commentRange(node: Element): boolean {
+    const start = is(node, NS.w, 'commentRangeStart')
+    if (!start && !is(node, NS.w, 'commentRangeEnd')) return false
+    const id = wAttr(node, 'id')
+    const root = this.rootComment(id)
+    if (!root || root !== id) return true
+    if (!start) this.openComments.delete(root)
+    else if (this.openComments.size < MAX_OPEN_COMMENTS) this.openComments.add(root)
+    else this.warn('NESTING_FLATTENED')
+    return true
+  }
+
+  threads(): ImportedThread[] {
+    const { comments, resolved } = this.wordComments
+    const threads = new Map<string, ImportedThread>()
+    for (const root of this.anchored) {
+      const comment = comments.get(root)
+      if (comment && threads.size < MAX_THREADS) {
+        threads.set(root, { id: comment.id, resolved: resolved.has(root), comments: [comment] })
+      }
+    }
+    for (const [id, comment] of comments) {
+      const root = this.rootComment(id)
+      const thread = root && root !== id ? threads.get(root) : undefined
+      if (thread && thread.comments.length < MAX_THREAD_COMMENTS) thread.comments.push(comment)
+    }
+    return [...threads.values()]
   }
 
   warningList(): ImportWarning[] {
@@ -572,6 +731,7 @@ class Reader {
   blocks(container: Element, target: BlockWriter, depth: number, tableDepth: number): void {
     for (const node of container.children) {
       if (!this.visit(depth)) return
+      if (this.commentRange(node)) continue
       if (is(node, NS.w, 'p')) this.paragraph(node, target, depth + 1)
       else if (is(node, NS.w, 'tbl')) this.table(node, target, depth + 1, tableDepth + 1)
       else if (is(node, NS.w, 'sdt')) {
@@ -660,6 +820,7 @@ class Reader {
   ): void {
     for (const node of container.children) {
       if (!this.visit(depth)) return
+      if (this.commentRange(node)) continue
       if (is(node, NS.w, 'r')) this.run(node, target, inherited, depth + 1)
       else if (is(node, NS.w, 'hyperlink')) this.hyperlink(node, target, inherited, depth + 1)
       else if (
@@ -775,6 +936,16 @@ class Reader {
     if (format.script) wrap(format.script)
     if (format.code) wrap('code')
     if (format.bold) wrap('strong')
+    for (const root of this.openComments) {
+      const comment = this.wordComments.comments.get(root)
+      if (!comment) continue
+      this.visit(0)
+      const span = this.doc.createElement('span')
+      span.setAttribute('data-vive-comment', comment.id)
+      span.append(node)
+      node = span
+      this.anchored.add(root)
+    }
     target.append(node)
   }
 
@@ -1093,6 +1264,8 @@ async function resolveImages(
   }
 }
 
+const COMMENT_PARTS = ['word/comments.xml', 'word/commentsExtended.xml']
+
 export async function importDocx(file: Blob, options: ImportOptions = {}): Promise<DocxImport> {
   const limits = cleanLimits(options.limits)
   if (file.size > limits.fileBytes) {
@@ -1116,6 +1289,9 @@ export async function importDocx(file: Blob, options: ImportOptions = {}): Promi
     bytes,
     (name) => {
       if ([documentPath, relsPath, 'word/styles.xml', 'word/numbering.xml'].includes(name)) {
+        return true
+      }
+      if (options.comments !== false && COMMENT_PARTS.includes(name)) {
         return true
       }
       if (!/^word\/media\/[^/]+$/.test(name) || mediaCount >= limits.images) return false
@@ -1148,9 +1324,16 @@ export async function importDocx(file: Blob, options: ImportOptions = {}): Promi
     styles,
     readNumbering(part('word/numbering.xml')),
     fontLookup(options.fontFamilies ?? DEFAULT_FONT_FAMILIES),
+    options.comments === false
+      ? NO_COMMENTS
+      : readComments(part('word/comments.xml'), part('word/commentsExtended.xml')),
   )
   reader.blocks(body, new BlockWriter(reader.doc, reader.doc.body), 0, 0)
   await resolveImages(reader, options, limits)
   throwIfAborted(options.signal)
-  return { html: reader.doc.body.innerHTML, warnings: reader.warningList() }
+  return {
+    html: reader.doc.body.innerHTML,
+    warnings: reader.warningList(),
+    threads: reader.threads(),
+  }
 }

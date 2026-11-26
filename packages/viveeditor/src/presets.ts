@@ -1,6 +1,7 @@
 import type { Extension } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
 import { CodeBlock } from '@viveeditor/ext-code-block'
+import { Comments } from '@viveeditor/ext-comments'
 import { Embed } from '@viveeditor/ext-embed'
 import { formatExtensions } from '@viveeditor/ext-format'
 import { Image } from '@viveeditor/ext-image'
@@ -84,6 +85,7 @@ export function classicPreset(
     }),
     Embed.configure({ labels: { play: labels.play, invalid: labels.invalid } }),
     OfficePaste,
+    Comments,
   ]
   if (options.markdown) extensions.push(MarkdownPaste.configure({ load: options.markdown }))
   return extensions

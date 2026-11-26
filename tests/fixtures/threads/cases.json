@@ -4611,5 +4611,87 @@
       }
     ],
     "expected": []
+  },
+  {
+    "name": "year zero and bidi controls",
+    "input": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Metin",
+            "created": "0000-01-01T00:00:00Z"
+          },
+          {
+            "id": "c2",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Metin",
+            "created": "0001-01-01T00:00:00Z"
+          },
+          {
+            "id": "c3",
+            "author": {
+              "id": "u1",
+              "name": "Ada‮(Siz)"
+            },
+            "body": "Metin",
+            "created": "2026-11-23T10:00:00.000Z"
+          },
+          {
+            "id": "c4",
+            "author": {
+              "id": "u1",
+              "name": "Ada⁦x⁩"
+            },
+            "body": "Metin",
+            "created": "2026-11-23T10:00:00.000Z"
+          },
+          {
+            "id": "c5",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "‫sağdan sola‬",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c2",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Metin",
+            "created": "0001-01-01T00:00:00Z"
+          },
+          {
+            "id": "c5",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "‫sağdan sola‬",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ]
   }
 ]

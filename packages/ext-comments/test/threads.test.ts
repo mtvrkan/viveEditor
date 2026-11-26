@@ -6,6 +6,8 @@ import {
   createCommentId,
   createThreadStore,
   isCommentId,
+  type ReconcileOptions,
+  reconcileThreads,
   THREAD_LIMITS,
   type Thread,
   type ThreadComment,
@@ -159,6 +161,67 @@ describe('thread store', () => {
     const copy = createThreadStore(JSON.parse(JSON.stringify(store)))
 
     expect(copy.threads).toEqual(store.threads)
+  })
+})
+
+describe('reconcileThreads', () => {
+  const ada = { id: 'u1', name: 'Ada' }
+  const now = '2026-11-26T12:00:00.000Z'
+
+  it('stamps a new comment with the saving user and the server time', () => {
+    const incoming = [thread('t1', [comment('c1', 'Yeni', { author: { id: 'x', name: 'X' } })])]
+
+    const result = reconcileThreads([], incoming, { user: { id: 'u2', name: 'Bora' }, now })
+
+    expect(result[0]?.comments[0]).toEqual({
+      id: 'c1',
+      author: { id: 'u2', name: 'Bora' },
+      body: 'Yeni',
+      created: now,
+    })
+  })
+
+  it('keeps stored threads first when new ones would pass the thread limit', () => {
+    const stored = Array.from({ length: THREAD_LIMITS.threads }, (_, index) => thread(`s${index}`))
+    const incoming = [thread('fresh'), ...stored.slice(1)]
+
+    const result = reconcileThreads(stored, incoming, { user: { id: 'other', name: 'O' }, now })
+
+    expect(result).toHaveLength(THREAD_LIMITS.threads)
+    expect(result.some((item) => item.id === 'fresh')).toBe(false)
+    expect(result.at(-1)?.id).toBe('s0')
+  })
+
+  it('throws a TypeError for a missing user or a bad time', () => {
+    const missing = {} as ReconcileOptions
+
+    expect(() => reconcileThreads([], [], missing)).toThrow(TypeError)
+    expect(() => reconcileThreads([], [], { user: { id: '', name: 'Ada' } })).toThrow(TypeError)
+    expect(() => reconcileThreads([], [], { user: ada, now: '2026-11-26' })).toThrow(TypeError)
+  })
+
+  it('matches the reconcile fixture used by the PHP validator', () => {
+    const path = resolve(process.cwd(), '../../tests/fixtures/threads/reconcile.json')
+    const cases = JSON.parse(readFileSync(path, 'utf8')) as {
+      name: string
+      stored: unknown
+      incoming: unknown
+      options: ReconcileOptions
+      expected?: unknown
+    }[]
+    const run = (item: (typeof cases)[number]) =>
+      reconcileThreads(item.stored, item.incoming, item.options)
+    if (process.env.UPDATE_FIXTURES) {
+      for (const item of cases) item.expected = run(item)
+      writeFileSync(path, `${JSON.stringify(cases, null, 2)}\n`)
+    }
+
+    const mismatches = cases.filter(
+      (item) => JSON.stringify(run(item)) !== JSON.stringify(item.expected),
+    )
+
+    expect(cases.length).toBeGreaterThan(8)
+    expect(mismatches.map((item) => item.name)).toEqual([])
   })
 })
 

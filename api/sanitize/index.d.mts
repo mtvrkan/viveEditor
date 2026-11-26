@@ -34,6 +34,7 @@ interface SanitizeProfile {
     readonly maxEmbedTitle: number;
     readonly maxMentionId: number;
     readonly maxMentionLabel: number;
+    readonly maxCommentId: number;
     readonly maxMathLength: number;
     readonly maxMathDepth: number;
     readonly maxFootnoteLength: number;
@@ -79,6 +80,7 @@ interface SanitizeOptions {
   maxBytes?: number;
   maxTags?: number;
   fontFamilies?: readonly string[];
+  comments?: "strip" | "keep";
 }
 type SanitizeErrorCode = "TOO_LARGE" | "TOO_COMPLEX";
 export declare class SanitizeError extends Error {

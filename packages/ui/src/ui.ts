@@ -43,13 +43,6 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
   root.classList.add('ve-root')
   root.dataset.theme = options.theme ?? 'light'
 
-  const tools = availableTools({
-    has: (command) => commands.has(command),
-    source: options.source !== false,
-    files: options.files !== false,
-    exclude: options.exclude ?? [],
-  })
-  const toolById = new Map(tools.flat().map((tool) => [tool.id, tool]))
   const block = createBlockControl(editor, commands, messages)
   const status = h('div', { class: 've-sr', role: 'status' })
   const report = options.onError ?? ((error: unknown) => console.error(error))
@@ -66,6 +59,14 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
     closeFloating: () => closeFloating(),
   }
   const plugins = startPlugins(options.plugins ?? [], host, report)
+  const tools = availableTools({
+    has: (command) => commands.has(command),
+    source: options.source !== false,
+    files: options.files !== false,
+    exclude: options.exclude ?? [],
+    claimed: new Set(plugins.tools.keys()),
+  })
+  const toolById = new Map(tools.flat().map((tool) => [tool.id, tool]))
 
   const returnToEditor = (): void => {
     if (!editor.isDestroyed) editor.focus()
@@ -149,6 +150,7 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
         fileButton && !toolbar.isCollapsed('file') ? fileButton : toolbar.moreButton,
         dock,
       ),
+    plugins.threads,
   )
 
   const source = createSourceView(editor, commands, messages, root)
@@ -183,6 +185,7 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
     source,
     fullscreen,
     toolById,
+    pluginTools: plugins.tools,
     closeFloating: () => closeFloating(),
     returnToEditor,
     refresh: () => refresh(),
@@ -204,6 +207,7 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
     openPopover: panels.openPopover,
     block,
     fileButton,
+    pluginTools: plugins.tools,
     closeFloating: () => closeFloating(),
     returnToEditor,
   })

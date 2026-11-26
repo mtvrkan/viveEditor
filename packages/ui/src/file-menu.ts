@@ -6,9 +6,28 @@ import type { MenuItem } from './menu.js'
 import { format, type Messages } from './messages.js'
 import { printableHtml, printDocument } from './print.js'
 
+export interface DocxComment {
+  readonly id?: string
+  readonly author: { readonly id?: string; readonly name: string }
+  readonly body: string
+  readonly created: string
+}
+
+export interface DocxThread {
+  readonly id: string
+  readonly resolved?: boolean
+  readonly comments: readonly DocxComment[]
+}
+
+export interface DocumentThreads {
+  export(): readonly DocxThread[]
+  import(threads: readonly DocxThread[]): void
+}
+
 export interface DocxImportResult {
   html: string
   warnings: readonly { code: string; count: number }[]
+  threads?: readonly DocxThread[]
 }
 
 export interface DocxModule {
@@ -19,9 +38,13 @@ export interface DocxModule {
       allowBase64?: boolean
       signal?: AbortSignal
       fontFamilies?: readonly string[]
+      comments?: boolean
     },
   ): Promise<DocxImportResult>
-  exportDocx(editor: Editor, options?: { title?: string; signal?: AbortSignal }): Promise<Blob>
+  exportDocx(
+    editor: Editor,
+    options?: { title?: string; signal?: AbortSignal; threads?: readonly DocxThread[] },
+  ): Promise<Blob>
 }
 
 export interface MarkdownModule {
@@ -126,6 +149,7 @@ export function createFileMenu(
   options: FileOptions,
   status: HTMLElement,
   place: (element: HTMLElement) => void,
+  threads: () => DocumentThreads | null = () => null,
 ): FileMenu {
   const input = h('input', {
     type: 'file',
@@ -145,6 +169,7 @@ export function createFileMenu(
   )
   let busy = false
   let noticeTimer = 0
+  let imported: readonly DocxThread[] = []
   let controller: AbortController | null = null
   const fallbackName = options.fileName || messages.fileName
 
@@ -225,8 +250,10 @@ export function createFileMenu(
       const fontFamilies = commands.has('setFontFamily')
         ? commands.query('fontFamilies')
         : undefined
+      const receiver = threads()
       const result = await module.importDocx(file, {
         signal: controller.signal,
+        ...(receiver ? {} : { comments: false }),
         ...(Array.isArray(fontFamilies) ? { fontFamilies } : {}),
         ...(options.upload ? { upload: options.upload } : {}),
         ...(options.allowBase64 ? { allowBase64: true } : {}),
@@ -235,6 +262,7 @@ export function createFileMenu(
       const others = result.warnings.some((warning) => warning.code !== 'IMAGE_DROPPED')
       if (images) showError(format(messages.fileImagesDropped, { count: images.count }))
       else if (others) showError(messages.fileContentDropped)
+      imported = receiver ? (result.threads ?? []) : []
       return result.html
     }
     const source = await file.text()
@@ -247,12 +275,14 @@ export function createFileMenu(
 
   const openFile = async (file: File): Promise<void> => {
     try {
+      imported = []
       const html = await readFile(file)
       if (html === null || editor.isDestroyed) return
       if (!apply(html)) {
         showError(messages.fileDamaged)
         return
       }
+      if (imported.length > 0) threads()?.import(imported)
       if (notice.hidden) announce(messages.fileOpened)
       editor.focus()
     } catch (error) {
@@ -300,7 +330,14 @@ export function createFileMenu(
           const module = await load(loader)
           if (!module) return
           try {
-            download(await module.exportDocx(editor, { title: fallbackName }), 'docx')
+            const list = threads()?.export()
+            download(
+              await module.exportDocx(editor, {
+                title: fallbackName,
+                ...(list && list.length > 0 ? { threads: list } : {}),
+              }),
+              'docx',
+            )
           } catch {
             showError(messages.fileSaveFailed)
           }

@@ -1,11 +1,19 @@
+import type { createThreadStore } from '@viveeditor/ext-comments/threads'
 import type { DocxModule, MarkdownModule, PanelKit } from '@viveeditor/ui'
+import type { commentsPanel } from '@viveeditor/ui/review'
 
-export type AddonName = 'markdown' | 'docx' | 'panels'
+export type AddonName = 'markdown' | 'docx' | 'panels' | 'review'
+
+export interface ReviewKit {
+  commentsPanel: typeof commentsPanel
+  createThreadStore: typeof createThreadStore
+}
 
 export interface AddonModules {
   markdown: MarkdownModule
   docx: DocxModule
   panels: PanelKit
+  review: ReviewKit
 }
 
 export type AddonErrorCode = 'ADDON_UNAVAILABLE' | 'ADDON_FAILED'
@@ -55,6 +63,7 @@ const FILES = new Map<string, string>([
   ['markdown', 'viveeditor.markdown.iife.js'],
   ['docx', 'viveeditor.docx.iife.js'],
   ['panels', 'viveeditor.panels.iife.js'],
+  ['review', 'viveeditor.review.iife.js'],
 ])
 export const ADDON_MEMBERS: {
   readonly [Name in AddonName]: readonly (keyof AddonModules[Name] & string)[]
@@ -77,6 +86,7 @@ export const ADDON_MEMBERS: {
     'createTablePanel',
     'documentMessages',
   ],
+  review: ['commentsPanel', 'createThreadStore'],
 }
 const DEFAULT_TIMEOUT = 30_000
 const INTEGRITY = /^sha384-[A-Za-z0-9+/]{64}$/

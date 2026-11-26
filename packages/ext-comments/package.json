@@ -78,7 +78,7 @@
     {
       "name": "@viveeditor/ext-comments/threads",
       "path": "dist/threads.js",
-      "limit": "1.4 KB"
+      "limit": "2 KB"
     }
   ],
   "engines": {

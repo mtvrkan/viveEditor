@@ -26,6 +26,7 @@ export interface DockMenusOptions {
   openPopover: (id: string, anchor: HTMLElement) => boolean
   block: BlockControl
   fileButton: HTMLButtonElement | null
+  pluginTools: ReadonlyMap<string, (anchor: HTMLElement) => void>
   closeFloating: () => void
   returnToEditor: () => void
 }
@@ -90,6 +91,11 @@ function toolItem(
       if (tool.id === 'fullscreen') {
         options.fullscreen.toggle()
         return false
+      }
+      const pluginTool = options.pluginTools.get(tool.id)
+      if (pluginTool) {
+        pluginTool(toolbar.moreButton)
+        return true
       }
       if (tool.popup === 'dialog') return options.openPopover(tool.id, toolbar.moreButton)
       commands.run(tool.command, ...toolArgs(tool))

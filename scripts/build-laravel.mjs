@@ -8,6 +8,7 @@ const ASSETS = [
   'viveeditor.markdown.iife.js',
   'viveeditor.docx.iife.js',
   'viveeditor.panels.iife.js',
+  'viveeditor.review.iife.js',
   'viveeditor.css',
 ]
 

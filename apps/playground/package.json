@@ -23,6 +23,7 @@
     "@viveeditor/ext-basic": "workspace:*",
     "@viveeditor/ext-character-count": "workspace:*",
     "@viveeditor/ext-code-block": "workspace:*",
+    "@viveeditor/ext-comments": "workspace:*",
     "@viveeditor/ext-embed": "workspace:*",
     "@viveeditor/ext-footnote": "workspace:*",
     "@viveeditor/ext-format": "workspace:*",

@@ -36,6 +36,10 @@
       "types": "./dist/extras/index.d.ts",
       "import": "./dist/extras/index.js"
     },
+    "./review": {
+      "types": "./dist/review/index.d.ts",
+      "import": "./dist/review/index.js"
+    },
     "./panels": {
       "types": "./dist/panel-kit.d.ts",
       "import": "./dist/panel-kit.js"
@@ -53,7 +57,13 @@
     "size": "size-limit"
   },
   "peerDependencies": {
-    "@viveeditor/core": "workspace:^"
+    "@viveeditor/core": "workspace:^",
+    "@viveeditor/ext-comments": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@viveeditor/ext-comments": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@size-limit/preset-small-lib": "^14.3.0",
@@ -61,6 +71,7 @@
     "@viveeditor/ext-basic": "workspace:*",
     "@viveeditor/ext-character-count": "workspace:*",
     "@viveeditor/ext-code-block": "workspace:*",
+    "@viveeditor/ext-comments": "workspace:*",
     "@viveeditor/ext-embed": "workspace:*",
     "@viveeditor/ext-footnote": "workspace:*",
     "@viveeditor/ext-format": "workspace:*",
@@ -84,7 +95,7 @@
         "@viveeditor/core",
         "./panel-kit.js"
       ],
-      "limit": "27.4 KB"
+      "limit": "27.7 KB"
     },
     {
       "name": "@viveeditor/ui panels (loaded on first panel open)",
@@ -101,6 +112,14 @@
         "@viveeditor/core"
       ],
       "limit": "9 KB"
+    },
+    {
+      "name": "@viveeditor/ui/review",
+      "path": "dist/review/index.js",
+      "ignore": [
+        "@viveeditor/core"
+      ],
+      "limit": "6.6 KB"
     }
   ],
   "engines": {

@@ -1,5 +1,7 @@
 import { Editor } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
+import { Comments } from '@viveeditor/ext-comments'
+import { createThreadStore } from '@viveeditor/ext-comments/threads'
 import { CleanDocument, FontFamily } from '@viveeditor/ext-format'
 import { listExtensions } from '@viveeditor/ext-list'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -11,6 +13,7 @@ import {
   type UiOptions,
 } from '../src/index.js'
 import * as panelKit from '../src/panel-kit.js'
+import { commentsPanel } from '../src/review/index.js'
 
 let mounted: Array<{ editor: Editor; ui: EditorUI }> = []
 
@@ -213,5 +216,79 @@ describe('file menu', () => {
     expect(create).toHaveBeenCalledTimes(1)
     expect(revoke).toHaveBeenCalledWith('blob:test')
     expect(root.querySelector('[role="status"]')?.textContent).toBe('Dosya kaydedildi.')
+  })
+})
+
+describe('Word comments in the File menu', () => {
+  const TIME = '2026-11-23T10:00:00.000Z'
+  const wordThread = {
+    id: 'word-abc123-1',
+    resolved: true,
+    comments: [
+      { id: 'word-abc123-1', author: { id: 'word:Ada', name: 'Ada' }, body: 'Bak', created: TIME },
+    ],
+  }
+  const saved = {
+    id: 'c1',
+    resolved: false,
+    comments: [{ id: 'm1', author: { id: 'u1', name: 'Ada' }, body: 'Eski', created: TIME }],
+  }
+  const extensions = [...basicExtensions, Comments]
+
+  it('asks the Word reader to skip comments when no plugin keeps threads', async () => {
+    const importDocx = vi.fn().mockResolvedValue({ html: '<p>w</p>', warnings: [] })
+    const { root } = await mount(
+      { files: { docx: async () => ({ importDocx, exportDocx: vi.fn() }) } },
+      '',
+      extensions,
+    )
+
+    await choose(root, new File(['x'], 'rapor.docx'))
+
+    expect(importDocx.mock.calls[0]?.[1]?.comments).toBe(false)
+  })
+
+  it('adds the threads of an opened Word file to the comments panel', async () => {
+    const store = createThreadStore([saved])
+    const importDocx = vi.fn().mockResolvedValue({
+      html: '<p><span data-vive-comment="word-abc123-1">w</span></p>',
+      warnings: [],
+      threads: [wordThread],
+    })
+    const { root, editor } = await mount(
+      {
+        files: { docx: async () => ({ importDocx, exportDocx: vi.fn() }) },
+        plugins: [commentsPanel({ threads: store, user: { id: 'u1', name: 'Ada' } })],
+      },
+      '',
+      extensions,
+    )
+
+    await choose(root, new File(['x'], 'rapor.docx'))
+
+    expect(importDocx.mock.calls[0]?.[1]).not.toHaveProperty('comments')
+    expect(store.threads.map((thread) => thread.id)).toEqual(['c1', 'word-abc123-1'])
+    expect(editor.query.comments().map((anchor) => anchor.id)).toEqual(['word-abc123-1'])
+  })
+
+  it('sends the panel threads to the Word writer', async () => {
+    const create = vi.fn(() => 'blob:test')
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const exportDocx = vi.fn().mockResolvedValue(new Blob(['x']))
+    const { root } = await mount(
+      {
+        files: { docx: async () => ({ importDocx: vi.fn(), exportDocx }) },
+        plugins: [commentsPanel({ threads: createThreadStore([saved]), user: null })],
+      },
+      '<p><span data-vive-comment="c1">a</span></p>',
+      extensions,
+    )
+
+    item(root, 'Word olarak kaydet').click()
+    await vi.waitFor(() => expect(exportDocx).toHaveBeenCalled())
+
+    expect(exportDocx.mock.calls[0]?.[1]?.threads).toEqual([saved])
+    vi.restoreAllMocks()
   })
 })

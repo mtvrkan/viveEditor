@@ -23,6 +23,7 @@ export interface PanelRouterOptions {
   source: SourceView
   fullscreen: Fullscreen
   toolById: ReadonlyMap<string, ToolSpec>
+  pluginTools: ReadonlyMap<string, (anchor: HTMLElement) => void>
   closeFloating: () => void
   returnToEditor: () => void
   refresh: () => void
@@ -111,6 +112,13 @@ export function createPanelRouter(options: PanelRouterOptions): PanelRouter {
     if (!tool || button.getAttribute('aria-disabled') === 'true') return
     if (tool.id === 'link') {
       openLink(button)
+      return
+    }
+    const pluginTool = options.pluginTools.get(tool.id)
+    if (pluginTool) {
+      options.closeFloating()
+      bubble.hide()
+      pluginTool(button)
       return
     }
     if (tool.id === 'source') {

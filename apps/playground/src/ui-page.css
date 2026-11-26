@@ -90,3 +90,7 @@ body {
     14px / 1.3 system-ui,
     sans-serif;
 }
+
+.page-wide {
+  max-width: 1240px;
+}

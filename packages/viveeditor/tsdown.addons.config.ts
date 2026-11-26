@@ -22,6 +22,7 @@ const config: UserConfig[] = defineConfig([
   addon('markdown', true),
   addon('docx', false),
   addon('panels', false),
+  addon('review', false),
 ])
 
 export default config

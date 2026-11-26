@@ -1,0 +1,791 @@
+[
+  {
+    "name": "new thread takes the saving user and the server time",
+    "stored": [],
+    "incoming": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "admin",
+              "name": "Forged"
+            },
+            "body": "Yeni",
+            "created": "2001-01-01T00:00:00.000Z",
+            "edited": "2001-01-02T00:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "user": {
+        "id": "u2",
+        "name": "Bora"
+      },
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "Yeni",
+            "created": "2026-11-26T12:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "reply keeps stored comments and stamps the new one",
+    "stored": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "İlk",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "incoming": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "İlk",
+            "created": "2020-01-01T00:00:00.000Z"
+          },
+          {
+            "id": "c2",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Cevap",
+            "created": "2020-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "user": {
+        "id": "u2",
+        "name": "Bora"
+      },
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "İlk",
+            "created": "2026-11-23T10:00:00.000Z"
+          },
+          {
+            "id": "c2",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "Cevap",
+            "created": "2026-11-26T12:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "edit of another person's comment is ignored",
+    "stored": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Asıl",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "incoming": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Değişti",
+            "created": "2026-11-23T10:00:00.000Z",
+            "edited": "2026-11-24T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "user": {
+        "id": "u2",
+        "name": "Bora"
+      },
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Asıl",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "own edit is kept with the server edit time",
+    "stored": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Asıl",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "incoming": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Değişti",
+            "created": "2026-11-23T10:00:00.000Z",
+            "edited": "2030-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "user": {
+        "id": "u1",
+        "name": "Ada"
+      },
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Değişti",
+            "created": "2026-11-23T10:00:00.000Z",
+            "edited": "2026-11-26T12:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "unchanged body keeps the stored edit time",
+    "stored": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Asıl",
+            "created": "2026-11-23T10:00:00.000Z",
+            "edited": "2026-11-24T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "incoming": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Asıl",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "user": {
+        "id": "u1",
+        "name": "Ada"
+      },
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Asıl",
+            "created": "2026-11-23T10:00:00.000Z",
+            "edited": "2026-11-24T10:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "deleting another person's comment brings it back",
+    "stored": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Ada yazdı",
+            "created": "2026-11-23T10:00:00.000Z"
+          },
+          {
+            "id": "c2",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "Bora yazdı",
+            "created": "2026-11-23T11:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "incoming": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": []
+      },
+      {
+        "id": "t1",
+        "resolved": true,
+        "comments": [
+          {
+            "id": "c2",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "Bora yazdı",
+            "created": "2026-11-23T11:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "user": {
+        "id": "u2",
+        "name": "Bora"
+      },
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": true,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Ada yazdı",
+            "created": "2026-11-23T10:00:00.000Z"
+          },
+          {
+            "id": "c2",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "Bora yazdı",
+            "created": "2026-11-23T11:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "own comment can be deleted and resolved can change",
+    "stored": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Ada yazdı",
+            "created": "2026-11-23T10:00:00.000Z"
+          },
+          {
+            "id": "c2",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "Bora yazdı",
+            "created": "2026-11-23T11:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "incoming": [
+      {
+        "id": "t1",
+        "resolved": true,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Ada yazdı",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "user": {
+        "id": "u2",
+        "name": "Bora"
+      },
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": true,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Ada yazdı",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "removed thread keeps other people's comments",
+    "stored": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "Bora yazdı",
+            "created": "2026-11-23T10:00:00.000Z"
+          },
+          {
+            "id": "c2",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Ada yazdı",
+            "created": "2026-11-23T11:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c3",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "Sadece Bora",
+            "created": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "incoming": [],
+    "options": {
+      "user": {
+        "id": "u2",
+        "name": "Bora"
+      },
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c2",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Ada yazdı",
+            "created": "2026-11-23T11:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "moderator may edit and delete any comment",
+    "stored": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Ada yazdı",
+            "created": "2026-11-23T10:00:00.000Z"
+          },
+          {
+            "id": "c2",
+            "author": {
+              "id": "u2",
+              "name": "Bora"
+            },
+            "body": "Bora yazdı",
+            "created": "2026-11-23T11:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c3",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Gidecek",
+            "created": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "incoming": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Düzeltildi",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "user": {
+        "id": "mod",
+        "name": "Moderatör"
+      },
+      "moderator": true,
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Düzeltildi",
+            "created": "2026-11-23T10:00:00.000Z",
+            "edited": "2026-11-26T12:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "order follows the incoming list and invalid input is cleaned first",
+    "stored": [
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Bir",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c2",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "İki",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "incoming": [
+      {
+        "id": "bad id",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "x",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "x",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c3",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "   ",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c2",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "İki",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c4",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Dört",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Bir",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "user": {
+        "id": "u1",
+        "name": "Ada"
+      },
+      "now": "2026-11-26T12:00:00.000Z"
+    },
+    "expected": [
+      {
+        "id": "t2",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c2",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "İki",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c4",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Dört",
+            "created": "2026-11-26T12:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "t1",
+        "resolved": false,
+        "comments": [
+          {
+            "id": "c1",
+            "author": {
+              "id": "u1",
+              "name": "Ada"
+            },
+            "body": "Bir",
+            "created": "2026-11-23T10:00:00.000Z"
+          }
+        ]
+      }
+    ]
+  }
+]

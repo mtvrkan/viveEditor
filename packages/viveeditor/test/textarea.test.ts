@@ -1,4 +1,6 @@
+import { createThreadStore } from '@viveeditor/ext-comments/threads'
 import { Image } from '@viveeditor/ext-image'
+import { commentsPanel } from '@viveeditor/ui/review'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setDropInDefaults } from '../src/defaults.js'
 import {
@@ -463,5 +465,83 @@ describe('drop-in defaults', () => {
     await upgrade(field(), { ui: { locale: 'tr' } })
 
     expect(document.querySelector('[data-tool="file"]')).toBeNull()
+  })
+})
+
+describe('comment threads', () => {
+  const TIME = '2026-11-23T10:00:00.000Z'
+  const saved = JSON.stringify([
+    {
+      id: 'c1',
+      resolved: false,
+      comments: [{ id: 'm1', author: { id: 'u1', name: 'Ada' }, body: 'Bak', created: TIME }],
+    },
+  ])
+
+  afterEach(() => setDropInDefaults({}))
+
+  function form(threads: string, attributes = 'data-user-id="u1" data-user-name="Ada"'): void {
+    render(
+      `<form><textarea data-threads="threads" ${attributes}><p><span data-vive-comment="c1">not</span> metin</p></textarea><input type="hidden" id="threads" name="threads"></form>`,
+    )
+    const input = document.querySelector<HTMLInputElement>('#threads') as HTMLInputElement
+    input.value = threads
+  }
+
+  it('loads the threads field, shows the comments tool and writes changes back', async () => {
+    setDropInDefaults({ review: async () => ({ commentsPanel, createThreadStore }) })
+    form(saved)
+    const input = document.querySelector<HTMLInputElement>('#threads') as HTMLInputElement
+    const onInput = vi.fn()
+    input.addEventListener('input', onInput)
+
+    const handle = await upgrade()
+    handle.editor.commands.removeComment('c1')
+    document
+      .querySelector<HTMLButtonElement>('[data-tool="comments"]')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+    expect(document.querySelector('[data-tool="comments"]')).not.toBeNull()
+    expect(JSON.parse(input.value)).toEqual(JSON.parse(saved))
+    expect(field().value).toBe('<p>not metin</p>')
+  })
+
+  it('reads a broken field as no threads and restores the saved threads on reset', async () => {
+    const stores: ReturnType<typeof createThreadStore>[] = []
+    setDropInDefaults({
+      review: async () => ({
+        commentsPanel,
+        createThreadStore: (initial) => {
+          const store = createThreadStore(initial)
+          stores.push(store)
+          return store
+        },
+      }),
+    })
+    form('{broken')
+    const input = document.querySelector<HTMLInputElement>('#threads') as HTMLInputElement
+
+    await upgrade()
+    expect(input.value).toBe('[]')
+    stores[0]?.load(JSON.parse(saved))
+    expect(JSON.parse(input.value)).toHaveLength(1)
+    document.querySelector('form')?.reset()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(input.value).toBe('[]')
+  })
+
+  it('keeps the editor working when the comments add-on cannot load', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    setDropInDefaults({ review: () => Promise.reject(new Error('offline')) })
+    form(saved)
+
+    const handle = await upgrade()
+
+    expect(handle.ui).not.toBeNull()
+    expect(document.querySelector('[data-tool="comments"]')).toBeNull()
+    expect(field().value).toBe('<p><span data-vive-comment="c1">not</span> metin</p>')
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
   })
 })

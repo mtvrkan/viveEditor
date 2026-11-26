@@ -8,8 +8,21 @@ export interface ExportSource {
   getJSON(): unknown
 }
 
+export interface ExportComment {
+  readonly author: { readonly name: string }
+  readonly body: string
+  readonly created: string
+}
+
+export interface ExportThread {
+  readonly id: string
+  readonly resolved?: boolean
+  readonly comments: readonly ExportComment[]
+}
+
 export interface ExportOptions {
   title?: string
+  threads?: readonly ExportThread[]
   fetchImages?: boolean
   signal?: AbortSignal
   limits?: Partial<ExportLimits>
@@ -83,6 +96,20 @@ const ORDERED_FORMATS: Record<string, string> = {
 const BULLET_TEXTS: Record<string, string> = { disc: '\u2022', circle: '◦', square: '▪' }
 const DEFAULT_BULLETS = ['\u2022', '◦', '▪']
 const STRIPE_FILL = 'F2F2F2'
+const W14 = 'http://schemas.microsoft.com/office/word/2010/wordml'
+const W15 = 'http://schemas.microsoft.com/office/word/2012/wordml'
+const COMMENTS_EXTENDED = 'http://schemas.microsoft.com/office/2011/relationships/commentsExtended'
+const COMMENT_ID = /^[A-Za-z0-9_-]{1,64}$/
+const WORD_TIME = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d{3})?Z$/
+const MAX_WORD_COMMENTS = 10_000
+
+interface WordComment {
+  id: number
+  paraId: string
+  parent: string | null
+  done: boolean
+  comment: ExportComment
+}
 const MAX_CONVERT_PIXELS = 50_000_000
 const EMBEDDABLE = new Set(Object.keys(IMAGE_EXTENSIONS))
 const CONVERTIBLE = new Set(['image/webp', 'image/avif'])
@@ -237,11 +264,104 @@ class Writer {
   private readonly notes: ProseMirrorNode[] = []
   private readonly abstracts = new Map<string, number>()
   private cellAlign: string | null = null
+  private readonly threads = new Map<string, ExportThread>()
+  private readonly wordIds = new Map<string, number[]>()
+  private readonly wordComments: WordComment[] = []
+  private readonly remaining = new Map<string, number>()
+  private readonly openComments = new Set<string>()
 
   constructor(
     private readonly options: ExportOptions,
     private readonly limits: ExportLimits,
-  ) {}
+  ) {
+    for (const thread of options.threads ?? []) {
+      if (COMMENT_ID.test(String(thread?.id)) && Array.isArray(thread.comments)) {
+        if (thread.comments.length > 0) this.threads.set(thread.id, thread)
+      }
+    }
+  }
+
+  get hasComments(): boolean {
+    return this.wordComments.length > 0
+  }
+
+  private commentIdsOf(node: ProseMirrorNode): string[] {
+    if (this.threads.size === 0) return []
+    return node.marks
+      .filter((mark) => mark.type.name === 'comment' && this.threads.has(String(mark.attrs.id)))
+      .map((mark) => String(mark.attrs.id))
+  }
+
+  countComments(doc: ProseMirrorNode): void {
+    if (this.threads.size === 0) return
+    doc.descendants((node) => {
+      if (!node.isTextblock) return true
+      if (node.type.spec.code) return false
+      node.forEach((child) => {
+        for (const id of this.commentIdsOf(child)) {
+          this.remaining.set(id, (this.remaining.get(id) ?? 0) + 1)
+        }
+      })
+      return false
+    })
+  }
+
+  private startComment(threadId: string): string {
+    this.openComments.add(threadId)
+    let ids = this.wordIds.get(threadId)
+    if (!ids) {
+      const thread = this.threads.get(threadId) as ExportThread
+      ids = []
+      let parent: string | null = null
+      for (const comment of thread.comments) {
+        if (this.wordComments.length >= MAX_WORD_COMMENTS) break
+        const id = this.wordComments.length
+        const paraId = (id + 1).toString(16).toUpperCase().padStart(8, '0')
+        this.wordComments.push({ id, paraId, parent, done: thread.resolved === true, comment })
+        parent ??= paraId
+        ids.push(id)
+      }
+      this.wordIds.set(threadId, ids)
+    }
+    return ids.map((id) => `<w:commentRangeStart w:id="${id}"/>`).join('')
+  }
+
+  private endComment(threadId: string): string {
+    this.openComments.delete(threadId)
+    return (this.wordIds.get(threadId) ?? [])
+      .map((id) => `<w:commentRangeEnd w:id="${id}"/><w:r><w:commentReference w:id="${id}"/></w:r>`)
+      .join('')
+  }
+
+  closeComments(): string {
+    if (this.openComments.size === 0) return ''
+    return `<w:p>${[...this.openComments].map((id) => this.endComment(id)).join('')}</w:p>`
+  }
+
+  commentsXml(): string {
+    const comments = this.wordComments.map(({ id, paraId, comment }) => {
+      const author = cleanAuthor(comment.author?.name)
+      const time = WORD_TIME.exec(String(comment.created))
+      const lines = String(comment.body ?? '').split('\n')
+      const paragraphs = lines
+        .map((line, index) => {
+          const last = index === lines.length - 1
+          const reference = index === 0 ? '<w:r><w:annotationRef/></w:r>' : ''
+          return `<w:p${last ? ` w14:paraId="${paraId}" w14:textId="77777777"` : ''}>${reference}${this.textRun(line, '')}</w:p>`
+        })
+        .join('')
+      return `<w:comment w:id="${id}" w:author="${escapeXml(author)}"${time ? ` w:date="${time[1]}Z"` : ''} w:initials="${escapeXml(initials(author))}">${paragraphs}</w:comment>`
+    })
+    return `${DECLARATION}<w:comments xmlns:w="${W}" xmlns:w14="${W14}">${comments.join('')}</w:comments>`
+  }
+
+  commentsExtendedXml(): string {
+    const entries = this.wordComments.map(
+      ({ paraId, parent, done }) =>
+        `<w15:commentEx w15:paraId="${paraId}"${parent ? ` w15:paraIdParent="${parent}"` : ''} w15:done="${done ? 1 : 0}"/>`,
+    )
+    return `${DECLARATION}<w15:commentsEx xmlns:w15="${W15}">${entries.join('')}</w15:commentsEx>`
+  }
 
   private relationship(type: string, target: string, external = false): string {
     this.relationshipCount += 1
@@ -253,7 +373,10 @@ class Writer {
   }
 
   relationshipsXml(): string {
-    return `${DECLARATION}<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${R}/numbering" Target="numbering.xml"/>${this.relationships.join('')}</Relationships>`
+    const comments = this.hasComments
+      ? `<Relationship Id="rIdComments" Type="${R}/comments" Target="comments.xml"/><Relationship Id="rIdCommentsExtended" Type="${COMMENTS_EXTENDED}" Target="commentsExtended.xml"/>`
+      : ''
+    return `${DECLARATION}<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${R}/numbering" Target="numbering.xml"/>${comments}${this.relationships.join('')}</Relationships>`
   }
 
   notesXml(): string {
@@ -444,9 +567,19 @@ class Writer {
         if (href && key) link = { key, id: this.relationship('hyperlink', href, true), blank }
       }
       const properties = this.runProperties(child.marks, href !== null)
-      const run = child.isText
+      const comments = this.commentIdsOf(child)
+      let run = comments
+        .filter((id) => !this.openComments.has(id))
+        .map((id) => this.startComment(id))
+        .join('')
+      run += child.isText
         ? this.textRun(child.text ?? '', properties)
         : this.inlineNode(child, properties)
+      for (const id of comments) {
+        const left = (this.remaining.get(id) ?? 1) - 1
+        this.remaining.set(id, left)
+        if (left <= 0 && this.openComments.has(id)) run += this.endComment(id)
+      }
       if (link) linkRuns += run
       else xml += run
     })
@@ -690,6 +823,25 @@ class Writer {
   }
 }
 
+function cleanAuthor(name: unknown): string {
+  let author = ''
+  for (const character of String(name ?? '')) {
+    if (author.length >= 100) break
+    const code = character.codePointAt(0) ?? 0
+    author += code < 0x20 || code === 0x7f ? ' ' : character
+  }
+  return author.trim() || 'viveEditor'
+}
+
+function initials(author: string): string {
+  return author
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => [...word][0]?.toLocaleUpperCase() ?? '')
+    .join('')
+}
+
 function stylesXml(): string {
   const heading = (level: number, size: number): string =>
     `<w:style w:type="paragraph" w:styleId="Heading${level}"><w:name w:val="heading ${level}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="${level - 1}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${size}"/></w:rPr></w:style>`
@@ -702,12 +854,13 @@ export async function exportDocx(source: ExportSource, options: ExportOptions = 
   const doc = source.schema.nodeFromJSON(source.getJSON())
   doc.check()
   const writer = new Writer(options, cleanLimits(options.limits))
-  const body = (await writer.blocks(doc, 0, false)) + writer.notesXml()
+  writer.countComments(doc)
+  const body = (await writer.blocks(doc, 0, false)) + writer.closeComments() + writer.notesXml()
   options.signal?.throwIfAborted()
   const title = escapeXml((options.title ?? '').trim().slice(0, 255))
   const files: Zippable = {
     '[Content_Types].xml': encoder.encode(
-      `${DECLARATION}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+      `${DECLARATION}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>${writer.hasComments ? '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/><Override PartName="/word/commentsExtended.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml"/>' : ''}</Types>`,
     ),
     '_rels/.rels': encoder.encode(
       `${DECLARATION}<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
@@ -722,6 +875,10 @@ export async function exportDocx(source: ExportSource, options: ExportOptions = 
     'word/numbering.xml': encoder.encode(writer.numberingXml()),
     'word/_rels/document.xml.rels': encoder.encode(writer.relationshipsXml()),
     ...writer.media,
+  }
+  if (writer.hasComments) {
+    files['word/comments.xml'] = encoder.encode(writer.commentsXml())
+    files['word/commentsExtended.xml'] = encoder.encode(writer.commentsExtendedXml())
   }
   return new Blob([zipSync(files) as BlobPart], { type: DOCX_MIME })
 }

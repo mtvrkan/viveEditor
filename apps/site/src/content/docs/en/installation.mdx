@@ -2,7 +2,7 @@
 key: install
 title: Installation
 description: Add viveEditor with one CDN script or from npm, pick the packages you need and load the right stylesheets.
-updated: 2026-11-01
+updated: 2026-11-23
 ---
 
 You can add viveEditor to a page with one script from a CDN, or install it from npm and build it with your bundler. This page shows both ways, which packages to choose and which stylesheets to load.
@@ -26,7 +26,7 @@ Replace `x.y.z` with the exact version you use. When the page is ready, the scri
 The script carries basic formatting, lists, alignment and colours, checklists, code blocks (without syntax colouring), tables, find and replace, images (by address, no uploader), video embeds and clean paste from Office. Mentions, emoji, formulas, footnotes, templates and the AI assistant are npm only, and so is the `<vive-editor>` element.
 
 <Callout type="warn" title="Keep the exact version and the file names">
-The Word and Markdown converters and the panels live in extra files next to the main script: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` and `viveeditor.panels.iife.js`. They load on first use from the same folder and are checked against `sha384` fingerprints built into that exact version. Short addresses such as `cdn.jsdelivr.net/npm/viveeditor`, or renamed and combined scripts, cannot find them.
+The Word and Markdown converters, the panels and the comments panel live in extra files next to the main script: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js` and `viveeditor.review.iife.js`. They load on first use from the same folder and are checked against `sha384` fingerprints built into that exact version. Short addresses such as `cdn.jsdelivr.net/npm/viveeditor`, or renamed and combined scripts, cannot find them.
 </Callout>
 
 If your site has a Content Security Policy, read [Security and CSP](/en/docs/security-and-csp/) before you go live.

@@ -1,0 +1,777 @@
+import type { CommentAnchor } from '@viveeditor/ext-comments'
+import {
+  type CommentAuthor,
+  createCommentId,
+  type Thread,
+  type ThreadComment,
+  type ThreadStore,
+} from '@viveeditor/ext-comments/threads'
+import { h } from '../dom.js'
+import { icon } from '../icons.js'
+import type { UiPlugin, UiPluginHost } from '../plugins.js'
+import { ariaShortcut, displayShortcut } from '../shortcut.js'
+import { type ReviewMessages, reviewMessages } from './messages.js'
+
+export interface CommentsPanelOptions {
+  threads: ThreadStore
+  user: CommentAuthor | null | (() => CommentAuthor | null)
+  open?: boolean
+  messages?: Partial<ReviewMessages>
+}
+
+type Filter = 'open' | 'resolved'
+
+interface Draft {
+  from: number
+  to: number
+  text: string
+}
+
+const WIDE_WIDTH = 980
+const WORD_AUTHOR = 'word:'
+const MAX_BODY = 5000
+const SHEET_SHARE = 0.6
+const SHORTCUT = 'Mod-Alt-M'
+const MINUTE = 60
+const HOUR = 3600
+const DAY = 86_400
+const WEEK = 604_800
+
+const isAuthor = (value: unknown): value is CommentAuthor =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as CommentAuthor).id === 'string' &&
+  typeof (value as CommentAuthor).name === 'string'
+
+function hueOf(id: string): number {
+  let hash = 0
+  for (const character of id) hash = (hash * 31 + (character.codePointAt(0) ?? 0)) % 360
+  return hash
+}
+
+function relativeTime(value: string, locale: string): { text: string; title: string } {
+  const date = new Date(value)
+  const title = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(
+    date,
+  )
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000)
+  const distance = Math.abs(seconds)
+  if (distance >= WEEK) {
+    return { text: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date), title }
+  }
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  const text =
+    distance < MINUTE
+      ? format.format(0, 'second')
+      : distance < HOUR
+        ? format.format(Math.round(seconds / MINUTE), 'minute')
+        : distance < DAY
+          ? format.format(Math.round(seconds / HOUR), 'hour')
+          : format.format(Math.round(seconds / DAY), 'day')
+  return { text, title }
+}
+
+const isBlank = (value: string): boolean => value.trim() === ''
+
+export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
+  return (host: UiPluginHost) => {
+    const { editor, commands, root } = host
+    const { threads } = options
+    const messages = reviewMessages(host.locale, options.messages)
+    const locale = host.locale === 'tr' ? 'tr-TR' : 'en'
+
+    let open = options.open === true
+    let filter: Filter = 'open'
+    let draft: Draft | null = null
+    let replying: string | null = null
+    let editing: string | null = null
+    let menu: string | null = null
+    let confirming: string | null = null
+    let signature = ''
+    const drafts = new Map<string, string>()
+
+    const currentUser = (): CommentAuthor | null => {
+      const value = typeof options.user === 'function' ? options.user() : options.user
+      return isAuthor(value) ? value : null
+    }
+    const canWrite = (): boolean => editor.isEditable && currentUser() !== null
+    const anchors = (): readonly CommentAnchor[] =>
+      (commands.query('comments') as readonly CommentAnchor[] | undefined) ?? []
+    const activeId = (): string | null =>
+      (commands.query('activeComment') as string | null | undefined) ?? null
+
+    const hint = h('p', { class: 've-hint', role: 'status' })
+    const say = (text: string, tone?: 'error'): void => {
+      hint.textContent = text
+      if (tone) hint.dataset.tone = tone
+      else delete hint.dataset.tone
+    }
+
+    const button = (
+      label: string,
+      className: string,
+      key: string,
+      run: () => void,
+      visual?: SVGSVGElement,
+    ): HTMLButtonElement => {
+      const element = h('button', { type: 'button', class: className, 'data-key': key }, [
+        visual ?? label,
+      ])
+      if (visual) {
+        element.setAttribute('aria-label', label)
+        element.title = label
+      }
+      element.addEventListener('click', (event) => {
+        event.stopPropagation()
+        run()
+      })
+      return element
+    }
+
+    const textarea = (key: string, label: string, value: string): HTMLTextAreaElement => {
+      const element = h('textarea', {
+        class: 've-input ve-review-input',
+        'data-key': key,
+        'aria-label': label,
+        placeholder: label,
+        maxlength: String(MAX_BODY),
+        rows: '2',
+      })
+      element.value = value
+      return element
+    }
+
+    const segment = (value: Filter, label: string): HTMLButtonElement => {
+      const element = button(label, 've-segment-option', `filter-${value}`, () => {
+        filter = value
+        render(true)
+      })
+      return element
+    }
+    const openFilter = segment('open', messages.openThreads)
+    const resolvedFilter = segment('resolved', messages.resolvedThreads)
+    const title = h('span', { class: 've-review-title' }, [messages.comments])
+    const count = h('span', { class: 've-review-count' })
+    const addButton = button(
+      messages.addComment,
+      've-btn',
+      'add',
+      () => startCompose(),
+      icon('comment'),
+    )
+    const closeButton = button(
+      messages.closeComments,
+      've-btn',
+      'close',
+      () => close(true),
+      icon('close'),
+    )
+    const list = h('div', { class: 've-review-list' })
+    const panel = h(
+      'aside',
+      { class: 've-review', 'aria-label': messages.comments, tabindex: '-1' },
+      [
+        h('div', { class: 've-review-top' }, [
+          h('div', { class: 've-review-head' }, [title, count, addButton, closeButton]),
+          h('div', { class: 've-segment', role: 'group', 'aria-label': messages.filter }, [
+            openFilter,
+            resolvedFilter,
+          ]),
+          hint,
+        ]),
+        list,
+      ],
+    )
+    panel.hidden = true
+
+    const shortcutLabel = `${messages.addComment} (${displayShortcut(SHORTCUT)})`
+    const bubbleButton = h(
+      'button',
+      {
+        type: 'button',
+        class: 've-btn',
+        'data-tool': 'addComment',
+        'aria-label': shortcutLabel,
+        'aria-keyshortcuts': ariaShortcut(SHORTCUT),
+        title: shortcutLabel,
+      },
+      [icon('comment')],
+    )
+    bubbleButton.addEventListener('mousedown', (event) => event.preventDefault())
+    bubbleButton.addEventListener('click', () => startCompose())
+
+    const toolButtons = (): HTMLButtonElement[] => [
+      ...root.querySelectorAll<HTMLButtonElement>('[data-tool="comments"]'),
+    ]
+
+    const syncButtons = (): void => {
+      const openCount = threads.threads.filter((thread) => !thread.resolved).length
+      for (const element of toolButtons()) {
+        element.setAttribute('aria-pressed', String(open))
+        if (openCount > 0) element.dataset.count = String(Math.min(openCount, 99))
+        else delete element.dataset.count
+      }
+      count.textContent = String(openCount)
+      count.setAttribute('aria-label', messages.count.replace('{count}', String(openCount)))
+      addButton.hidden = !canWrite()
+      bubbleButton.hidden = !canWrite()
+    }
+
+    const place = (): void => {
+      if (!open) {
+        panel.hidden = true
+        root.classList.remove('ve-review-wide')
+        return
+      }
+      const dock = root.querySelector<HTMLElement>(':scope > .ve-dock')
+      const wide = !dock || root.getBoundingClientRect().width >= WIDE_WIDTH
+      const parent = wide ? root : dock
+      if (panel.parentElement !== parent) parent.append(panel)
+      panel.dataset.mode = wide ? 'side' : 'sheet'
+      root.classList.toggle('ve-review-wide', wide)
+      if (wide) panel.style.removeProperty('max-height')
+      else {
+        const height = window.visualViewport?.height ?? window.innerHeight
+        panel.style.maxHeight = `${Math.floor(height * SHEET_SHARE)}px`
+      }
+      panel.hidden = false
+    }
+
+    const focusEditor = (): void => {
+      if (!editor.isDestroyed) editor.focus()
+    }
+
+    const activate = (id: string, scroll: boolean): void => {
+      if (!anchors().some((anchor) => anchor.id === id)) return
+      if (activeId() !== id) commands.run('setActiveComment', id)
+      if (scroll) {
+        editor.dom
+          .querySelector('.vive-comment-active')
+          ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+      }
+      markActive(false)
+    }
+
+    const goTo = (id: string): void => {
+      const anchor = anchors().find((item) => item.id === id)
+      if (!anchor) return
+      commands.run('setTextSelection', anchor.from)
+      commands.run('setActiveComment', id)
+      focusEditor()
+    }
+
+    const startCompose = (): void => {
+      if (!canWrite()) {
+        say(messages.readOnly)
+        return
+      }
+      const selection = editor.getSelection()
+      if (selection.empty || !commands.can('addComment', 'probe')) {
+        host.announce(messages.selectFirst)
+        say(messages.selectFirst)
+        if (open) render(true)
+        return
+      }
+      host.closeFloating()
+      draft = {
+        from: selection.from,
+        to: selection.to,
+        text: String(commands.query('textBetween', selection.from, selection.to) ?? ''),
+      }
+      filter = 'open'
+      say('')
+      open = true
+      place()
+      render(true)
+      list.querySelector<HTMLTextAreaElement>('[data-key="draft"]')?.focus()
+    }
+
+    const saveDraft = (body: string): void => {
+      const user = currentUser()
+      if (!draft || !user || !canWrite() || isBlank(body)) return
+      const current = String(commands.query('textBetween', draft.from, draft.to) ?? '')
+      if (current !== draft.text) {
+        say(messages.textChanged, 'error')
+        return
+      }
+      const id = createCommentId()
+      commands.run('setTextSelection', draft.from, draft.to)
+      if (!commands.run('addComment', id)) {
+        say(messages.refused, 'error')
+        return
+      }
+      const created = threads.apply({
+        type: 'create',
+        thread: {
+          id,
+          resolved: false,
+          comments: [
+            { id: createCommentId(), author: user, body, created: new Date().toISOString() },
+          ],
+        },
+      })
+      if (!created) {
+        commands.run('removeComment', id)
+        say(messages.refused, 'error')
+        return
+      }
+      const end = draft.to
+      draft = null
+      say('')
+      commands.run('setTextSelection', end)
+      commands.run('setActiveComment', id)
+      host.announce(messages.added)
+      render(true)
+      focusEditor()
+    }
+
+    const cancelDraft = (): void => {
+      draft = null
+      say('')
+      render(true)
+      focusEditor()
+    }
+
+    const reply = (thread: Thread, body: string): void => {
+      const user = currentUser()
+      if (!user || !canWrite() || isBlank(body)) return
+      const comment: ThreadComment = {
+        id: createCommentId(),
+        author: user,
+        body,
+        created: new Date().toISOString(),
+      }
+      if (!threads.apply({ type: 'reply', threadId: thread.id, comment })) {
+        say(messages.refused, 'error')
+        return
+      }
+      drafts.delete(thread.id)
+      replying = null
+      host.announce(messages.replied)
+      render(true)
+    }
+
+    const resolve = (thread: Thread): void => {
+      if (!canWrite()) return
+      const resolved = !thread.resolved
+      if (!threads.apply({ type: 'resolve', threadId: thread.id, resolved })) return
+      if (resolved && activeId() === thread.id) commands.run('setActiveComment', null)
+      host.announce(resolved ? messages.resolved : messages.reopened)
+    }
+
+    const saveEdit = (thread: Thread, comment: ThreadComment, body: string): void => {
+      if (!canWrite() || isBlank(body)) return
+      const applied = threads.apply({
+        type: 'edit',
+        threadId: thread.id,
+        commentId: comment.id,
+        body,
+        edited: new Date().toISOString(),
+      })
+      if (!applied) {
+        say(messages.refused, 'error')
+        return
+      }
+      editing = null
+      render(true)
+    }
+
+    const removeThread = (thread: Thread): void => {
+      if (!canWrite()) return
+      confirming = null
+      if (!threads.apply({ type: 'remove', threadId: thread.id })) return
+      commands.run('removeComment', thread.id)
+      host.announce(messages.removed)
+    }
+
+    const removeReply = (thread: Thread, comment: ThreadComment): void => {
+      if (!canWrite()) return
+      menu = null
+      if (threads.apply({ type: 'removeComment', threadId: thread.id, commentId: comment.id })) {
+        host.announce(messages.removed)
+      }
+    }
+
+    const submitOnShortcut = (element: HTMLTextAreaElement, submit: () => void): void => {
+      element.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault()
+          submit()
+        }
+      })
+    }
+
+    const quote = (text: string, id: string | null): HTMLElement => {
+      const shown = text.trim() === '' ? '…' : text
+      if (id === null) return h('div', { class: 've-review-quote' }, [shown])
+      const element = button(shown, 've-review-quote', `quote-${id}`, () => goTo(id))
+      element.title = messages.goToText
+      return element
+    }
+
+    const draftCard = (current: Draft): HTMLElement => {
+      const input = textarea('draft', messages.placeholder, '')
+      const save = button(messages.save, 've-primary', 'draft-save', () => saveDraft(input.value))
+      save.disabled = true
+      input.addEventListener('input', () => {
+        save.disabled = isBlank(input.value)
+      })
+      submitOnShortcut(input, () => saveDraft(input.value))
+      return h('article', { class: 've-review-card is-draft is-active' }, [
+        quote(current.text, null),
+        input,
+        h('div', { class: 've-review-row' }, [
+          save,
+          button(messages.cancel, 've-quiet', 'draft-cancel', cancelDraft),
+        ]),
+      ])
+    }
+
+    const commentItem = (thread: Thread, comment: ThreadComment, first: boolean): HTMLElement => {
+      const user = currentUser()
+      const own = canWrite() && user !== null && user.id === comment.author.id
+      const time = relativeTime(comment.created, locale)
+      const name = own ? `${comment.author.name} (${messages.you})` : comment.author.name
+      const avatar = h('span', { class: 've-review-avatar', 'aria-hidden': 'true' }, [
+        [...comment.author.name][0]?.toLocaleUpperCase(locale) ?? '?',
+      ])
+      avatar.style.setProperty('--ve-review-hue', String(hueOf(comment.author.id)))
+      const meta = h('div', { class: 've-review-meta' }, [
+        avatar,
+        h('span', { class: 've-review-author' }, [name]),
+        comment.author.id.startsWith(WORD_AUTHOR)
+          ? h('span', { class: 've-review-source', title: messages.fromWord }, [
+              h('span', { 'aria-hidden': 'true' }, ['Word']),
+              h('span', { class: 've-sr' }, [messages.fromWord]),
+            ])
+          : null,
+        h('time', { datetime: comment.created, title: time.title }, [time.text]),
+        comment.edited ? h('span', { class: 've-review-edited' }, [messages.edited]) : null,
+      ])
+      const item = h('li', { class: 've-review-comment' }, [meta])
+      if (own) {
+        const actionsId = `ve-review-actions-${comment.id}`
+        const toggle = button(
+          messages.more,
+          've-btn ve-review-more',
+          `more-${comment.id}`,
+          () => {
+            menu = menu === comment.id ? null : comment.id
+            render(true)
+          },
+          icon('more'),
+        )
+        toggle.setAttribute('aria-expanded', String(menu === comment.id))
+        toggle.setAttribute('aria-controls', actionsId)
+        meta.append(toggle)
+        if (menu === comment.id) {
+          item.append(
+            h('div', { class: 've-review-row', id: actionsId, role: 'group' }, [
+              button(messages.edit, 've-quiet', `edit-${comment.id}`, () => {
+                editing = comment.id
+                menu = null
+                render(true)
+                list
+                  .querySelector<HTMLTextAreaElement>(`[data-key="editor-${comment.id}"]`)
+                  ?.focus()
+              }),
+              button(messages.remove, 've-quiet ve-review-danger', `remove-${comment.id}`, () => {
+                menu = null
+                if (first) {
+                  confirming = thread.id
+                  render(true)
+                  list
+                    .querySelector<HTMLButtonElement>(`[data-key="confirm-${thread.id}"]`)
+                    ?.focus()
+                } else removeReply(thread, comment)
+              }),
+            ]),
+          )
+        }
+      }
+      if (own && editing === comment.id) {
+        const input = textarea(`editor-${comment.id}`, messages.edit, comment.body)
+        const save = button(messages.save, 've-primary', `edit-save-${comment.id}`, () =>
+          saveEdit(thread, comment, input.value),
+        )
+        input.addEventListener('input', () => {
+          save.disabled = isBlank(input.value)
+        })
+        submitOnShortcut(input, () => saveEdit(thread, comment, input.value))
+        item.append(
+          input,
+          h('div', { class: 've-review-row' }, [
+            save,
+            button(messages.cancel, 've-quiet', `edit-cancel-${comment.id}`, () => {
+              editing = null
+              render(true)
+            }),
+          ]),
+        )
+      } else {
+        item.append(h('p', { class: 've-review-body' }, [comment.body]))
+      }
+      return item
+    }
+
+    const threadCard = (thread: Thread, anchor: CommentAnchor | undefined): HTMLElement => {
+      const writable = canWrite()
+      const card = h('article', {
+        class: 've-review-card',
+        'data-thread': thread.id,
+        'aria-label': anchor ? `${messages.comments}: ${anchor.text}` : messages.comments,
+      })
+      if (thread.resolved) card.classList.add('is-resolved')
+      if (anchor) card.append(quote(anchor.text, thread.id))
+      card.append(
+        h(
+          'ol',
+          { class: 've-review-comments' },
+          thread.comments.map((comment, index) => commentItem(thread, comment, index === 0)),
+        ),
+      )
+      if (confirming === thread.id && writable) {
+        card.append(
+          h('div', { class: 've-review-confirm', role: 'group' }, [
+            h('p', {}, [messages.confirmRemove]),
+            h('div', { class: 've-review-row' }, [
+              button(messages.remove, 've-primary ve-review-danger', `confirm-${thread.id}`, () =>
+                removeThread(thread),
+              ),
+              button(messages.cancel, 've-quiet', `confirm-cancel-${thread.id}`, () => {
+                confirming = null
+                render(true)
+              }),
+            ]),
+          ]),
+        )
+      }
+      if (writable && replying === thread.id) {
+        const input = textarea(
+          `reply-${thread.id}`,
+          messages.replyPlaceholder,
+          drafts.get(thread.id) ?? '',
+        )
+        const send = button(messages.reply, 've-primary', `reply-send-${thread.id}`, () =>
+          reply(thread, input.value),
+        )
+        send.disabled = isBlank(input.value)
+        input.addEventListener('input', () => {
+          drafts.set(thread.id, input.value)
+          send.disabled = isBlank(input.value)
+        })
+        submitOnShortcut(input, () => reply(thread, input.value))
+        card.append(
+          input,
+          h('div', { class: 've-review-row' }, [
+            send,
+            button(messages.cancel, 've-quiet', `reply-cancel-${thread.id}`, () => {
+              replying = null
+              drafts.delete(thread.id)
+              render(true)
+            }),
+          ]),
+        )
+      } else if (writable) {
+        card.append(
+          h('div', { class: 've-review-row' }, [
+            thread.resolved
+              ? null
+              : button(messages.reply, 've-quiet', `reply-${thread.id}`, () => {
+                  replying = thread.id
+                  render(true)
+                  list
+                    .querySelector<HTMLTextAreaElement>(`[data-key="reply-${thread.id}"]`)
+                    ?.focus()
+                }),
+            button(
+              thread.resolved ? messages.reopen : messages.resolve,
+              've-quiet',
+              `resolve-${thread.id}`,
+              () => resolve(thread),
+            ),
+          ]),
+        )
+      }
+      card.addEventListener('click', (event) => {
+        const target = event.target as Element
+        if (target.closest('button, textarea, a')) return
+        activate(thread.id, true)
+      })
+      return card
+    }
+
+    const markActive = (scroll: boolean): void => {
+      const id = activeId()
+      for (const card of list.querySelectorAll<HTMLElement>('[data-thread]')) {
+        const active = card.dataset.thread === id
+        card.classList.toggle('is-active', active)
+        if (active) card.setAttribute('aria-current', 'true')
+        else card.removeAttribute('aria-current')
+        if (active && scroll) card.scrollIntoView?.({ block: 'nearest' })
+      }
+    }
+
+    const render = (force: boolean): void => {
+      syncButtons()
+      if (!open) return
+      const anchorList = anchors()
+      const next = [
+        filter,
+        draft ? 'draft' : '',
+        anchorList.map((anchor) => `${anchor.id}\u0000${anchor.text}`).join('\u0001'),
+      ].join('\u0002')
+      if (!force && next === signature) {
+        markActive(false)
+        return
+      }
+      signature = next
+      const focused = document.activeElement as HTMLElement | null
+      const focusKey = panel.contains(focused) ? focused?.dataset.key : undefined
+      const caret: [number, number] | null =
+        focused instanceof HTMLTextAreaElement
+          ? [focused.selectionStart, focused.selectionEnd]
+          : null
+
+      openFilter.setAttribute('aria-pressed', String(filter === 'open'))
+      resolvedFilter.setAttribute('aria-pressed', String(filter === 'resolved'))
+      const wanted = (thread: Thread): boolean =>
+        filter === 'open' ? !thread.resolved : thread.resolved
+      const anchored = new Map(anchorList.map((anchor) => [anchor.id, anchor]))
+      const cards: (HTMLElement | null)[] = []
+      if (draft && filter === 'open') cards.push(draftCard(draft))
+      for (const anchor of anchorList) {
+        const thread = threads.get(anchor.id)
+        if (thread && wanted(thread)) cards.push(threadCard(thread, anchor))
+      }
+      const detached = threads.threads.filter(
+        (thread) => !anchored.has(thread.id) && wanted(thread),
+      )
+      if (detached.length > 0) {
+        cards.push(h('div', { class: 've-eyebrow ve-review-detached' }, [messages.detached]))
+        for (const thread of detached) cards.push(threadCard(thread, undefined))
+      }
+      if (cards.length === 0) {
+        cards.push(
+          h('p', { class: 've-empty' }, [
+            filter === 'open' ? messages.empty : messages.emptyResolved,
+          ]),
+        )
+      }
+      list.replaceChildren(...cards.filter((card): card is HTMLElement => card !== null))
+      markActive(false)
+      if (focusKey) {
+        const target = panel.querySelector<HTMLElement>(`[data-key="${focusKey}"]`)
+        target?.focus()
+        if (target instanceof HTMLTextAreaElement && caret) {
+          target.setSelectionRange(caret[0], caret[1])
+        }
+      }
+    }
+
+    const show = (): void => {
+      open = true
+      place()
+      render(true)
+      panel.focus()
+    }
+
+    const close = (refocus: boolean): void => {
+      if (!open) return
+      const hadFocus = panel.contains(document.activeElement)
+      open = false
+      draft = null
+      replying = null
+      editing = null
+      menu = null
+      confirming = null
+      place()
+      syncButtons()
+      if (!refocus && !hadFocus) return
+      const visible = toolButtons().find((element) => element.offsetParent !== null)
+      if (visible && refocus) visible.focus()
+      else focusEditor()
+    }
+
+    panel.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      if (draft) cancelDraft()
+      else if (editing || replying || menu || confirming) {
+        editing = null
+        replying = null
+        menu = null
+        confirming = null
+        render(true)
+        panel.focus()
+      } else close(true)
+    })
+
+    const unsubscribe = threads.subscribe(() => {
+      confirming = confirming && threads.get(confirming) ? confirming : null
+      render(true)
+    })
+
+    const syncActive = (focused: boolean): void => {
+      if (!focused) return
+      const ids = (commands.query('commentsAt') as readonly string[] | undefined) ?? []
+      const visible = ids.filter((id) => {
+        const thread = threads.get(id)
+        return thread !== undefined && !thread.resolved
+      })
+      const current = activeId()
+      const next = current !== null && visible.includes(current) ? current : (visible[0] ?? null)
+      if (next === current) return
+      commands.run('setActiveComment', next)
+      if (open) markActive(true)
+    }
+
+    const viewport = window.visualViewport ?? window
+    const relayout = (): void => {
+      if (open) place()
+    }
+    viewport.addEventListener('resize', relayout)
+
+    place()
+    render(true)
+
+    return {
+      bubble: [bubbleButton],
+      threads: {
+        export: () => threads.threads,
+        import: (list) => threads.load([...threads.threads, ...list]),
+      },
+      tools: {
+        comments: () => {
+          if (open) close(true)
+          else show()
+        },
+      },
+      handleKey: (event) => {
+        if (
+          event.code !== 'KeyM' ||
+          !(event.metaKey || event.ctrlKey) ||
+          !event.altKey ||
+          event.shiftKey
+        ) {
+          return false
+        }
+        startCompose()
+        return true
+      },
+      update: (focused) => {
+        syncActive(focused)
+        if (open) place()
+        render(false)
+      },
+      isOpen: () => panel.contains(document.activeElement),
+      destroy: () => {
+        unsubscribe()
+        viewport.removeEventListener('resize', relayout)
+        root.classList.remove('ve-review-wide')
+        panel.remove()
+      },
+    }
+  }
+}

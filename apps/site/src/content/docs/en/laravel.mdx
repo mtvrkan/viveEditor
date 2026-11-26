@@ -2,7 +2,7 @@
 key: laravel
 title: Laravel
 description: Add viveEditor to Laravel with a Blade component, local editor files, the @viveHtml directive and the ViveHtml cast for clean HTML.
-updated: 2026-11-01
+updated: 2026-11-26
 faq:
   - q: Does the Laravel package load anything from a CDN?
     a: No. The editor files are published to your own public/vendor/viveeditor folder and served from there.
@@ -51,6 +51,9 @@ The component renders a `<textarea>` that the editor takes over. The form posts 
 | `name` | Required. The form field name. |
 | `value` | The starting HTML. Escaped for you. |
 | `label` | Optional. Becomes the field's `aria-label` when there is no visible `<label>`. |
+| `threads-name` | Optional. Adds a hidden field with this name that holds the [comment](/en/docs/comments/) threads, and turns on the comments panel. |
+| `threads` | The starting threads, as an array or JSON. Cleaned for you. |
+| `user` | `['id' => …, 'name' => …]` for the person writing. Without it the comments panel is read-only. |
 
 Other attributes, such as `id`, `required` or `data-files="false"` to hide the File menu, are passed to the textarea.
 
@@ -86,6 +89,31 @@ class Post extends Model
 ```
 
 A row the cast cannot clean on read (too large or too complex) reads as an empty string, and the error goes to your exception handler. On save the error is thrown.
+
+`ViveHtml` keeps comment anchors so they survive editing; `@viveHtml` removes them when you show the HTML. Store the threads in their own column with the `ViveThreads` cast, which keeps only valid threads:
+
+```php
+use Viveeditor\Laravel\Casts\ViveThreads;
+
+return ['body' => ViveHtml::class, 'threads' => ViveThreads::class];
+```
+
+```blade
+<x-viveeditor::editor name="body" :value="old('body', $post->body)"
+  threads-name="threads" :threads="old('threads', $post->threads)"
+  :user="['id' => auth()->id(), 'name' => auth()->user()->name]" />
+```
+
+The cast checks the shape of the threads, not who wrote them, and throws a `SanitizeException` when the submitted JSON is broken. To let people change only their own comments, merge the submitted threads into the stored ones before saving. See [Comments](/en/docs/comments/) for the rules:
+
+```php
+use Viveeditor\Sanitizer\Threads;
+
+$post->threads = Threads::reconcile($post->threads, $request->input('threads', '[]'), [
+    'user' => ['id' => $request->user()->id, 'name' => $request->user()->name],
+    'moderator' => $request->user()->can('moderate', $post),
+]);
+```
 
 To clean anywhere else, use the facade. The second argument overrides the config options for that call:
 

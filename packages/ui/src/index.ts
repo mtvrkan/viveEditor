@@ -7,7 +7,10 @@ export {
 } from './autosave.js'
 export type { DocumentMessages } from './doc-messages.js'
 export {
+  type DocumentThreads,
+  type DocxComment,
   type DocxModule,
+  type DocxThread,
   type FileImageUploader,
   type FileOptions,
   type MarkdownModule,
