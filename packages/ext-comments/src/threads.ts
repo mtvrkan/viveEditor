@@ -349,11 +349,21 @@ export function createThreadStore(initial?: unknown): ThreadStore {
       }
     }
   }
+  let indexed: readonly Thread[] | null = null
+  let byId = new Map<string, Thread>()
+  const lookup = (id: string): Thread | undefined => {
+    if (indexed !== threads) {
+      byId = new Map()
+      for (const thread of threads) if (!byId.has(thread.id)) byId.set(thread.id, thread)
+      indexed = threads
+    }
+    return byId.get(id)
+  }
   return {
     get threads() {
       return threads
     },
-    get: (id) => threads.find((thread) => thread.id === id),
+    get: lookup,
     load(value) {
       threads = Object.freeze(cleanThreads(value))
       emit(null)

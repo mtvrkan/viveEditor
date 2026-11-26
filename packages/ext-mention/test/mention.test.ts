@@ -97,18 +97,23 @@ describe('Mention extension', () => {
     )
   })
 
-  it('rejects JSON content with an invalid id', async () => {
+  it('drops a mention with an invalid id from JSON content', async () => {
     const editor = await mount({ content: '<p>a</p>' })
 
-    expect(() =>
-      editor.setContent({
-        type: 'doc',
-        content: [
-          { type: 'paragraph', content: [{ type: 'mention', attrs: { id: '../x', label: 'x' } }] },
-        ],
-      }),
-    ).toThrow()
-    expect(editor.getHTML()).toBe('<p>a</p>')
+    editor.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'b' },
+            { type: 'mention', attrs: { id: '../x', label: 'x' } },
+          ],
+        },
+      ],
+    })
+
+    expect(editor.getHTML()).toBe('<p>b</p>')
   })
 
   it('refuses to insert in a read-only editor', async () => {

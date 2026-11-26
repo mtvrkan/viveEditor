@@ -142,7 +142,7 @@ describe('TextColor', () => {
     const result = editor.commands.setTextColor('red;position:fixed')
 
     expect(result).toBe(false)
-    expect(editor.getHTML()).toBe('<p><span>x</span></p>')
+    expect(editor.getHTML()).toBe('<p>x</p>')
   })
 })
 
@@ -173,9 +173,10 @@ describe('TextColor in the editing surface', () => {
       ],
     })
 
-    const span = editor.dom.querySelector('span')
+    const styled = editor.dom.querySelector('[style]')
 
-    expect(span?.hasAttribute('style')).toBe(false)
+    expect(styled).toBeNull()
+    expect(editor.getText()).toBe('x')
   })
 })
 

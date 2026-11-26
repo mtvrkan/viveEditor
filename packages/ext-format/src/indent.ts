@@ -1,4 +1,4 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
+import { cleanAttribute, defineExtension, type Extension } from '@viveeditor/core'
 import type { Command, EditorState } from 'prosemirror-state'
 
 export interface IndentOptions {
@@ -80,7 +80,7 @@ export const Indent: Extension<IndentOptions> = defineExtension({
       types: options.types,
       attributes: {
         indent: {
-          default: null,
+          ...cleanAttribute((value) => levelOf(value, options) || null, 'indent', null),
           parse: (element) => parseLevel(element, options),
           render: (value) => {
             const level = levelOf(value, options)

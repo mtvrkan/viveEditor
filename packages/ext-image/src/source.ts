@@ -1,4 +1,4 @@
-import { isAllowedUrl } from '@viveeditor/core'
+import { cleanUrl } from '@viveeditor/core'
 
 export interface ImageSourcePolicy {
   allowBase64: boolean
@@ -124,8 +124,8 @@ export function cleanText(value: unknown): string | null {
 
 export function cleanImageHref(value: unknown): string | null {
   if (typeof value !== 'string') return null
-  const href = value.trim()
-  return href.length <= MAX_URL_LENGTH && isAllowedUrl(href) ? href : null
+  const href = cleanUrl(value)
+  return href !== null && href.length <= MAX_URL_LENGTH ? href : null
 }
 
 export function cleanDimension(value: unknown): number | null {

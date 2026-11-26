@@ -2200,6 +2200,7 @@ i.ve-glyph {
 }
 
 .ve-review-title {
+  margin: 0;
   font-weight: 700;
   font-size: 15px;
 }
@@ -2385,7 +2386,12 @@ div.ve-review-quote {
 }
 
 .ve-review-detached {
+  margin: 0;
   padding: 8px 2px 0;
+}
+
+.ve-review-label {
+  padding: 0 2px 4px;
 }
 
 .ve-review .ve-empty {

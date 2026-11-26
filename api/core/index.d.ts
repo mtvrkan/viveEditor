@@ -1,6 +1,20 @@
 import { InputRule } from "prosemirror-inputrules";
 import { MarkSpec, MarkType, NodeSpec, NodeType, Schema } from "prosemirror-model";
 import { Command, EditorState, Plugin, Transaction } from "prosemirror-state";
+type AttributeValidator = (value: unknown) => void;
+type AttributeCleaner = (value: unknown) => unknown;
+interface CleanAttribute {
+  validate: AttributeValidator;
+  clean: AttributeCleaner;
+}
+interface DefaultedCleanAttribute extends CleanAttribute {
+  default: unknown;
+}
+export declare function attributeValidator(accepts: (value: unknown) => boolean, what: string): AttributeValidator;
+export declare const nullOr: (accepts: (value: unknown) => boolean) => (value: unknown) => boolean;
+export declare function exactValidator(clean: AttributeCleaner, what: string): AttributeValidator;
+export declare function cleanAttribute(clean: AttributeCleaner, what: string): CleanAttribute;
+export declare function cleanAttribute(clean: AttributeCleaner, what: string, fallback: unknown): DefaultedCleanAttribute;
 interface JSONMark {
   type: string;
   attrs?: Record<string, unknown>;
@@ -138,6 +152,7 @@ interface AttributeSpec {
   parse(element: HTMLElement): unknown;
   render(value: unknown): Record<string, string> | null;
   validate?(value: unknown): void;
+  clean?(value: unknown): unknown;
 }
 interface GlobalAttributes {
   types: readonly string[];
@@ -175,6 +190,7 @@ export declare function defineExtension<Options = Record<string, never>>(config:
 export declare const Base: Extension<Record<string, never>>;
 export declare function normalizeColor(input: unknown): string | null;
 export declare const SCHEMA_VERSION = 1;
+export declare function repairContent(schema: Schema, node: unknown): unknown;
 type ViveEditorErrorCode = "INVALID_CONTENT" | "SCHEMA_TOO_NEW" | "DESTROYED" | "DUPLICATE_EXTENSION" | "DUPLICATE_COMMAND" | "DUPLICATE_QUERY" | "SCHEMA_CONFLICT" | "INVALID_SCHEMA" | "MISSING_SCHEMA_ITEM" | "UNKNOWN_COMMAND" | "UNKNOWN_QUERY" | "INVALID_TRANSACTION";
 export declare class ViveEditorError extends Error {
   readonly code: ViveEditorErrorCode;
@@ -193,4 +209,5 @@ export declare const ANNOTATION_GROUP = "annotation";
 export declare function isAnnotationMark(type: MarkType): boolean;
 export declare const DEFAULT_ALLOWED_PROTOCOLS: readonly string[];
 export declare function isAllowedUrl(url: string, protocols?: readonly string[]): boolean;
-export type { AttributeSpec, CommandFactories, CommandFactory, CommandName, CommandRegistry, EditorCommands, EditorContent, EditorEventMap, EditorOptions, EditorQueries, EditorRect, EditorSelection, Extension, ExtensionConfig, ExtensionContext, FoundItem, GlobalAttributes, JSONContent, JSONMark, QueryFactories, QueryFactory, QueryName, QueryRegistry, ViveEditorErrorCode };
+export declare function cleanUrl(value: unknown, protocols?: readonly string[]): string | null;
+export type { AttributeCleaner, AttributeSpec, AttributeValidator, CleanAttribute, CommandFactories, CommandFactory, CommandName, CommandRegistry, DefaultedCleanAttribute, EditorCommands, EditorContent, EditorEventMap, EditorOptions, EditorQueries, EditorRect, EditorSelection, Extension, ExtensionConfig, ExtensionContext, FoundItem, GlobalAttributes, JSONContent, JSONMark, QueryFactories, QueryFactory, QueryName, QueryRegistry, ViveEditorErrorCode };

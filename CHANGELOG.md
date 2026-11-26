@@ -122,6 +122,8 @@
 
 ### Changed
 
+- JSON content with an invalid attribute value now loads with that value repaired (default value, or the link or mention dropped and its text kept) instead of failing or keeping the value; a tracked insertion with invalid attributes is dropped with its text. [2026-11-26]
+
 - PHP `Threads::cleanJson()` throws `INVALID_JSON` (or `TOO_COMPLEX` when nested too deep) for thread JSON it cannot read instead of returning an empty list, so a broken request can no longer wipe the stored comments; the Laravel `ViveThreads` cast refuses to save it. [2026-11-26]
 - Undo, redo and File always stay on the toolbar at laptop and tablet widths; phones show undo and redo when there is room, and link moves to the More menu first. [2026-11-23]
 - The More tools menu is grouped into categories (Text, Format, Lists and quotes, Insert, Paragraph, Links and search, Document) with submenus. [2026-11-23]
@@ -160,6 +162,11 @@
 - Size budgets for 1.0: the one-script build may use 116 KB (was 110 KB), the core 61 KB (was 60 KB), the stylesheet 7 KB (was 6 KB) and the format extension 2.5 KB (was 2 KB). [2026-11-21]
 
 ### Fixed
+
+- The toolbar now has the **Suggest changes** button that turns suggestion mode on and off; the review panel already supported it but no button was shown. [2026-11-26]
+- Review panel accessibility: focus stays in the panel after sending, cancelling, resolving or deleting (it used to fall to the top of the page), Escape returns to the button that opened a reply or menu, the delete confirmation reads its question, accept and reject buttons say which change they act on, comment fields have visible labels, a wrong draft is marked invalid, the panel has headings, the toolbar button reads its open count, and each message is announced once, also when it repeats. [2026-11-26]
+
+- Typing inside commented or suggested text no longer slows down with the review panel open: the panel now rebuilds only the card whose text changed, reuses its date formatters and finds threads by id directly (152 ms → 24 ms per key with 1,000 threads). [2026-11-26]
 
 - Toolbar panels such as the link panel are no longer squeezed into a sliver near the screen edge and follow their button when the page scrolls or zooms. [2026-11-23]
 - Table rows no longer grow when the pointer reaches a column border. [2026-11-23]
@@ -210,6 +217,10 @@
 - `pnpm format` no longer rewrites release notes in `.changeset/`; the formatter turned their package list into a heading, which silently dropped the version bump. [2026-11-21]
 
 ### Security
+
+- Every document attribute is checked when it is created, not only when it is shown: a dangerous link, image or embed address, colour or style value can no longer sit in the document, reach `getJSON()`, Markdown or Word, or arrive through a later collaboration step. Markdown export no longer writes an image without a safe source. [2026-11-26]
+
+- The document keeps attribute values only in their clean form, so `getJSON()`, Markdown and Word see the same values as the HTML; JSON with an unclean value is cleaned when it loads. Table cell spans are limited to 100 and column widths to 99999 px, so one hostile cell can no longer freeze the editor or an export. Markdown export escapes `<` in text and in link and image addresses, so it no longer carries raw HTML. Link addresses lose line breaks and refuse hidden characters and backslashes, as in the server sanitizers. [2026-11-26]
 
 - Track changes fails closed: an edit that cannot be tracked is refused instead of saved as approved text, text typed with an input method is marked before a form is sent or when the editor loses focus, an unknown `data-suggest` value locks suggestion mode, sanitizers reject suggestions inside footnotes even with `accept`, an insertion with invalid attributes is dropped with its text in the editor as in the sanitizers, and the suggestions panel shows `$&`-style text literally. [2026-11-26]
 

@@ -1,4 +1,4 @@
-import { defineExtension, type Extension, getNodeType } from '@viveeditor/core'
+import { attributeValidator, defineExtension, type Extension, getNodeType } from '@viveeditor/core'
 import { InputRule } from 'prosemirror-inputrules'
 import type { NodeType, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list'
@@ -173,7 +173,12 @@ export const TaskItem: Extension<TaskListOptions> = defineExtension({
     taskItem: {
       content: 'paragraph block*',
       defining: true,
-      attrs: { checked: { default: false } },
+      attrs: {
+        checked: {
+          default: false,
+          validate: attributeValidator((value) => typeof value === 'boolean', 'task state'),
+        },
+      },
       parseDOM: [
         {
           tag: 'li[data-type="taskItem"]',

@@ -1,4 +1,10 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
+import {
+  attributeValidator,
+  cleanAttribute,
+  defineExtension,
+  type Extension,
+  nullOr,
+} from '@viveeditor/core'
 import { closeHistory } from 'prosemirror-history'
 import type {
   DOMOutputSpec,
@@ -17,9 +23,14 @@ import {
 import {
   buildEmbedSrc,
   cleanEmbed,
+  cleanStart,
+  cleanTitle,
   type EmbedAttributes,
   embedProvider,
   iframeAttributes,
+  isEmbedHash,
+  isEmbedId,
+  isEmbedProvider,
   matchEmbedUrl,
 } from './providers.js'
 import { EmbedView } from './view.js'
@@ -86,17 +97,23 @@ function renderEmbed(attrs: Record<string, unknown>, options: EmbedOptions): DOM
   return ['div', wrapper, ['iframe', iframeAttributes(embed, provider, src)]]
 }
 
+const valid = (accepts: (value: unknown) => boolean, what: string) =>
+  attributeValidator(nullOr(accepts), `embed ${what}`)
+
 function embedSpec(options: EmbedOptions): NodeSpec {
   return {
     group: 'block',
     atom: true,
     draggable: true,
     attrs: {
-      provider: { default: null },
-      id: { default: null },
-      hash: { default: null },
-      start: { default: null },
-      title: { default: null },
+      provider: {
+        default: null,
+        validate: valid((value) => isEmbedProvider(value, options.providers), 'provider'),
+      },
+      id: { default: null, validate: valid((value) => isEmbedId(value, options.providers), 'id') },
+      hash: { default: null, validate: valid(isEmbedHash, 'hash') },
+      start: cleanAttribute(cleanStart, 'embed start', null),
+      title: cleanAttribute(cleanTitle, 'embed title', null),
     },
     parseDOM: [
       {

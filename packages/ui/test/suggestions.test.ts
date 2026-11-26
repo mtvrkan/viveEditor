@@ -140,6 +140,20 @@ describe('suggestions panel', () => {
     expect(byKey(root, 'reject-c2').getAttribute('aria-label')).toBe("Bob'un önerisini reddet")
   })
 
+  it('describes accept and reject buttons with the change they act on', async () => {
+    const { root } = await mount(SEEDED)
+    tab(root, 'suggestions').click()
+
+    const described = ['accept-c2', 'reject-c3'].map((key) =>
+      document.getElementById(byKey(root, key).getAttribute('aria-describedby') ?? ''),
+    )
+
+    expect(described.map((element) => element?.textContent)).toEqual([
+      'Sildi: «bc»',
+      'Değiştirdi: «eski» → «yeni»',
+    ])
+  })
+
   it('shows replacement patterns and placeholders in the text literally', async () => {
     const odd = { id: 'u3', name: "$& Can$'" }
     const { root } = await mount(
@@ -256,6 +270,35 @@ describe('suggestions panel', () => {
       'true',
     )
   })
+
+  it('rebuilds only the card whose change text changed', async () => {
+    const { editor, ui, root } = await mount(SEEDED)
+    tab(root, 'suggestions').click()
+    const [first, second, third] = changeCards(root)
+    const { view } = editor as unknown as { view: TextView }
+
+    view.dispatch(view.state.tr.insertText('z', 6))
+    ui.refresh()
+
+    const cards = changeCards(root)
+    expect(cards[0]).not.toBe(first)
+    expect(cards[0]?.querySelector('.ve-review-change')?.textContent).toBe('Ekledi: «xzy»')
+    expect(cards[1]).toBe(second)
+    expect(cards[2]).toBe(third)
+  })
+
+  it('keeps focus on a refreshed card button', async () => {
+    const { editor, ui, root } = await mount(SEEDED)
+    tab(root, 'suggestions').click()
+    byKey(root, 'accept-c1').focus()
+    const { view } = editor as unknown as { view: TextView }
+
+    view.dispatch(view.state.tr.insertText('z', 6))
+    ui.refresh()
+
+    expect(document.activeElement).toBe(byKey(root, 'accept-c1'))
+    expect(changeCards(root)[0]?.contains(document.activeElement)).toBe(true)
+  })
 })
 
 describe('review tabs', () => {
@@ -356,6 +399,24 @@ describe('suggest tool', () => {
     expect(tool.getAttribute('aria-disabled')).toBe('true')
     instance.tools?.suggest?.(tool)
     expect(editor.query.isSuggesting()).toBe(true)
+  })
+
+  it('puts a suggestion mode button on the real toolbar', async () => {
+    const { editor, root } = await mount('<p>Bir</p>', { track: { user: ADA } })
+    const tool = root.querySelector<HTMLButtonElement>('[data-tool="suggest"]')
+
+    tool?.click()
+
+    expect(tool?.getAttribute('aria-label')).toBe('Öneri modu')
+    expect(editor.query.isSuggesting()).toBe(true)
+    expect(tool?.getAttribute('aria-pressed')).toBe('true')
+    expect(root.querySelector('.ve-sr[role="status"]')?.textContent).toBe('Öneri modu açık')
+  })
+
+  it('leaves the suggestion mode button off the toolbar for a viewer', async () => {
+    const { root } = await mount('<p>Bir</p>', { panel: { user: null } })
+
+    expect(root.querySelector('[data-tool="suggest"]')).toBeNull()
   })
 
   it('is not claimed without a user or without the extension', async () => {

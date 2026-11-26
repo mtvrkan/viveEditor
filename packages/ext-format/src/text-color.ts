@@ -1,4 +1,4 @@
-import { defineExtension, type Extension, getMarkType } from '@viveeditor/core'
+import { cleanAttribute, defineExtension, type Extension, getMarkType } from '@viveeditor/core'
 import { type Command, Plugin } from 'prosemirror-state'
 import { normalizeColor } from './color.js'
 import { hasMark, setMark, unsetMark } from './marks.js'
@@ -29,7 +29,7 @@ export const TextColor: Extension<ColorOptions> = defineExtension({
   defaultOptions: { ignoredColors: ['#000000', 'black'] },
   marks: (options) => ({
     textColor: {
-      attrs: { color: {} },
+      attrs: { color: cleanAttribute(normalizeColor, 'text colour') },
       parseDOM: [
         { style: 'color', getAttrs: pastedColor(options) },
         {
@@ -74,7 +74,7 @@ export const Highlight: Extension<ColorOptions> = defineExtension({
   defaultOptions: { ignoredColors: ['#ffffff', 'white'] },
   marks: (options) => ({
     highlight: {
-      attrs: { color: { default: null } },
+      attrs: { color: cleanAttribute(normalizeColor, 'highlight colour', null) },
       parseDOM: [
         {
           tag: 'mark',

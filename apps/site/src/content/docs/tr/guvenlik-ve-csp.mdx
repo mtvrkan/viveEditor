@@ -13,6 +13,7 @@ Belge şeması bir izin listesidir. Tanımadığı işaretleme çıktıya hiç u
 
 - Bağlantılar yalnızca izinli protokolleri kabul eder: `http`, `https`, `mailto` ve `tel`.
 - Her adres içerik yüklenirken ve çıktıya yazılırken yeniden denetlenir; çünkü JSON içerik HTML ayrıştırıcısından geçmez.
+- Belgedeki her öznitelik oluşturulduğu anda denetlenir; komuttan, JSON içerikten ya da işbirliği adımından gelmesi fark etmez. Belge değerleri yalnızca temizlenmiş halleriyle tutar; bu yüzden `getJSON()`, Markdown ve Word, HTML ile aynı değerleri alır. Temiz olmayan bir değer taşıyan JSON yine açılır: değer temizlenir (örneğin bağlantıdaki satır sonları silinir), varsayılanına döner ya da bağlantı veya bahsetme düşer, metni kalır. Markdown dışa aktarımı metindeki ve adreslerdeki `<` işaretini kaçırır, bu yüzden ham HTML içermez.
 - `style` özniteliği yalnızca editörün yazdığı değerleri taşır; denetlenmiş bir renk ya da hizalama gibi.
 - Görseller `https` adresi ister. `data:` adresleri yalnızca `allowBase64` ile çalışır, SVG hiçbir zaman. `javascript:`, `vbscript:`, `file:`, `blob:` ve `filesystem:` her zaman reddedilir.
 - Video oynatıcıları verilen adresi saklamaz. Editör sağlayıcıyı ve video kimliğini saklar, oynatıcı adresini sabit `sandbox`, `allow` ve `referrerpolicy` değerleriyle yeniden kurar.

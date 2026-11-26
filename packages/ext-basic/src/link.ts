@@ -1,9 +1,12 @@
 import {
+  attributeValidator,
+  cleanAttribute,
+  cleanUrl,
   DEFAULT_ALLOWED_PROTOCOLS,
   defineExtension,
   type Extension,
   getMarkType,
-  isAllowedUrl,
+  nullOr,
 } from '@viveeditor/core'
 import type { Mark, MarkType } from 'prosemirror-model'
 import type { Command, EditorState } from 'prosemirror-state'
@@ -37,6 +40,20 @@ declare module '@viveeditor/core' {
 }
 
 const NEW_TAB = '_blank'
+const MAX_TITLE = 1000
+
+const isControl = (code: number): boolean => code < 32 || (code >= 127 && code < 160)
+
+function cleanTitle(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const title = Array.from(value, (character) =>
+    isControl(character.charCodeAt(0)) ? ' ' : character,
+  )
+    .join('')
+    .trim()
+    .slice(0, MAX_TITLE)
+  return title === '' ? null : title
+}
 
 function targetOf(element: HTMLElement): string | null {
   return (element.getAttribute('target') ?? '').trim().toLowerCase() === NEW_TAB ? NEW_TAB : null
@@ -105,23 +122,37 @@ export const Link: Extension<LinkOptions> = defineExtension({
   },
   marks: (options) => ({
     link: {
-      attrs: { href: {}, title: { default: null }, target: { default: null } },
+      attrs: {
+        href: cleanAttribute((value) => cleanUrl(value, options.protocols), 'link href'),
+        title: cleanAttribute(cleanTitle, 'link title', null),
+        target: {
+          default: null,
+          validate: attributeValidator(
+            nullOr((value) => value === NEW_TAB),
+            'link target',
+          ),
+        },
+      },
       inclusive: false,
       parseDOM: [
         {
           tag: 'a[href]',
           getAttrs: (node) => {
             const element = node as HTMLElement
-            const href = element.getAttribute('href') ?? ''
-            if (!isAllowedUrl(href, options.protocols)) return false
-            return { href, title: element.getAttribute('title'), target: targetOf(element) }
+            const href = cleanUrl(element.getAttribute('href'), options.protocols)
+            if (href === null) return false
+            return {
+              href,
+              title: cleanTitle(element.getAttribute('title')),
+              target: targetOf(element),
+            }
           },
         },
       ],
       toDOM: (mark) => {
-        const href = String(mark.attrs.href ?? '')
+        const href = cleanUrl(mark.attrs.href, options.protocols)
         const attributes: Record<string, string> = { rel: options.rel }
-        if (isAllowedUrl(href, options.protocols)) attributes.href = href
+        if (href !== null) attributes.href = href
         if (typeof mark.attrs.title === 'string') attributes.title = mark.attrs.title
         if (options.openInNewTab || mark.attrs.target === NEW_TAB) attributes.target = NEW_TAB
         return ['a', attributes, 0]
@@ -132,9 +163,14 @@ export const Link: Extension<LinkOptions> = defineExtension({
     setLink:
       ({ href, title = null, newTab = false }) =>
       (state, dispatch) => {
-        if (!isAllowedUrl(href, options.protocols)) return false
+        const clean = cleanUrl(href, options.protocols)
+        if (clean === null) return false
         const type = getMarkType(schema, 'link')
-        const mark = type.create({ href: href.trim(), title, target: newTab ? NEW_TAB : null })
+        const mark = type.create({
+          href: clean,
+          title: cleanTitle(title),
+          target: newTab ? NEW_TAB : null,
+        })
         const { from, to, empty } = state.selection
         if (empty) {
           const range = linkAtCursor(state, type)

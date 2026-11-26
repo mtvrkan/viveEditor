@@ -73,6 +73,9 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
     let confirming: string | null = null
     let tab: Tab = withComments ? 'comments' : 'suggestions'
     let signature = ''
+    let cardsById = new Map<string, HTMLElement>()
+    let quoted = new Map<string, string>()
+    let focusAfter: string | null = null
     const drafts = new Map<string, string>()
 
     const currentUser = (): CommentAuthor | null => {
@@ -85,11 +88,16 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
     const activeId = (): string | null =>
       (commands.query('activeComment') as string | null | undefined) ?? null
 
-    const hint = h('p', { class: 've-hint', role: 'status' })
+    const hint = h('p', { class: 've-hint', id: uniqueId('ve-review-hint') })
     const say = (text: string, tone?: 'error'): void => {
       hint.textContent = text
       if (tone) hint.dataset.tone = tone
       else delete hint.dataset.tone
+      if (text !== '') host.announce(text)
+    }
+    const notify = (text: string): void => {
+      if (open) say(text)
+      else host.announce(text)
     }
 
     const button = (
@@ -113,17 +121,25 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       return element
     }
 
-    const textarea = (key: string, label: string, value: string): HTMLTextAreaElement => {
-      const element = h('textarea', {
+    const textarea = (
+      key: string,
+      label: string,
+      value: string,
+    ): { input: HTMLTextAreaElement; field: HTMLElement } => {
+      const id = uniqueId('ve-review-input')
+      const input = h('textarea', {
         class: 've-input ve-review-input',
+        id,
         'data-key': key,
-        'aria-label': label,
-        placeholder: label,
         maxlength: String(MAX_BODY),
         rows: '2',
       })
-      element.value = value
-      return element
+      input.value = value
+      const field = h('div', { class: 've-review-field' }, [
+        h('label', { class: 've-eyebrow ve-review-label', for: id }, [label]),
+        input,
+      ])
+      return { input, field }
     }
 
     const segment = (value: Filter, label: string): HTMLButtonElement => {
@@ -135,10 +151,11 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
     }
     const openFilter = segment('open', messages.openThreads)
     const resolvedFilter = segment('resolved', messages.resolvedThreads)
-    const title = h('span', { class: 've-review-title' }, [
+    const title = h('h2', { class: 've-review-title' }, [
       withComments ? messages.comments : messages.suggestions,
     ])
     const count = h('span', { class: 've-review-count' })
+    const heading = h('h2', { class: 've-sr' }, [messages.review])
     const addButton = button(
       messages.addComment,
       've-btn',
@@ -174,7 +191,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
           locale,
           button,
           currentUser: () => currentUser(),
-          say: (text) => say(text),
+          say: (text) => notify(text),
           fallback: () => panel.focus(),
         })
       : null
@@ -248,7 +265,9 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         h(
           'div',
           { class: 've-review-head' },
-          tabbed ? [tabList, addButton, closeButton] : [title, count, addButton, closeButton],
+          tabbed
+            ? [heading, tabList, addButton, closeButton]
+            : [title, count, addButton, closeButton],
         ),
         withComments ? filters : null,
         suggestions?.actions,
@@ -289,23 +308,31 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       ...root.querySelectorAll<HTMLButtonElement>('[data-tool="comments"]'),
     ]
 
+    const countLabel = (template: string, value: number): string =>
+      template.replace('{count}', () => String(value))
+
     const syncButtons = (): void => {
       const openCount = threads.threads.filter((thread) => !thread.resolved).length
       const changeCount = suggestions?.count() ?? 0
       const total = openCount + changeCount
+      const pending = [
+        withComments && openCount > 0 ? countLabel(messages.count, openCount) : '',
+        changeCount > 0 ? countLabel(messages.suggestionCount, changeCount) : '',
+      ].filter((part) => part !== '')
       for (const element of toolButtons()) {
         element.setAttribute('aria-pressed', String(open))
         if (total > 0) element.dataset.count = String(Math.min(total, 99))
         else delete element.dataset.count
+        element.dataset.label ??= element.getAttribute('aria-label') ?? ''
+        const name = [element.dataset.label, ...pending].join(', ')
+        if (element.getAttribute('aria-label') !== name) element.setAttribute('aria-label', name)
       }
       const shown = withComments ? openCount : changeCount
-      count.textContent = String(shown)
-      count.setAttribute(
-        'aria-label',
-        (withComments ? messages.count : messages.suggestionCount).replace(
-          '{count}',
-          String(shown),
-        ),
+      count.replaceChildren(
+        h('span', { 'aria-hidden': 'true' }, [String(shown)]),
+        h('span', { class: 've-sr' }, [
+          countLabel(withComments ? messages.count : messages.suggestionCount, shown),
+        ]),
       )
       for (const [value, element] of tabs) {
         const badge = element.querySelector<HTMLElement>('.ve-review-count')
@@ -369,13 +396,12 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
 
     const startCompose = (): void => {
       if (!canWrite()) {
-        say(messages.readOnly)
+        notify(messages.readOnly)
         return
       }
       const selection = editor.getSelection()
       if (selection.empty || !commands.can('addComment', 'probe')) {
-        host.announce(messages.selectFirst)
-        say(messages.selectFirst)
+        notify(messages.selectFirst)
         if (open) render(true)
         return
       }
@@ -400,6 +426,9 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       const current = String(commands.query('textBetween', draft.from, draft.to) ?? '')
       if (current !== draft.text) {
         say(messages.textChanged, 'error')
+        const input = list.querySelector<HTMLTextAreaElement>('[data-key="draft"]')
+        input?.setAttribute('aria-invalid', 'true')
+        input?.setAttribute('aria-describedby', hint.id)
         return
       }
       const id = createCommentId()
@@ -456,6 +485,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       drafts.delete(thread.id)
       replying = null
       host.announce(messages.replied)
+      focusAfter = `reply-${thread.id}`
       render(true)
     }
 
@@ -481,6 +511,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         return
       }
       editing = null
+      focusAfter = `more-${comment.id}`
       render(true)
     }
 
@@ -518,16 +549,18 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
     }
 
     const draftCard = (current: Draft): HTMLElement => {
-      const input = textarea('draft', messages.placeholder, '')
+      const { input, field } = textarea('draft', messages.placeholder, '')
       const save = button(messages.save, 've-primary', 'draft-save', () => saveDraft(input.value))
       save.disabled = true
       input.addEventListener('input', () => {
         save.disabled = isBlank(input.value)
+        input.removeAttribute('aria-invalid')
+        input.removeAttribute('aria-describedby')
       })
       submitOnShortcut(input, () => saveDraft(input.value))
       return h('article', { class: 've-review-card is-draft is-active' }, [
         quote(current.text, null),
-        input,
+        field,
         h('div', { class: 've-review-row' }, [
           save,
           button(messages.cancel, 've-quiet', 'draft-cancel', cancelDraft),
@@ -566,7 +599,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
           icon('more'),
         )
         toggle.setAttribute('aria-expanded', String(menu === comment.id))
-        toggle.setAttribute('aria-controls', actionsId)
+        if (menu === comment.id) toggle.setAttribute('aria-controls', actionsId)
         meta.append(toggle)
         if (menu === comment.id) {
           item.append(
@@ -594,7 +627,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         }
       }
       if (own && editing === comment.id) {
-        const input = textarea(`editor-${comment.id}`, messages.edit, comment.body)
+        const { input, field } = textarea(`editor-${comment.id}`, messages.edit, comment.body)
         const save = button(messages.save, 've-primary', `edit-save-${comment.id}`, () =>
           saveEdit(thread, comment, input.value),
         )
@@ -603,11 +636,12 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         })
         submitOnShortcut(input, () => saveEdit(thread, comment, input.value))
         item.append(
-          input,
+          field,
           h('div', { class: 've-review-row' }, [
             save,
             button(messages.cancel, 've-quiet', `edit-cancel-${comment.id}`, () => {
               editing = null
+              focusAfter = `more-${comment.id}`
               render(true)
             }),
           ]),
@@ -635,15 +669,22 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         ),
       )
       if (confirming === thread.id && writable) {
+        const questionId = uniqueId('ve-review-confirm')
+        const confirm = button(
+          messages.remove,
+          've-primary ve-review-danger',
+          `confirm-${thread.id}`,
+          () => removeThread(thread),
+        )
+        confirm.setAttribute('aria-describedby', questionId)
         card.append(
-          h('div', { class: 've-review-confirm', role: 'group' }, [
-            h('p', {}, [messages.confirmRemove]),
+          h('div', { class: 've-review-confirm', role: 'group', 'aria-labelledby': questionId }, [
+            h('p', { id: questionId }, [messages.confirmRemove]),
             h('div', { class: 've-review-row' }, [
-              button(messages.remove, 've-primary ve-review-danger', `confirm-${thread.id}`, () =>
-                removeThread(thread),
-              ),
+              confirm,
               button(messages.cancel, 've-quiet', `confirm-cancel-${thread.id}`, () => {
                 confirming = null
+                focusAfter = `more-${thread.comments[0]?.id ?? ''}`
                 render(true)
               }),
             ]),
@@ -651,7 +692,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         )
       }
       if (writable && replying === thread.id) {
-        const input = textarea(
+        const { input, field } = textarea(
           `reply-${thread.id}`,
           messages.replyPlaceholder,
           drafts.get(thread.id) ?? '',
@@ -666,12 +707,13 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         })
         submitOnShortcut(input, () => reply(thread, input.value))
         card.append(
-          input,
+          field,
           h('div', { class: 've-review-row' }, [
             send,
             button(messages.cancel, 've-quiet', `reply-cancel-${thread.id}`, () => {
               replying = null
               drafts.delete(thread.id)
+              focusAfter = `reply-${thread.id}`
               render(true)
             }),
           ]),
@@ -724,25 +766,68 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       else renderComments(force)
     }
 
+    const keepFocus = (run: () => void): void => {
+      const focused = document.activeElement as HTMLElement | null
+      const inside = focused !== null && panel.contains(focused)
+      const focusKey = inside ? focused?.dataset.key : undefined
+      const caret: [number, number] | null =
+        focused instanceof HTMLTextAreaElement
+          ? [focused.selectionStart, focused.selectionEnd]
+          : null
+      const position = inside
+        ? [...list.querySelectorAll('.ve-review-card')].findIndex((card) => card.contains(focused))
+        : -1
+      const preferred = focusAfter
+      focusAfter = null
+      run()
+      if (!inside) return
+      const wanted = preferred ?? focusKey
+      const target = wanted ? panel.querySelector<HTMLElement>(`[data-key="${wanted}"]`) : null
+      if (target) {
+        target.focus()
+        if (target instanceof HTMLTextAreaElement && caret && wanted === focusKey) {
+          target.setSelectionRange(caret[0], caret[1])
+        }
+        return
+      }
+      if (panel.contains(document.activeElement)) return
+      const cards = list.querySelectorAll<HTMLElement>('.ve-review-card')
+      const nearest = cards[Math.min(Math.max(position, 0), cards.length - 1)]
+      const fallback = nearest?.querySelector<HTMLElement>('button')
+      if (fallback) fallback.focus()
+      else panel.focus()
+    }
+
+    const refreshQuotes = (anchorList: readonly CommentAnchor[]): void => {
+      for (const anchor of anchorList) {
+        if (quoted.get(anchor.id) === anchor.text) continue
+        quoted.set(anchor.id, anchor.text)
+        const current = cardsById.get(anchor.id)
+        const thread = threads.get(anchor.id)
+        if (!current || !thread) continue
+        const replacement = threadCard(thread, anchor)
+        keepFocus(() => current.replaceWith(replacement))
+        cardsById.set(anchor.id, replacement)
+      }
+    }
+
     const renderComments = (force: boolean): void => {
       const anchorList = anchors()
       const next = [
         filter,
         draft ? 'draft' : '',
-        anchorList.map((anchor) => `${anchor.id}\u0000${anchor.text}`).join('\u0001'),
+        anchorList.map((anchor) => anchor.id).join('\u0001'),
       ].join('\u0002')
       if (!force && next === signature) {
+        refreshQuotes(anchorList)
         markActive(false)
         return
       }
       signature = next
-      const focused = document.activeElement as HTMLElement | null
-      const focusKey = panel.contains(focused) ? focused?.dataset.key : undefined
-      const caret: [number, number] | null =
-        focused instanceof HTMLTextAreaElement
-          ? [focused.selectionStart, focused.selectionEnd]
-          : null
+      keepFocus(() => rebuildComments(anchorList))
+    }
 
+    const rebuildComments = (anchorList: readonly CommentAnchor[]): void => {
       openFilter.setAttribute('aria-pressed', String(filter === 'open'))
       resolvedFilter.setAttribute('aria-pressed', String(filter === 'resolved'))
       const wanted = (thread: Thread): boolean =>
@@ -750,15 +835,21 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       const anchored = new Map(anchorList.map((anchor) => [anchor.id, anchor]))
       const cards: (HTMLElement | null)[] = []
       if (draft && filter === 'open') cards.push(draftCard(draft))
+      const built = new Map<string, HTMLElement>()
       for (const anchor of anchorList) {
         const thread = threads.get(anchor.id)
-        if (thread && wanted(thread)) cards.push(threadCard(thread, anchor))
+        if (!thread || !wanted(thread)) continue
+        const card = threadCard(thread, anchor)
+        built.set(thread.id, card)
+        cards.push(card)
       }
+      cardsById = built
+      quoted = new Map(anchorList.map((anchor) => [anchor.id, anchor.text]))
       const detached = threads.threads.filter(
         (thread) => !anchored.has(thread.id) && wanted(thread),
       )
       if (detached.length > 0) {
-        cards.push(h('div', { class: 've-eyebrow ve-review-detached' }, [messages.detached]))
+        cards.push(h('h3', { class: 've-eyebrow ve-review-detached' }, [messages.detached]))
         for (const thread of detached) cards.push(threadCard(thread, undefined))
       }
       if (cards.length === 0) {
@@ -770,13 +861,6 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       }
       list.replaceChildren(...cards.filter((card): card is HTMLElement => card !== null))
       markActive(false)
-      if (focusKey) {
-        const target = panel.querySelector<HTMLElement>(`[data-key="${focusKey}"]`)
-        target?.focus()
-        if (target instanceof HTMLTextAreaElement && caret) {
-          target.setSelectionRange(caret[0], caret[1])
-        }
-      }
     }
 
     const show = (): void => {
@@ -799,7 +883,9 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       syncButtons()
       if (!refocus && !hadFocus) return
       const visible = toolButtons().find((element) => element.offsetParent !== null)
+      const more = root.querySelector<HTMLElement>('.ve-more')
       if (visible && refocus) visible.focus()
+      else if (refocus && more && more.offsetParent !== null) more.focus()
       else focusEditor()
     }
 
@@ -809,12 +895,21 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       event.stopPropagation()
       if (draft) cancelDraft()
       else if (editing || replying || menu || confirming) {
+        const firstComment = confirming ? threads.get(confirming)?.comments[0]?.id : undefined
+        focusAfter =
+          menu || editing
+            ? `more-${menu ?? editing}`
+            : replying
+              ? `reply-${replying}`
+              : firstComment
+                ? `more-${firstComment}`
+                : null
         editing = null
         replying = null
         menu = null
         confirming = null
         render(true)
-        panel.focus()
+        if (!panel.contains(document.activeElement)) panel.focus()
       } else close(true)
     })
 

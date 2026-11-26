@@ -752,6 +752,43 @@ describe('importDocx images in paragraphs', () => {
 })
 
 describe('exportDocx with unexpected attributes', () => {
+  it('leaves out links, images and colours that the schema refuses', async () => {
+    const editor = await editorWith('<p>a</p>')
+    const json = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'a',
+              marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+            },
+            {
+              type: 'text',
+              text: 'b',
+              marks: [{ type: 'textColor', attrs: { color: 'red;background:url(//evil.test)' } }],
+            },
+          ],
+        },
+        {
+          type: 'image',
+          attrs: { src: 'javascript:alert(1)', href: 'javascript:alert(1)', alt: 'x' },
+        },
+      ],
+    }
+
+    const file = await exportDocx({ schema: editor.schema, getJSON: () => json })
+    const parts = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    const xml = Object.values(parts)
+      .map((part) => new TextDecoder().decode(part))
+      .join('\n')
+
+    expect(xml).not.toMatch(/javascript|evil\.test|w:hyperlink|w:drawing/)
+    expect(xml).toMatch(/<w:t[^>]*>ab<\/w:t>/)
+  })
+
   it('writes valid XML for prototype-named attribute values', async () => {
     const editor = await editorWith('<p>a</p>')
     const json = {

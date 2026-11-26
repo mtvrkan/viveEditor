@@ -54,7 +54,7 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
     root,
     report,
     announce: (text: string) => {
-      status.textContent = text
+      status.textContent = status.textContent === text ? `${text}\u00A0` : text
     },
     closeFloating: () => closeFloating(),
   }

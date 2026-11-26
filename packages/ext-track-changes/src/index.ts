@@ -1,4 +1,9 @@
-import { ANNOTATION_GROUP, defineExtension, type Extension } from '@viveeditor/core'
+import {
+  ANNOTATION_GROUP,
+  attributeValidator,
+  defineExtension,
+  type Extension,
+} from '@viveeditor/core'
 import type { MarkSpec, Schema } from 'prosemirror-model'
 import {
   type Command,
@@ -12,7 +17,6 @@ import { changesAt, indexChanges, resolveChanges, type TrackedChange } from './c
 import { BREAK_ATTRIBUTE, type ChangeTypes, changeTypes, DELETION, INSERTION } from './structure.js'
 import { isAnnotationOnly, stripChanges, suggest } from './suggest.js'
 import {
-  assertValid,
   type ChangeAttrs,
   type ChangeAuthor,
   changeAttributes,
@@ -20,6 +24,7 @@ import {
   isAuthorId,
   isAuthorName,
   isBreakChange,
+  isChangeAttrs,
   isChangeAuthor,
   isChangeId,
   isChangeTime,
@@ -96,14 +101,15 @@ const metaOf = (transaction: Transaction): TrackMeta | undefined =>
 function markSpec(tag: 'ins' | 'del'): MarkSpec {
   return {
     attrs: {
-      id: { validate: assertValid(isChangeId, 'id') },
-      author: { validate: assertValid(isAuthorId, 'author') },
-      name: { validate: assertValid(isAuthorName, 'name') },
-      time: { validate: assertValid(isChangeTime, 'time') },
+      id: { validate: attributeValidator(isChangeId, 'tracked change id') },
+      author: { validate: attributeValidator(isAuthorId, 'tracked change author') },
+      name: { validate: attributeValidator(isAuthorName, 'tracked change name') },
+      time: { validate: attributeValidator(isChangeTime, 'tracked change time') },
     },
     inclusive: false,
     spanning: true,
     group: ANNOTATION_GROUP,
+    dropContentWhenInvalid: tag === 'ins',
     parseDOM: [
       {
         tag: `${tag}[data-vive-change]`,
@@ -112,7 +118,7 @@ function markSpec(tag: 'ins' | 'del'): MarkSpec {
       },
       ...(tag === 'ins' ? [{ tag: 'ins[data-vive-change]', priority: 59, ignore: true }] : []),
     ],
-    toDOM: (mark) => [tag, changeAttributes(mark.attrs as unknown as ChangeAttrs), 0],
+    toDOM: (mark) => [tag, isChangeAttrs(mark.attrs) ? changeAttributes(mark.attrs) : {}, 0],
   }
 }
 
@@ -218,7 +224,10 @@ export const TrackChanges: Extension<TrackChangesOptions> = defineExtension<Trac
             isBreakChange(value)
               ? { 'data-vive-break': value.kind, ...changeAttributes(value) }
               : null,
-          validate: assertValid((value) => value === null || isBreakChange(value), 'break'),
+          validate: attributeValidator(
+            (value) => value === null || isBreakChange(value),
+            'tracked change break',
+          ),
         },
       },
     },

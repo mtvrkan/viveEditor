@@ -1,13 +1,16 @@
 import { Editor } from '@viveeditor/core'
 import { exportDocx } from '@viveeditor/docx'
+import { createThreadStore, type Thread } from '@viveeditor/ext-comments/threads'
 import { toMarkdown } from '@viveeditor/markdown'
 import { createUI } from '@viveeditor/ui'
+import { commentsPanel } from '@viveeditor/ui/review'
 import { classicPreset } from 'viveeditor'
 import 'viveeditor/style.css'
 import './ui-page.css'
 
 interface PerfWindow {
   perfContent?: string
+  perfThreads?: Thread[]
 }
 
 const host = document.querySelector<HTMLElement>('#article')
@@ -25,14 +28,26 @@ const timed = async (task: () => unknown): Promise<number> => {
 }
 
 const content = (window as PerfWindow).perfContent ?? ''
+const reviewThreads = (window as PerfWindow).perfThreads
+const reviewer = { id: 'u_ayse', name: 'Ayşe Yılmaz' }
 const started = performance.now()
 const editor = await Editor.create(host, {
-  extensions: classicPreset('tr'),
+  extensions: classicPreset('tr', reviewThreads ? { suggestions: { user: reviewer } } : {}),
   label: 'Makale metni',
   content,
 })
-const ui = createUI(editor, { locale: 'tr' })
+const ui = createUI(editor, {
+  locale: 'tr',
+  plugins: reviewThreads
+    ? [commentsPanel({ threads: createThreadStore(reviewThreads), user: reviewer })]
+    : [],
+})
 const loadMs = (await nextPaint()) - started
+
+const toolbarButton = (name: string): HTMLButtonElement | undefined =>
+  [...document.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')].find(
+    (button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name,
+  )
 
 const paste = (html: string): Promise<number> =>
   timed(() => {
@@ -66,6 +81,9 @@ Object.assign(window, {
     documentSize,
     paste,
     refreshTimes,
+    changeCount: () => editor.query.changes().length,
+    openPanelMs: () => timed(() => toolbarButton('Yorumlar')?.click()),
+    acceptAllMs: () => timed(() => editor.commands.acceptAllChanges()),
     markdownMs: () => timed(() => toMarkdown(editor)),
     docxMs: () => timed(() => exportDocx(editor)),
   },

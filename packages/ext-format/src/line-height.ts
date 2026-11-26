@@ -1,4 +1,4 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
+import { attributeValidator, defineExtension, type Extension, nullOr } from '@viveeditor/core'
 import type { Command, EditorState } from 'prosemirror-state'
 
 export type LineHeightValue = '1' | '1.15' | '1.5' | '2'
@@ -77,6 +77,7 @@ export const LineHeight: Extension<LineHeightOptions> = defineExtension({
       attributes: {
         lineHeight: {
           default: null,
+          validate: attributeValidator(nullOr(isLineHeight), 'line height'),
           parse: (element) => readLineHeight(element.style.lineHeight),
           render: (value) => (isLineHeight(value) ? { style: `line-height: ${value}` } : null),
         },

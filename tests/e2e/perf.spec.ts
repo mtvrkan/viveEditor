@@ -1,5 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
-import { articleHtml, tableHtml, wordPasteHtml } from '../../scripts/perf-doc.mjs'
+import {
+  articleHtml,
+  reviewHtml,
+  reviewThreads,
+  tableHtml,
+  wordPasteHtml,
+} from '../../scripts/perf-doc.mjs'
 
 const BUDGET = {
   loadMs: 1500,
@@ -8,7 +14,12 @@ const BUDGET = {
   exportMs: 2000,
   refreshMs: 16,
   pauseTaskMs: 50,
+  panelMs: 1000,
+  acceptAllMs: 1000,
 }
+
+const SUGGESTIONS = 3000
+const THREADS = 1000
 
 const KEYSTROKES = 60
 const UNREPORTED_EVENT_MS = 16
@@ -20,18 +31,22 @@ interface PerfApi {
   refreshTimes(samples: number): number[]
   markdownMs(): Promise<number>
   docxMs(): Promise<number>
+  changeCount(): number
+  openPanelMs(): Promise<number>
+  acceptAllMs(): Promise<number>
 }
 
 interface PerfWindow {
   perf: PerfApi
   perfContent?: string
+  perfThreads?: unknown[]
   perfEvents?: { id: number; duration: number }[]
   perfTasks?: number[]
   viveEditor: {
     dom: HTMLElement
     focus(): void
     getText(): string
-    commands: { setTextSelection(from: number): boolean }
+    commands: { setTextSelection(from: number): boolean; setSuggesting(on: boolean): boolean }
   }
 }
 
@@ -54,14 +69,19 @@ function report(name: string, value: number, budget: number): void {
 
 const CPU_SLOWDOWN = Number(process.env.PERF_CPU) || 1
 
-async function openWith(page: Page, content: string): Promise<void> {
+async function openWith(page: Page, content: string, threads?: unknown[]): Promise<void> {
   if (CPU_SLOWDOWN > 1) {
     const session = await page.context().newCDPSession(page)
     await session.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
   }
-  await page.addInitScript((html) => {
-    ;(window as unknown as PerfWindow).perfContent = html
-  }, content)
+  await page.addInitScript(
+    ({ html, list }) => {
+      const target = window as unknown as PerfWindow
+      target.perfContent = html
+      if (list) target.perfThreads = list
+    },
+    { html: content, list: threads },
+  )
   await page.goto('/perf.html')
   await expect(page.locator('body[data-ready="true"]')).toBeAttached({ timeout: 30_000 })
 }
@@ -101,6 +121,9 @@ const perf = (page: Page) => ({
   docxMs: () => page.evaluate(() => (window as unknown as PerfWindow).perf.docxMs()),
   refreshTimes: (samples: number) =>
     page.evaluate((count) => (window as unknown as PerfWindow).perf.refreshTimes(count), samples),
+  changeCount: () => page.evaluate(() => (window as unknown as PerfWindow).perf.changeCount()),
+  openPanelMs: () => page.evaluate(() => (window as unknown as PerfWindow).perf.openPanelMs()),
+  acceptAllMs: () => page.evaluate(() => (window as unknown as PerfWindow).perf.acceptAllMs()),
   paste: (html: string) =>
     page.evaluate((data) => (window as unknown as PerfWindow).perf.paste(data), html),
 })
@@ -199,4 +222,87 @@ test('updates the word count after typing pauses without long tasks in a 1 MB ar
   const longest = Math.max(0, ...tasks)
   report('longest task while typing with pauses', longest, BUDGET.pauseTaskMs)
   expect(longest).toBeLessThan(BUDGET.pauseTaskMs)
+})
+
+const openReview = (page: Page) =>
+  openWith(
+    page,
+    reviewHtml({ suggestions: SUGGESTIONS, threads: THREADS }),
+    reviewThreads({ threads: THREADS }),
+  )
+
+test('loads an article with 3000 suggestions and 1000 comment threads within budget', async ({
+  page,
+}) => {
+  await openReview(page)
+
+  const loadMs = await perf(page).loadMs()
+  const changes = await perf(page).changeCount()
+
+  report('load review article', loadMs, BUDGET.loadMs)
+  expect(changes).toBe(SUGGESTIONS)
+  expect(loadMs).toBeLessThan(BUDGET.loadMs)
+})
+
+test('keeps typing latency in suggestion mode within budget with 3000 suggestions', async ({
+  page,
+}) => {
+  await openReview(page)
+  await page.evaluate(() =>
+    (window as unknown as PerfWindow).viveEditor.commands.setSuggesting(true),
+  )
+
+  const p95 = percentile(await typingDurations(page, 0.5), 95)
+
+  report('typing p95 in suggestion mode', p95, BUDGET.typingP95Ms)
+  expect(p95).toBeLessThan(BUDGET.typingP95Ms)
+})
+
+test('keeps typing latency within budget with the review panel open', async ({ page }) => {
+  await openReview(page)
+  await perf(page).openPanelMs()
+
+  const p95 = percentile(await typingDurations(page, 0.5), 95)
+
+  report('typing p95 with the review panel open', p95, BUDGET.typingP95Ms)
+  expect(p95).toBeLessThan(BUDGET.typingP95Ms)
+})
+
+test('keeps typing latency in suggestion mode with the suggestions tab open', async ({ page }) => {
+  await openReview(page)
+  await perf(page).openPanelMs()
+  await page
+    .getByRole('complementary', { name: 'İnceleme' })
+    .getByRole('tab', { name: /Öneriler/ })
+    .click()
+  await page.evaluate(() =>
+    (window as unknown as PerfWindow).viveEditor.commands.setSuggesting(true),
+  )
+
+  const p95 = percentile(await typingDurations(page, 0.5), 95)
+
+  report('typing p95 in suggestion mode with the suggestions tab open', p95, BUDGET.typingP95Ms)
+  expect(p95).toBeLessThan(BUDGET.typingP95Ms)
+})
+
+test('opens the review panel with 1000 threads within budget', async ({ page }) => {
+  await openReview(page)
+
+  const panelMs = await perf(page).openPanelMs()
+
+  report('open review panel', panelMs, BUDGET.panelMs)
+  await expect(page.getByRole('complementary', { name: 'İnceleme' })).toBeVisible()
+  expect(panelMs).toBeLessThan(BUDGET.panelMs)
+})
+
+test('accepts 3000 suggestions at once within budget', async ({ page }) => {
+  await openReview(page)
+  await perf(page).openPanelMs()
+
+  const acceptMs = await perf(page).acceptAllMs()
+  const changes = await perf(page).changeCount()
+
+  report('accept all 3000 suggestions', acceptMs, BUDGET.acceptAllMs)
+  expect(changes).toBe(0)
+  expect(acceptMs).toBeLessThan(BUDGET.acceptAllMs)
 })

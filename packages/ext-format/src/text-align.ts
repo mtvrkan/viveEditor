@@ -1,4 +1,4 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
+import { attributeValidator, defineExtension, type Extension, nullOr } from '@viveeditor/core'
 import type { Command, EditorState } from 'prosemirror-state'
 
 export type TextAlignment = 'left' | 'center' | 'right' | 'justify'
@@ -70,6 +70,10 @@ export const TextAlign: Extension<TextAlignOptions> = defineExtension({
       attributes: {
         textAlign: {
           default: null,
+          validate: attributeValidator(
+            nullOr((value) => isAlignment(value, options)),
+            'text alignment',
+          ),
           parse: (element) => {
             const value = (element.style.textAlign || element.getAttribute('align') || '')
               .trim()

@@ -1,6 +1,16 @@
+export {
+  type AttributeCleaner,
+  type AttributeValidator,
+  attributeValidator,
+  type CleanAttribute,
+  cleanAttribute,
+  type DefaultedCleanAttribute,
+  exactValidator,
+  nullOr,
+} from './attributes.js'
 export { Base } from './base.js'
 export { normalizeColor } from './color.js'
-export { SCHEMA_VERSION } from './content.js'
+export { repairContent, SCHEMA_VERSION } from './content.js'
 export {
   Editor,
   type EditorCommands,
@@ -36,4 +46,4 @@ export { markInputRule, textInputRule } from './input-rules.js'
 export { cleanPastedHtml } from './paste.js'
 export { isRemote, REMOTE_META } from './remote.js'
 export { ANNOTATION_GROUP, getMarkType, getNodeType, isAnnotationMark } from './schema-utils.js'
-export { DEFAULT_ALLOWED_PROTOCOLS, isAllowedUrl } from './url.js'
+export { cleanUrl, DEFAULT_ALLOWED_PROTOCOLS, isAllowedUrl } from './url.js'

@@ -359,4 +359,183 @@ describe('comments panel', () => {
 
     expect(byKey(root, 'draft')).not.toBeNull()
   })
+
+  it('keeps focus in the panel after a reply is sent or cancelled', async () => {
+    const store = createThreadStore([thread('t1', BOB)])
+    const { root } = await mount('<p><span data-vive-comment="t1">bir</span></p>', {
+      threads: store,
+      open: true,
+    })
+    byKey(root, 'reply-t1').click()
+    const input = byKey<HTMLTextAreaElement>(root, 'reply-t1')
+    input.value = 'Katılıyorum'
+    input.dispatchEvent(new Event('input'))
+    byKey(root, 'reply-send-t1').focus()
+
+    byKey(root, 'reply-send-t1').click()
+
+    expect(document.activeElement).toBe(byKey(root, 'reply-t1'))
+    expect(document.activeElement?.tagName).toBe('BUTTON')
+    byKey(root, 'reply-t1').click()
+    byKey(root, 'reply-cancel-t1').focus()
+    byKey(root, 'reply-cancel-t1').click()
+    expect(document.activeElement).toBe(byKey(root, 'reply-t1'))
+  })
+
+  it('moves focus to the next card after resolving a thread', async () => {
+    const store = createThreadStore([thread('t1'), thread('t2')])
+    const { root } = await mount(
+      '<p><span data-vive-comment="t1">bir</span> <span data-vive-comment="t2">iki</span></p>',
+      { threads: store, open: true },
+    )
+    byKey(root, 'resolve-t1').focus()
+
+    byKey(root, 'resolve-t1').click()
+
+    expect(store.get('t1')?.resolved).toBe(true)
+    expect(document.activeElement).toBe(byKey(root, 'quote-t2'))
+  })
+
+  it('falls back to the panel when the last card goes away', async () => {
+    const store = createThreadStore([thread('t1')])
+    const { root } = await mount('<p><span data-vive-comment="t1">bir</span></p>', {
+      threads: store,
+      open: true,
+    })
+    byKey(root, 'resolve-t1').focus()
+
+    byKey(root, 'resolve-t1').click()
+
+    expect(document.activeElement).toBe(panel(root))
+  })
+
+  it('returns focus to the control that opened a reply or a menu on Escape', async () => {
+    const store = createThreadStore([thread('t1')])
+    const { root } = await mount('<p><span data-vive-comment="t1">bir</span></p>', {
+      threads: store,
+      open: true,
+    })
+    const pressEscape = (): void => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      )
+    }
+    byKey(root, 'reply-t1').click()
+    byKey(root, 'reply-t1').focus()
+
+    pressEscape()
+
+    expect(document.activeElement).toBe(byKey(root, 'reply-t1'))
+    expect(document.activeElement?.tagName).toBe('BUTTON')
+    byKey(root, 'more-t1-1').click()
+    byKey(root, 'edit-t1-1').focus()
+    pressEscape()
+    expect(document.activeElement).toBe(byKey(root, 'more-t1-1'))
+    expect(panel(root).hidden).toBe(false)
+  })
+
+  it('names the delete confirmation by its question', async () => {
+    const store = createThreadStore([thread('t1')])
+    const { root } = await mount('<p><span data-vive-comment="t1">bir</span></p>', {
+      threads: store,
+      open: true,
+    })
+    byKey(root, 'more-t1-1').click()
+
+    byKey(root, 'remove-t1-1').click()
+
+    const group = root.querySelector<HTMLElement>('.ve-review-confirm') as HTMLElement
+    const question = document.getElementById(group.getAttribute('aria-labelledby') ?? '')
+    expect(question?.textContent).toBe('Bu yorum dizisi silinsin mi?')
+    expect(byKey(root, 'confirm-t1').getAttribute('aria-describedby')).toBe(question?.id)
+    expect(document.activeElement).toBe(byKey(root, 'confirm-t1'))
+  })
+
+  it('labels every comment field with visible text', async () => {
+    const store = createThreadStore([thread('t1')])
+    const { editor, root } = await mount('<p><span data-vive-comment="t1">bir</span> iki</p>', {
+      threads: store,
+      open: true,
+    })
+    byKey(root, 'reply-t1').click()
+    editor.commands.setTextSelection(5, 8)
+    root.querySelector<HTMLButtonElement>('[data-tool="addComment"]')?.click()
+
+    const fields = [...root.querySelectorAll<HTMLTextAreaElement>('.ve-review textarea')]
+
+    expect(fields).toHaveLength(2)
+    expect(fields.map((field) => field.labels?.[0]?.textContent)).toEqual([
+      'Yorumunuzu yazın',
+      'Yanıt yazın',
+    ])
+    expect(fields.every((field) => !field.hasAttribute('aria-label'))).toBe(true)
+  })
+
+  it('marks the draft invalid when its text changed before saving', async () => {
+    const { editor, root } = await mount('<p>Merhaba</p>')
+    editor.commands.setTextSelection(1, 4)
+    root.querySelector<HTMLButtonElement>('[data-tool="addComment"]')?.click()
+    const input = byKey<HTMLTextAreaElement>(root, 'draft')
+    input.value = 'Not'
+    input.dispatchEvent(new Event('input'))
+    editor.commands.setTextSelection(2)
+    editor.commands.insertContent('x')
+
+    byKey(root, 'draft-save').click()
+
+    const hint = root.querySelector<HTMLElement>('.ve-review .ve-hint')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(input.getAttribute('aria-describedby')).toBe(hint?.id)
+    expect(root.querySelector('.ve-sr[role="status"]')?.textContent).toBe(hint?.textContent)
+  })
+
+  it('reads the open comment count in the toolbar button name', async () => {
+    const store = createThreadStore([thread('t1'), thread('t2', ADA, { resolved: true })])
+    const { root } = await mount('<p><span data-vive-comment="t1">bir</span></p>', {
+      threads: store,
+    })
+
+    const tool = root.querySelector<HTMLButtonElement>('[data-tool="comments"]')
+
+    expect(tool?.getAttribute('aria-label')).toBe('Yorumlar, 1 açık yorum')
+    store.apply({ type: 'resolve', threadId: 't1', resolved: true })
+    expect(tool?.getAttribute('aria-label')).toBe('Yorumlar')
+  })
+
+  it('announces the same message twice in a row', async () => {
+    const { editor, root } = await mount('<p>Merhaba</p>')
+    editor.commands.setTextSelection(2)
+    const status = root.querySelector<HTMLElement>('.ve-sr[role="status"]')
+    root.querySelector<HTMLButtonElement>('[data-tool="addComment"]')?.click()
+    const first = status?.textContent
+
+    root.querySelector<HTMLButtonElement>('[data-tool="addComment"]')?.click()
+
+    expect(status?.textContent).not.toBe(first)
+    expect(status?.textContent?.trim()).toBe(first)
+  })
+
+  it('rebuilds only the card whose quoted text changed', async () => {
+    const { editor, ui, root } = await mount(
+      '<p><span data-vive-comment="t1">bir</span> ve <span data-vive-comment="t2">iki</span></p>',
+      { threads: createThreadStore([thread('t1'), thread('t2')]) },
+    )
+    openPanel(root)
+    const [first, second] = root.querySelectorAll<HTMLElement>('.ve-review-card')
+    const { view } = editor as unknown as {
+      view: {
+        state: { tr: { insertText(text: string, at: number): unknown } }
+        dispatch(tr: unknown): void
+      }
+    }
+
+    view.dispatch(view.state.tr.insertText('x', 2))
+    ui.refresh()
+
+    const cards = [...root.querySelectorAll<HTMLElement>('.ve-review-card')]
+    expect(cards[0]).not.toBe(first)
+    expect(cards[0]?.querySelector('.ve-review-quote')?.textContent).toBe('bxir')
+    expect(cards[0]?.getAttribute('aria-label')).toBe('Yorumlar: bxir')
+    expect(cards[1]).toBe(second)
+  })
 })

@@ -78,6 +78,7 @@ interface Messages {
   deleteTable: string;
   search: string;
   comments: string;
+  suggest: string;
   source: string;
   outline: string;
   accessibilityCheck: string;

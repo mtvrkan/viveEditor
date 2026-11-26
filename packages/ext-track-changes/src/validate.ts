@@ -88,19 +88,18 @@ export function isChangeAuthor(value: unknown): value is ChangeAuthor {
 export function isBreakChange(value: unknown): value is BreakChange {
   if (typeof value !== 'object' || value === null) return false
   const change = value as Record<string, unknown>
+  return (change.kind === 'insert' || change.kind === 'delete') && isChangeAttrs(change)
+}
+
+export function isChangeAttrs(value: unknown): value is ChangeAttrs {
+  if (typeof value !== 'object' || value === null) return false
+  const change = value as Record<string, unknown>
   return (
-    (change.kind === 'insert' || change.kind === 'delete') &&
     isChangeId(change.id) &&
     isAuthorId(change.author) &&
     isAuthorName(change.name) &&
     isChangeTime(change.time)
   )
-}
-
-export function assertValid(check: (value: unknown) => boolean, what: string) {
-  return (value: unknown): void => {
-    if (!check(value)) throw new RangeError(`Invalid tracked change ${what}.`)
-  }
 }
 
 export function createChangeId(): string {
@@ -117,12 +116,7 @@ export function readChange(element: HTMLElement): ChangeAttrs | null {
     name: element.getAttribute('data-name'),
     time: element.getAttribute('data-time'),
   }
-  return isChangeId(attrs.id) &&
-    isAuthorId(attrs.author) &&
-    isAuthorName(attrs.name) &&
-    isChangeTime(attrs.time)
-    ? (attrs as ChangeAttrs)
-    : null
+  return isChangeAttrs(attrs) ? attrs : null
 }
 
 export function changeAttributes(change: ChangeAttrs): Record<string, string> {

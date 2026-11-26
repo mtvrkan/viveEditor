@@ -1,4 +1,4 @@
-import { defineExtension, type Extension, getMarkType } from '@viveeditor/core'
+import { cleanAttribute, defineExtension, type Extension, getMarkType } from '@viveeditor/core'
 import type { MarkType } from 'prosemirror-model'
 import type { Command, EditorState } from 'prosemirror-state'
 import { setMark, unsetMark } from './marks.js'
@@ -110,7 +110,9 @@ export const FontFamily: Extension<FontFamilyOptions> = defineExtension({
     const families = familiesOf(options)
     return {
       fontFamily: {
-        attrs: { family: {} },
+        attrs: {
+          family: cleanAttribute((value) => familyOf(families, value), 'font family'),
+        },
         verbatimStyle: true,
         parseDOM: [
           {

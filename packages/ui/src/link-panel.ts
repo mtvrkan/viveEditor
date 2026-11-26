@@ -1,4 +1,4 @@
-import { type Editor, isAllowedUrl } from '@viveeditor/core'
+import { cleanUrl, type Editor } from '@viveeditor/core'
 import type { CommandAccess } from './commands.js'
 import { h, uniqueId } from './dom.js'
 import { icon } from './icons.js'
@@ -91,7 +91,7 @@ export function createLinkPanel(options: LinkPanelOptions): LinkPanel {
       setHint('', '')
       return false
     }
-    const allowed = isAllowedUrl(href)
+    const allowed = cleanUrl(href) !== null
     if (allowed) input.removeAttribute('aria-invalid')
     else input.setAttribute('aria-invalid', 'true')
     setHint(allowed ? messages.linkSafe : messages.linkUnsafe, allowed ? 'ok' : 'error')

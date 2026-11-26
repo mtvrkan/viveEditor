@@ -1,4 +1,4 @@
-import { isAllowedUrl } from '@viveeditor/core'
+import { cleanUrl } from '@viveeditor/core'
 import type { CommandAccess } from './commands.js'
 import { cropBlocker } from './crop.js'
 import { h, uniqueId } from './dom.js'
@@ -276,7 +276,7 @@ export function createImagePanel(options: ImagePanelOptions): Popover {
       linkHint.dataset.tone = ''
       return true
     }
-    const allowed = isAllowedUrl(href)
+    const allowed = cleanUrl(href) !== null
     if (allowed) link.removeAttribute('aria-invalid')
     else link.setAttribute('aria-invalid', 'true')
     linkHint.append(

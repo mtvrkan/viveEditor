@@ -313,7 +313,7 @@ for (const theme of ['light', 'dark']) {
 
   test(`comments panel has no WCAG violations in the ${theme} theme`, async ({ page }) => {
     await page.goto(`/review.html?open&theme=${theme}`)
-    const panel = page.getByRole('complementary', { name: 'Yorumlar' })
+    const panel = page.getByRole('complementary', { name: 'İnceleme' })
     await expect(panel).toBeVisible()
     await panel.getByRole('button', { name: 'Yanıtla' }).first().click()
     await expect(panel.getByRole('textbox', { name: 'Yanıt yazın' })).toBeVisible()

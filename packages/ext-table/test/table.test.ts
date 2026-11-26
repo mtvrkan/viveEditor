@@ -865,4 +865,15 @@ describe('touch grips', () => {
       /^<table style="min-width: 96px;?"><colgroup><col style="width: 48px;?"><col><\/colgroup><tbody><tr style="height: 24px;?"><td data-colwidth="48">/,
     )
   })
+
+  it('opens pasted cells with huge spans and widths as single cells', async () => {
+    const editor = await mount({
+      content:
+        '<table><tr><td colspan="1000000000" rowspan="1000" data-colwidth="99999999">a</td></tr></table>',
+    })
+
+    const cell = editor.getJSON().content?.[0]?.content?.[0]?.content?.[0]
+
+    expect(cell?.attrs).toMatchObject({ colspan: 1, rowspan: 1, colwidth: null })
+  })
 })

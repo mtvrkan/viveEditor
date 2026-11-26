@@ -53,6 +53,7 @@ export interface AttributeSpec {
   parse(element: HTMLElement): unknown
   render(value: unknown): Record<string, string> | null
   validate?(value: unknown): void
+  clean?(value: unknown): unknown
 }
 
 export interface GlobalAttributes {

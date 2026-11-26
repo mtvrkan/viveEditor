@@ -1,4 +1,4 @@
-import { h } from '../dom.js'
+import { h, uniqueId } from '../dom.js'
 import type { UiPluginHost } from '../plugins.js'
 import type { ReviewMessages } from './messages.js'
 import { avatar, type ReviewButton, relativeTime } from './shared.js'
@@ -86,6 +86,7 @@ export function createSuggestions(context: SuggestionsContext): SuggestionsSecti
   const { host, messages, locale, button } = context
   const { editor, commands, root } = host
   let signature = ''
+  let keys: readonly string[] = []
   let active: string | null = null
   let refusals = Number(commands.query('suggestionRefusals') ?? 0)
 
@@ -157,6 +158,7 @@ export function createSuggestions(context: SuggestionsContext): SuggestionsSecti
       () => select(change, true),
     )
     text.title = messages.goToText
+    text.id = uniqueId('ve-review-change')
     const element = h(
       'article',
       {
@@ -176,6 +178,7 @@ export function createSuggestions(context: SuggestionsContext): SuggestionsSecti
         'aria-label',
         messages.acceptOne.replace('{owner}', () => label),
       )
+      accept.setAttribute('aria-describedby', text.id)
       const reject = button(messages.reject, 've-quiet', `reject-${change.id}`, () =>
         resolve(false, change.id),
       )
@@ -183,6 +186,7 @@ export function createSuggestions(context: SuggestionsContext): SuggestionsSecti
         'aria-label',
         messages.rejectOne.replace('{owner}', () => label),
       )
+      reject.setAttribute('aria-describedby', text.id)
       element.append(h('div', { class: 've-review-row' }, [accept, reject]))
     }
     element.addEventListener('click', (event) => {
@@ -202,26 +206,47 @@ export function createSuggestions(context: SuggestionsContext): SuggestionsSecti
     }
   }
 
+  const keyOf = (item: TrackedChangeView): string =>
+    [item.id, item.kind, item.author, item.name, item.time, item.inserted, item.deleted].join(
+      '\u0000',
+    )
+
+  const refreshCards = (
+    items: readonly TrackedChangeView[],
+    itemKeys: readonly string[],
+    writable: boolean,
+  ): void => {
+    const elements = [...list.children]
+    itemKeys.forEach((key, index) => {
+      const item = items[index]
+      const current = elements[index]
+      if (key === keys[index] || !item || !(current instanceof HTMLElement)) return
+      const focused = document.activeElement as HTMLElement | null
+      const focusKey = current.contains(focused) ? focused?.dataset.key : undefined
+      const replacement = card(item, writable)
+      current.replaceWith(replacement)
+      if (focusKey) replacement.querySelector<HTMLElement>(`[data-key="${focusKey}"]`)?.focus()
+    })
+    keys = itemKeys
+  }
+
   const render = (force: boolean): void => {
     const items = changes()
     const writable = canResolve()
+    const itemKeys = items.map(keyOf)
     const next = [
       writable ? 'w' : '',
       context.currentUser()?.id ?? '',
-      items
-        .map((item) =>
-          [item.id, item.kind, item.author, item.name, item.time, item.inserted, item.deleted].join(
-            '\u0000',
-          ),
-        )
-        .join('\u0001'),
+      items.map((item) => item.id).join('\u0001'),
     ].join('\u0002')
     actions.hidden = !writable || items.length === 0
     if (!force && next === signature) {
+      refreshCards(items, itemKeys, writable)
       markActive(false)
       return
     }
     signature = next
+    keys = itemKeys
     const focused = document.activeElement as HTMLElement | null
     const inside = focused !== null && (list.contains(focused) || actions.contains(focused))
     const key = inside ? focused?.dataset.key : undefined
@@ -272,10 +297,7 @@ export function createSuggestions(context: SuggestionsContext): SuggestionsSecti
       element.setAttribute('aria-disabled', String(disabled))
     }
     const total = Number(commands.query('suggestionRefusals') ?? 0)
-    if (total > refusals) {
-      host.announce(messages.suggestRefused)
-      context.say(messages.suggestRefused)
-    }
+    if (total > refusals) context.say(messages.suggestRefused)
     refusals = total
   }
 

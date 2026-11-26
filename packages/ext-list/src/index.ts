@@ -1,4 +1,11 @@
-import { defineExtension, type Extension, getNodeType } from '@viveeditor/core'
+import {
+  attributeValidator,
+  cleanAttribute,
+  defineExtension,
+  type Extension,
+  getNodeType,
+  nullOr,
+} from '@viveeditor/core'
 import { wrappingInputRule } from 'prosemirror-inputrules'
 import type { NodeType, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list'
@@ -69,6 +76,11 @@ const isBulletStyle = (value: unknown): value is BulletStyle =>
 
 const isStart = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_LIST_START
+
+function startOf(value: unknown): number | null {
+  const start = typeof value === 'string' && /^\d{1,5}$/.test(value) ? Number(value) : value
+  return isStart(start) ? start : null
+}
 
 function typeAttribute(type: unknown): string | null {
   return isOrderedType(type) && type !== '1' ? type : null
@@ -160,7 +172,12 @@ export const BulletList: Extension<NoOptions> = defineExtension({
     bulletList: {
       group: 'block',
       content: 'listItem+',
-      attrs: { bulletStyle: { default: null } },
+      attrs: {
+        bulletStyle: {
+          default: null,
+          validate: attributeValidator(nullOr(isBulletStyle), 'bullet style'),
+        },
+      },
       parseDOM: [
         {
           tag: 'ul',
@@ -198,7 +215,10 @@ export const OrderedList: Extension<NoOptions> = defineExtension({
     orderedList: {
       group: 'block',
       content: 'listItem+',
-      attrs: { start: { default: 1 }, type: { default: null } },
+      attrs: {
+        start: cleanAttribute(startOf, 'list start', 1),
+        type: { default: null, validate: attributeValidator(nullOr(isOrderedType), 'list type') },
+      },
       parseDOM: [
         {
           tag: 'ol',
@@ -232,7 +252,7 @@ export const OrderedList: Extension<NoOptions> = defineExtension({
     wrappingInputRule(
       /^(\d+)\.\s$/,
       getNodeType(schema, 'orderedList'),
-      (match) => ({ start: Number(match[1]) }),
+      (match) => ({ start: startOf(Number(match[1])) ?? 1 }),
       (match, node) => node.childCount + Number(node.attrs.start) === Number(match[1]),
     ),
   ],

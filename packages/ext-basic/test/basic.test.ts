@@ -82,7 +82,7 @@ describe('link safety', () => {
     const html = editor.getHTML()
 
     expect(html).not.toContain('javascript')
-    expect(html).toBe('<p><a rel="noopener noreferrer nofollow">x</a></p>')
+    expect(html).toBe('<p>x</p>')
   })
 
   it('refuses setLink with a dangerous URL', async () => {

@@ -1,4 +1,4 @@
-import { isAllowedUrl } from '@viveeditor/core'
+import { cleanUrl } from '@viveeditor/core'
 import { DEFAULT_FONT_FAMILIES, normalizeColor } from '@viveeditor/ext-format'
 import {
   DEFAULT_SOURCE_POLICY,
@@ -279,7 +279,7 @@ export function cleanLink(target: string): string | null {
     return null
   }
   if (!LINK_PROTOCOLS.has(url.protocol)) return null
-  return isAllowedUrl(url.href) ? url.href : null
+  return cleanUrl(url.href)
 }
 
 function resolvePart(base: string, target: string): string | null {

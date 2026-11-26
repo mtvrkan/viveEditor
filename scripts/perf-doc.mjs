@@ -77,6 +77,50 @@ export function articleHtml({ paragraphs = 5000, seed = 1 } = {}) {
   return blocks.join('')
 }
 
+const REVIEWERS = [
+  { id: 'u_burak', name: 'Burak Demir' },
+  { id: 'u_cem', name: 'Cem Kaya' },
+  { id: 'u_ayse', name: 'Ayşe Yılmaz' },
+]
+const REVIEW_TIME = '2026-11-20T10:00:00.000Z'
+
+function changeAttributes(id, author) {
+  return `data-vive-change="${id}" data-author="${author.id}" data-name="${author.name}" data-time="${REVIEW_TIME}"`
+}
+
+export function reviewHtml({ suggestions = 3000, threads = 1000, seed = 4 } = {}) {
+  const next = random(seed)
+  const paragraphs = Math.ceil(suggestions / 2)
+  const blocks = []
+  for (let index = 0; index < paragraphs; index++) {
+    if (index % 50 === 0) blocks.push(`<h2>${sentence(next, 4)}</h2>`)
+    const author = REVIEWERS[index % REVIEWERS.length]
+    const first = changeAttributes(`change_${index}_a`, author)
+    const second = changeAttributes(`change_${index}_b`, author)
+    const lead =
+      index < threads
+        ? `<span data-vive-comment="thread_${index}">${sentence(next, 5)}</span>`
+        : sentence(next, 5)
+    blocks.push(
+      `<p>${lead} <del ${first}>${sentence(next, 3)}</del><ins ${first}>${sentence(next, 3)}</ins> ${sentence(next, 6)} <ins ${second}>${sentence(next, 2)}</ins> ${sentence(next, 4)}</p>`,
+    )
+  }
+  return blocks.join('')
+}
+
+export function reviewThreads({ threads = 1000 } = {}) {
+  return Array.from({ length: threads }, (_, index) => ({
+    id: `thread_${index}`,
+    resolved: index % 10 === 9,
+    comments: Array.from({ length: 1 + (index % 3) }, (_, reply) => ({
+      id: `comment_${index}_${reply}`,
+      author: REVIEWERS[(index + reply) % REVIEWERS.length],
+      body: `Yorum ${index}.${reply}: bu cümleyi kısaltalım mı?`,
+      created: REVIEW_TIME,
+    })),
+  }))
+}
+
 export function tableHtml({ rows = 200, columns = 5, seed = 2 } = {}) {
   const next = random(seed)
   const header = Array.from(

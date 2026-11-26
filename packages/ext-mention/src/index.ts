@@ -1,4 +1,4 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
+import { cleanAttribute, defineExtension, type Extension } from '@viveeditor/core'
 import type { NodeSpec, NodeType } from 'prosemirror-model'
 import type { Command } from 'prosemirror-state'
 
@@ -50,7 +50,10 @@ export function cleanMention(
   max: number = MAX_MENTION_LABEL,
 ): MentionAttributes | null {
   if (!isMentionId(attrs.id)) return null
-  return { id: attrs.id, label: cleanMentionLabel(attrs.label, max) || attrs.id }
+  return {
+    id: attrs.id,
+    label: cleanMentionLabel(attrs.label, max) || cleanMentionLabel(attrs.id, max),
+  }
 }
 
 const validateId = (value: unknown): void => {
@@ -65,7 +68,11 @@ function mentionSpec(options: MentionOptions): NodeSpec {
     selectable: true,
     attrs: {
       id: { validate: validateId },
-      label: { default: '', validate: 'string' },
+      label: cleanAttribute(
+        (value) => cleanMentionLabel(value, options.maxLabelLength),
+        'mention label',
+        '',
+      ),
     },
     parseDOM: [
       {

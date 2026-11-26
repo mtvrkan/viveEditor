@@ -48,7 +48,7 @@ describe('comment marks', () => {
     expect(editor.getHTML()).toBe('<p><span data-vive-comment="c1">bir</span> iki üç</p>')
   })
 
-  it('refuse JSON whose comment id is not valid', async () => {
+  it('drop a comment anchor whose id is not valid and keep its text', async () => {
     const element = document.createElement('div')
     document.body.append(element)
     const content = {
@@ -67,9 +67,13 @@ describe('comment marks', () => {
       ],
     }
 
-    await expect(
-      Editor.create(element, { extensions: [...basicExtensions, Comments], content }),
-    ).rejects.toMatchObject({ code: 'INVALID_CONTENT' })
+    const editor = await Editor.create(element, {
+      extensions: [...basicExtensions, Comments],
+      content,
+    })
+
+    expect(editor.getHTML()).toBe('<p>x</p>')
+    editor.destroy()
   })
 
   it('let comments overlap and keep each id separate', async () => {

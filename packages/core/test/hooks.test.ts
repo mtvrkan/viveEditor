@@ -318,7 +318,7 @@ describe('global attribute validation', () => {
     expect(html).toBe('<p data-tone="calm">a</p>')
   })
 
-  it('refuses JSON content whose attribute value fails validation', async () => {
+  it('resets an attribute value that fails validation to its default when loading JSON', async () => {
     const content = {
       type: 'doc',
       content: [
@@ -326,8 +326,50 @@ describe('global attribute validation', () => {
       ],
     }
 
-    const created = mount({ extensions: [Guarded], content })
+    const editor = await mount({ extensions: [Guarded], content })
 
-    await expect(created).rejects.toThrow()
+    expect(editor.getHTML()).toBe('<p>a</p>')
+  })
+
+  it('refuses a transaction that sets an attribute value failing validation', async () => {
+    const editor = await mount({ extensions: [Guarded], content: '<p>a</p>' })
+    const view = (editor as unknown as { view: EditorView }).view
+
+    const attempt = () => view.state.tr.setNodeAttribute(0, 'tone', 'loud')
+
+    expect(attempt).toThrow(RangeError)
+    expect(editor.getHTML()).toBe('<p>a</p>')
+  })
+
+  it('drops a mark whose required attribute fails validation when loading JSON', async () => {
+    const Pinned = defineExtension({
+      name: 'pinned',
+      defaultOptions: {},
+      marks: () => ({
+        pin: {
+          attrs: {
+            id: {
+              validate: (value: unknown) => {
+                if (value !== 'ok') throw new RangeError('Invalid pin.')
+              },
+            },
+          },
+          toDOM: () => ['b', 0],
+        },
+      }),
+    })
+    const content = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'a', marks: [{ type: 'pin', attrs: { id: 'bad' } }] }],
+        },
+      ],
+    }
+
+    const editor = await mount({ extensions: [Pinned], content })
+
+    expect(editor.getHTML()).toBe('<p>a</p>')
   })
 })

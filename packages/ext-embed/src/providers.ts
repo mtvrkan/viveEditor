@@ -162,7 +162,7 @@ function stripInvisible(value: string): string {
   return result
 }
 
-function cleanTitle(value: unknown): string | null {
+export function cleanTitle(value: unknown): string | null {
   if (typeof value !== 'string') return null
   let result = ''
   for (const character of value) {
@@ -172,7 +172,7 @@ function cleanTitle(value: unknown): string | null {
   return result.trim().slice(0, MAX_TITLE) || null
 }
 
-function cleanStart(value: unknown): number | null {
+export function cleanStart(value: unknown): number | null {
   const number = typeof value === 'string' && /^\d{1,5}$/.test(value) ? Number(value) : value
   return typeof number === 'number' && Number.isInteger(number) && number > 0 && number <= MAX_START
     ? number
@@ -186,6 +186,16 @@ const providerOf = (name: unknown, enabled?: readonly string[]): EmbedProvider |
   (!enabled || enabled.includes(name))
     ? (EMBED_PROVIDERS[name] ?? null)
     : null
+
+export const isEmbedProvider = (value: unknown, enabled?: readonly string[]): boolean =>
+  providerOf(value, enabled) !== null
+
+export const isEmbedId = (value: unknown, enabled?: readonly string[]): boolean =>
+  typeof value === 'string' &&
+  Object.keys(EMBED_PROVIDERS).some((name) => providerOf(name, enabled)?.id.test(value) === true)
+
+export const isEmbedHash = (value: unknown): boolean =>
+  typeof value === 'string' && VIMEO_HASH.test(value)
 
 export function cleanEmbed(attrs: EmbedInput, enabled?: readonly string[]): EmbedAttributes | null {
   const provider = providerOf(attrs.provider, enabled)

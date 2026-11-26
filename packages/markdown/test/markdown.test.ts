@@ -331,3 +331,75 @@ describe('toMarkdown with suggestions', () => {
     expect(markdown).toBe('a ~~b~~ c')
   })
 })
+
+describe('toMarkdown with hostile JSON', () => {
+  it('leaves out links, images and colours that the schema refuses', async () => {
+    const editor = await editorWith('<p>a</p>')
+    const json = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'a',
+              marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+            },
+            {
+              type: 'text',
+              text: 'b',
+              marks: [{ type: 'textColor', attrs: { color: 'red;background:url(//evil.test)' } }],
+            },
+          ],
+        },
+        {
+          type: 'image',
+          attrs: { src: 'javascript:alert(1)', href: 'javascript:alert(1)', alt: 'x' },
+        },
+      ],
+    }
+
+    const markdown = toMarkdown({ schema: editor.schema, getJSON: () => json })
+
+    expect(markdown).toBe('ab')
+  })
+
+  it('writes no raw HTML from text, link addresses or image sources', async () => {
+    const editor = await editorWith('<p>a</p>')
+    const json = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: '<img src=x onerror=alert(1)>' }] },
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'b',
+              marks: [{ type: 'link', attrs: { href: '\n\n<img src=x onerror=alert(1)>' } }],
+            },
+          ],
+        },
+        {
+          type: 'image',
+          attrs: { src: 'https://a.example/x\n\n<img src=x onerror=alert(1)>', alt: 'x' },
+        },
+      ],
+    }
+
+    const markdown = toMarkdown({ schema: editor.schema, getJSON: () => json })
+
+    expect(markdown).not.toMatch(/(?<!\\)<img/)
+    expect(markdownToHtml(markdown)).not.toContain('<img src="x"')
+    expect(markdown).toContain('\\<img src=x onerror=alert(1)>')
+  })
+
+  it('keeps a plain address as an autolink', async () => {
+    const editor = await editorWith(
+      '<p><a href="https://example.com/a">https://example.com/a</a> and <a href="https://example.com/b c">c</a></p>',
+    )
+
+    expect(toMarkdown(editor)).toBe('<https://example.com/a> and [c](https://example.com/b%20c)')
+  })
+})

@@ -120,7 +120,7 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "9.2 KB"
+      "limit": "9.8 KB"
     }
   ],
   "engines": {

@@ -1,4 +1,4 @@
-import { defineExtension, type Extension, getNodeType } from '@viveeditor/core'
+import { cleanAttribute, defineExtension, type Extension, getNodeType } from '@viveeditor/core'
 import { newlineInCode, setBlockType } from 'prosemirror-commands'
 import { textblockTypeInputRule } from 'prosemirror-inputrules'
 import type { Node as ProseMirrorNode, Schema } from 'prosemirror-model'
@@ -352,7 +352,9 @@ export const CodeBlock: Extension<CodeBlockOptions> = defineExtension({
       marks: '',
       code: true,
       defining: true,
-      attrs: { language: { default: null } },
+      attrs: {
+        language: cleanAttribute(normalizeLanguage, 'code language', null),
+      },
       parseDOM: [
         {
           tag: 'pre',

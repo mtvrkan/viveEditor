@@ -87,6 +87,20 @@ describe('createCommentId', () => {
 })
 
 describe('thread store', () => {
+  it('finds threads by id after every change to the store', () => {
+    const store = createThreadStore([thread('t1')])
+    expect(store.get('t1')?.resolved).toBe(false)
+
+    store.apply({ type: 'resolve', threadId: 't1', resolved: true })
+    store.apply({ type: 'create', thread: thread('t2') })
+
+    expect(store.get('t1')?.resolved).toBe(true)
+    expect(store.get('t2')?.id).toBe('t2')
+    store.load([thread('t3')])
+    expect(store.get('t1')).toBeUndefined()
+    expect(store.get('t3')?.id).toBe('t3')
+  })
+
   it('applies the whole lifecycle of a thread and tells listeners', () => {
     const store = createThreadStore()
     const listener = vi.fn()

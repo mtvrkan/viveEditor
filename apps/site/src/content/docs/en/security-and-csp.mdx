@@ -13,6 +13,7 @@ The document schema is an allowlist. Markup it does not know never reaches the o
 
 - Links accept only allowed protocols: `http`, `https`, `mailto` and `tel`.
 - Every address is checked when content is loaded and again when it is written out, because JSON content skips the HTML parser.
+- Every attribute in the document is checked when it is created, whether it comes from a command, JSON content or a collaboration step. The document only holds values in their clean form, so `getJSON()`, Markdown and Word get the same values as the HTML. JSON with an unclean value still opens: the value is cleaned, for example a link loses its line breaks, or falls back to its default, or the link or mention is dropped and its text kept. Markdown export escapes `<` in text and in addresses, so it holds no raw HTML.
 - A `style` attribute only carries values the editor wrote, such as a checked colour or an alignment.
 - Images need `https` addresses. `data:` addresses work only with `allowBase64`, and SVG never does. `javascript:`, `vbscript:`, `file:`, `blob:` and `filesystem:` are always refused.
 - Video players never keep the address they were given. The editor stores the provider and the video id and rebuilds the player address with a fixed `sandbox`, `allow` and `referrerpolicy`.

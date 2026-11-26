@@ -1,3 +1,4 @@
+import { repairContent } from '@viveeditor/core'
 import { imageSize, sniffImageType } from '@viveeditor/ext-image'
 import { type Zippable, zipSync } from 'fflate'
 import type { Mark, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
@@ -887,7 +888,7 @@ function stylesXml(): string {
 const encoder = new TextEncoder()
 
 export async function exportDocx(source: ExportSource, options: ExportOptions = {}): Promise<Blob> {
-  const doc = source.schema.nodeFromJSON(source.getJSON())
+  const doc = source.schema.nodeFromJSON(repairContent(source.schema, source.getJSON()))
   doc.check()
   const writer = new Writer(options, cleanLimits(options.limits))
   writer.countComments(doc)

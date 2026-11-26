@@ -132,9 +132,11 @@ function extendSpec<Spec extends SchemaSpec>(
         `Extension "${owner}" redefines attribute "${name}" of "${type}".`,
       )
     }
-    attrs[name] = attribute.validate
-      ? { default: attribute.default, validate: attribute.validate }
-      : { default: attribute.default }
+    attrs[name] = {
+      default: attribute.default,
+      ...(attribute.validate ? { validate: attribute.validate } : {}),
+      ...(attribute.clean ? { clean: attribute.clean } : {}),
+    } as SchemaAttributeSpec
   }
   const toDOM = spec.toDOM as ((...args: unknown[]) => DOMOutputSpec) | undefined
   return {

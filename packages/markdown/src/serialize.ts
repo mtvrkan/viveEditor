@@ -1,10 +1,10 @@
-import type { JSONContent } from '@viveeditor/core'
+import { type JSONContent, repairContent } from '@viveeditor/core'
 import {
   defaultMarkdownSerializer,
   MarkdownSerializer,
   MarkdownSerializerState,
 } from 'prosemirror-markdown'
-import type { MarkType, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
+import type { Mark, MarkType, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
 
 type NodeWriter = (
   state: MarkdownSerializerState,
@@ -82,7 +82,31 @@ function blockMathLines(latex: string): string[] {
   return ['$$', ...lines.map(safeLatex), '$$']
 }
 
-const ENTITY_LIKE = /&(?=#?[A-Za-z0-9]+;)/g
+const ESCAPED = /&(?=#?[A-Za-z0-9]+;)|</g
+const UNSAFE_DESTINATION = /[<>\s]/g
+
+const destination = (url: string): string =>
+  url.replace(UNSAFE_DESTINATION, (character) => encodeURIComponent(character))
+
+function safeLink(mark: Mark): Mark {
+  const href = String(mark.attrs.href ?? '')
+  const safe = destination(href)
+  return safe === href ? mark : mark.type.create({ ...mark.attrs, href: safe })
+}
+
+const defaultLink = defaultMarks.link as (typeof defaultMarks)[string]
+
+const link: (typeof defaultMarks)[string] = {
+  ...defaultLink,
+  open: (state, mark, parent, index) =>
+    typeof defaultLink.open === 'function'
+      ? defaultLink.open(state, safeLink(mark), parent, index)
+      : defaultLink.open,
+  close: (state, mark, parent, index) =>
+    typeof defaultLink.close === 'function'
+      ? defaultLink.close(state, safeLink(mark), parent, index)
+      : defaultLink.close,
+}
 
 const BULLET_LISTS = new Set(['bulletList', 'taskList'])
 
@@ -174,7 +198,10 @@ function createSerializer(schema: Schema, options: ToMarkdownOptions): Serialize
     horizontalRule: defaults.horizontal_rule as NodeWriter,
     hardBreak: defaults.hard_break as NodeWriter,
     image: (state, node, parent, index) => {
-      defaults.image?.(state, node, parent, index)
+      if (typeof node.attrs.src !== 'string' || node.attrs.src === '') return
+      const src = destination(node.attrs.src)
+      const image = src === node.attrs.src ? node : node.type.create({ ...node.attrs, src })
+      defaults.image?.(state, image, parent, index)
       state.closeBlock(node)
       const caption: unknown = node.attrs.caption
       if (typeof caption !== 'string' || caption === '') return
@@ -261,12 +288,12 @@ function createSerializer(schema: Schema, options: ToMarkdownOptions): Serialize
     bold: defaultMarks.strong as (typeof defaultMarks)[string],
     italic: defaultMarks.em as (typeof defaultMarks)[string],
     code: defaultMarks.code as (typeof defaultMarks)[string],
-    link: defaultMarks.link as (typeof defaultMarks)[string],
+    link,
     strike: { open: '~~', close: '~~', mixable: true, expelEnclosingWhitespace: true },
   }
   for (const name of Object.keys(schema.marks)) marks[name] ??= plain
 
-  const serializer = new MarkdownSerializer(nodes, marks, { escapeExtraCharacters: ENTITY_LIKE })
+  const serializer = new MarkdownSerializer(nodes, marks, { escapeExtraCharacters: ESCAPED })
   return { serializer, notes }
 }
 
@@ -327,7 +354,7 @@ function withoutInsertions(node: ProseMirrorNode, insertion: MarkType): ProseMir
 
 export function toMarkdown(source: MarkdownSource, options: ToMarkdownOptions = {}): string {
   const insertion = source.schema.marks.insertion
-  const json = source.schema.nodeFromJSON(source.getJSON())
+  const json = source.schema.nodeFromJSON(repairContent(source.schema, source.getJSON()))
   const doc = insertion ? withoutInsertions(json, insertion) : json
   const { serializer, notes } = createSerializer(source.schema, options)
   const body = serialize(serializer, doc, { tightLists: true })

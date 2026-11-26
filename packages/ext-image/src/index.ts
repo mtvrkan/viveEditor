@@ -1,4 +1,4 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
+import { cleanAttribute, defineExtension, type Extension } from '@viveeditor/core'
 import type { DOMOutputSpec, NodeSpec, NodeType, Schema } from 'prosemirror-model'
 import {
   type Command,
@@ -18,6 +18,7 @@ import {
   type ImageAlign,
   type ImageAttributes,
   type ImageSourcePolicy,
+  normalizeImageSrc,
 } from './source.js'
 import {
   createUploadPlugin,
@@ -131,20 +132,23 @@ const policyOf = (options: ImageOptions): ImageSourcePolicy => ({
   allowRelative: options.allowRelative,
 })
 
+const valid = (clean: (value: unknown) => unknown, what: string) =>
+  cleanAttribute(clean, `image ${what}`, null)
+
 function imageSpec(policy: ImageSourcePolicy): NodeSpec {
   return {
     group: 'block',
     atom: true,
     draggable: true,
     attrs: {
-      src: { default: null },
-      alt: { default: null },
-      title: { default: null },
-      width: { default: null },
-      height: { default: null },
-      caption: { default: null },
-      align: { default: null },
-      href: { default: null },
+      src: valid((value) => normalizeImageSrc(value, policy), 'src'),
+      alt: valid(cleanText, 'alt'),
+      title: valid(cleanText, 'title'),
+      width: valid(cleanDimension, 'width'),
+      height: valid(cleanDimension, 'height'),
+      caption: valid(cleanText, 'caption'),
+      align: valid(cleanAlign, 'align'),
+      href: valid(cleanImageHref, 'href'),
     },
     parseDOM: [
       {
@@ -310,8 +314,8 @@ function sizeCommand(
     if (dispatch) {
       const transaction = state.tr.setNodeMarkup(selection.from, undefined, {
         ...selection.node.attrs,
-        width: next.width,
-        height: next.height,
+        width: cleanDimension(next.width),
+        height: cleanDimension(next.height),
       })
       dispatch(transaction.setSelection(NodeSelection.create(transaction.doc, selection.from)))
     }

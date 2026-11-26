@@ -1,4 +1,11 @@
-import { defineExtension, type Extension, normalizeColor } from '@viveeditor/core'
+import {
+  attributeValidator,
+  cleanAttribute,
+  defineExtension,
+  type Extension,
+  normalizeColor,
+  nullOr,
+} from '@viveeditor/core'
 import type { DOMOutputSpec, NodeSpec, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
 import {
   type Command,
@@ -120,6 +127,8 @@ const FALLBACK_WIDTH = 120
 const FALLBACK_HEIGHT = 32
 const MIN_ROW_HEIGHT = 24
 const MAX_ROW_HEIGHT = 2000
+const MAX_SPAN = 100
+const MAX_COLUMN_WIDTH = 99999
 const ROW_HANDLE = 4
 const COLUMN_HANDLE = 5
 const PIXELS = /^(\d+(?:\.\d+)?)px$/
@@ -177,9 +186,26 @@ function addStyle(attrs: Record<string, unknown>, declaration: string): void {
   attrs.style = typeof attrs.style === 'string' ? `${attrs.style}; ${declaration}` : declaration
 }
 
+const valid = (accepts: (value: unknown) => boolean, what: string) =>
+  attributeValidator(nullOr(accepts), `table ${what}`)
+
+function spanOf(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_SPAN
+    ? value
+    : null
+}
+
+const isColumnWidth = (width: unknown): boolean =>
+  typeof width === 'number' && Number.isFinite(width) && width >= 0 && width <= MAX_COLUMN_WIDTH
+
+function columnWidthsOf(value: unknown): number[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_SPAN) return null
+  return value.every(isColumnWidth) ? value : null
+}
+
 const CELL_ATTRIBUTES = {
   textAlign: {
-    default: null,
+    ...cleanAttribute(cellTextAlign, 'table cell alignment', null),
     getFromDOM: (dom: HTMLElement) =>
       cellTextAlign(dom.style.textAlign || dom.getAttribute('align')),
     setDOMAttr: (value: unknown, attrs: Record<string, unknown>) => {
@@ -188,7 +214,7 @@ const CELL_ATTRIBUTES = {
     },
   },
   background: {
-    default: null,
+    ...cleanAttribute(cellBackground, 'table cell background', null),
     getFromDOM: (dom: HTMLElement) => cellBackground(dom.style.backgroundColor),
     setDOMAttr: (value: unknown, attrs: Record<string, unknown>) => {
       const color = cellBackground(value)
@@ -196,7 +222,7 @@ const CELL_ATTRIBUTES = {
     },
   },
   verticalAlign: {
-    default: null,
+    ...cleanAttribute(cellVertical, 'table cell vertical alignment', null),
     getFromDOM: (dom: HTMLElement) =>
       cellVertical(dom.style.verticalAlign || dom.getAttribute('valign')),
     setDOMAttr: (value: unknown, attrs: Record<string, unknown>) => {
@@ -1078,11 +1104,17 @@ function tableSpecs(cellMinWidth: number): Record<string, NodeSpec> {
       ...specs.table,
       content: 'tableRow+',
       attrs: {
-        width: { default: null },
-        align: { default: null },
-        border: { default: null },
-        striped: { default: false },
-        borderColor: { default: null },
+        width: { default: null, validate: valid((value) => value === 'full', 'width') },
+        align: { default: null, validate: valid((value) => value === 'center', 'alignment') },
+        border: {
+          default: null,
+          validate: valid((value) => tableBorder(value) !== null, 'border'),
+        },
+        striped: {
+          default: false,
+          validate: attributeValidator((value) => typeof value === 'boolean', 'table stripes'),
+        },
+        borderColor: cleanAttribute(normalizeColor, 'table border colour', null),
       },
       parseDOM: [{ tag: 'table', getAttrs: (dom) => parseTable(dom) }],
       toDOM: (node) => renderTable(node, cellMinWidth),
@@ -1090,12 +1122,55 @@ function tableSpecs(cellMinWidth: number): Record<string, NodeSpec> {
     tableRow: {
       ...specs.table_row,
       content: '(tableCell | tableHeader)*',
-      attrs: { height: { default: null } },
+      attrs: {
+        height: cleanAttribute(rowHeightOf, 'table row height', null),
+      },
       parseDOM: [{ tag: 'tr', getAttrs: (dom) => ({ height: parseRowHeight(dom) }) }],
       toDOM: renderRow,
     },
-    tableCell: specs.table_cell,
-    tableHeader: specs.table_header,
+    tableCell: cellSpec(specs.table_cell),
+    tableHeader: cellSpec(specs.table_header),
+  }
+}
+
+function parsedCell(attrs: Record<string, unknown>): Record<string, unknown> {
+  const colspan = spanOf(attrs.colspan) ?? 1
+  const colwidth = columnWidthsOf(attrs.colwidth)
+  return {
+    ...attrs,
+    colspan,
+    rowspan: spanOf(attrs.rowspan) ?? 1,
+    colwidth: colwidth?.length === colspan ? colwidth : null,
+  }
+}
+
+function cellSpec(spec: NodeSpec): NodeSpec {
+  const extra = Object.fromEntries(
+    Object.entries(CELL_ATTRIBUTES).map(([name, { default: initial, validate, clean }]) => [
+      name,
+      { default: initial, validate, clean },
+    ]),
+  )
+  return {
+    ...spec,
+    attrs: {
+      ...spec.attrs,
+      ...extra,
+      colspan: cleanAttribute(spanOf, 'table cell span', 1),
+      rowspan: cleanAttribute(spanOf, 'table cell span', 1),
+      colwidth: cleanAttribute(columnWidthsOf, 'table column widths', null),
+    },
+    ...(spec.parseDOM
+      ? {
+          parseDOM: spec.parseDOM.map((rule) => ({
+            ...rule,
+            getAttrs: (dom: HTMLElement) => {
+              const attrs = rule.getAttrs ? rule.getAttrs(dom) : {}
+              return attrs ? parsedCell(attrs) : attrs
+            },
+          })),
+        }
+      : {}),
   }
 }
 

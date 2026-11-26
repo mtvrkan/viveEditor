@@ -77,6 +77,7 @@ export interface Messages {
   deleteTable: string
   search: string
   comments: string
+  suggest: string
   source: string
   outline: string
   accessibilityCheck: string
@@ -387,6 +388,7 @@ const tr: Messages = {
   deleteTable: 'Tabloyu sil',
   search: 'Bul ve değiştir',
   comments: 'Yorumlar',
+  suggest: 'Öneri modu',
   source: 'HTML kaynağı',
   outline: 'Ana hat',
   accessibilityCheck: 'Erişilebilirlik denetimi',
@@ -695,6 +697,7 @@ const en: Messages = {
   deleteTable: 'Delete table',
   search: 'Find and replace',
   comments: 'Comments',
+  suggest: 'Suggest changes',
   source: 'HTML source',
   outline: 'Outline',
   accessibilityCheck: 'Accessibility check',

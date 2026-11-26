@@ -318,6 +318,16 @@ export const TOOL_GROUPS: readonly (readonly ToolSpec[])[] = [
       narrowCollapse: 0,
       plugin: true,
     },
+    {
+      id: 'suggest',
+      command: 'toggleSuggesting',
+      label: 'suggest',
+      icon: 'suggest',
+      narrow: true,
+      collapse: 2,
+      narrowCollapse: 0,
+      plugin: true,
+    },
   ],
   [
     {

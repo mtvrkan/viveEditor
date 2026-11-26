@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAllowedUrl } from '../src/index.js'
+import { cleanUrl, isAllowedUrl } from '../src/index.js'
 
 describe('isAllowedUrl', () => {
   it.each([
@@ -39,5 +39,23 @@ describe('isAllowedUrl', () => {
     ]
 
     expect(result).toEqual([true, false])
+  })
+})
+
+describe('cleanUrl', () => {
+  it('trims the address and drops line breaks', () => {
+    expect(cleanUrl(' https://a.example/x\n\ny ')).toBe('https://a.example/xy')
+  })
+
+  it.each([
+    'javascript:alert(1)',
+    'java\u0000script:alert(1)',
+    'https://a.example/\u200bx',
+    '/\\evil.test',
+    `https://a.example/${'x'.repeat(2100)}`,
+    '',
+    42,
+  ])('refuses %s', (url) => {
+    expect(cleanUrl(url)).toBeNull()
   })
 })

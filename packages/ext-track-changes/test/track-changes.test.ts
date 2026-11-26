@@ -493,7 +493,7 @@ describe('HTML and JSON', () => {
     expect(editor.getText()).toContain('y')
   })
 
-  it('refuses JSON content with an invalid change', async () => {
+  it('drops an insertion with an invalid change from JSON together with its text', async () => {
     const content = {
       type: 'doc',
       content: [
@@ -512,7 +512,10 @@ describe('HTML and JSON', () => {
       ],
     }
 
-    await expect(mount(content as unknown as string)).rejects.toThrow()
+    const editor = await mount(content as unknown as string)
+
+    expect(editor.getHTML()).toBe('<p></p>')
+    expect(editor.query.changes()).toEqual([])
   })
 
   it('strips pending suggestions from pasted HTML', async () => {

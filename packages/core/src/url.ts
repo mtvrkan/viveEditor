@@ -26,3 +26,34 @@ export function isAllowedUrl(
   if (!scheme) return true
   return protocols.includes(scheme.toLowerCase())
 }
+
+const MAX_URL_BYTES = 2048
+const LINE_BREAKS = /[\t\n\r]/g
+const encoder = new TextEncoder()
+
+function trimEdges(value: string): string {
+  let start = 0
+  let end = value.length
+  while (start < end && value.charCodeAt(start) <= 0x20) start++
+  while (end > start && value.charCodeAt(end - 1) <= 0x20) end--
+  return value.slice(start, end)
+}
+
+function hasHidden(value: string): boolean {
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index)
+    if (code !== 0x20 && isInvisible(code)) return true
+  }
+  return false
+}
+
+export function cleanUrl(
+  value: unknown,
+  protocols: readonly string[] = DEFAULT_ALLOWED_PROTOCOLS,
+): string | null {
+  if (typeof value !== 'string') return null
+  const url = trimEdges(value.replace(LINE_BREAKS, ''))
+  if (url === '' || url.includes('\\') || hasHidden(url)) return null
+  if (encoder.encode(url).length > MAX_URL_BYTES) return null
+  return isAllowedUrl(url, protocols) ? url : null
+}

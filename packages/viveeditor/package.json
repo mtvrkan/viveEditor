@@ -81,19 +81,19 @@
     {
       "name": "viveeditor (CDN script, everything included)",
       "path": "dist/viveeditor.classic.iife.js",
-      "limit": "137.5 KB",
+      "limit": "138.7 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.markdown add-on (loaded on first use)",
       "path": "dist/viveeditor.markdown.iife.js",
-      "limit": "52 KB",
+      "limit": "52.1 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.docx add-on (loaded on first use)",
       "path": "dist/viveeditor.docx.iife.js",
-      "limit": "21.5 KB",
+      "limit": "21.6 KB",
       "rolldown": false
     },
     {
@@ -105,7 +105,7 @@
     {
       "name": "viveeditor.review add-on (loaded when a threads field is set)",
       "path": "dist/viveeditor.review.iife.js",
-      "limit": "10.5 KB",
+      "limit": "11.3 KB",
       "rolldown": false
     },
     {

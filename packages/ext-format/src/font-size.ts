@@ -1,4 +1,4 @@
-import { defineExtension, type Extension, getMarkType } from '@viveeditor/core'
+import { cleanAttribute, defineExtension, type Extension, getMarkType } from '@viveeditor/core'
 import type { MarkType } from 'prosemirror-model'
 import type { Command, EditorState } from 'prosemirror-state'
 import { setMark, unsetMark } from './marks.js'
@@ -118,7 +118,9 @@ export const FontSize: Extension<Record<string, never>> = defineExtension({
   defaultOptions: {},
   marks: () => ({
     fontSize: {
-      attrs: { size: {} },
+      attrs: {
+        size: cleanAttribute(normalizeSize, 'font size'),
+      },
       parseDOM: [
         {
           style: 'font-size',
