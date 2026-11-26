@@ -6,20 +6,24 @@ import {
   type ThreadComment,
   type ThreadStore,
 } from '@viveeditor/ext-comments/threads'
-import { h } from '../dom.js'
+import { h, uniqueId } from '../dom.js'
 import { icon } from '../icons.js'
 import type { UiPlugin, UiPluginHost } from '../plugins.js'
 import { ariaShortcut, displayShortcut } from '../shortcut.js'
 import { type ReviewMessages, reviewMessages } from './messages.js'
+import { avatar, relativeTime } from './shared.js'
+import { createSuggestions, hasTrackChanges } from './suggestions.js'
 
 export interface CommentsPanelOptions {
-  threads: ThreadStore
+  threads?: ThreadStore
+  suggestions?: boolean
   user: CommentAuthor | null | (() => CommentAuthor | null)
   open?: boolean
   messages?: Partial<ReviewMessages>
 }
 
 type Filter = 'open' | 'resolved'
+type Tab = 'comments' | 'suggestions'
 
 interface Draft {
   from: number
@@ -32,10 +36,6 @@ const WORD_AUTHOR = 'word:'
 const MAX_BODY = 5000
 const SHEET_SHARE = 0.6
 const SHORTCUT = 'Mod-Alt-M'
-const MINUTE = 60
-const HOUR = 3600
-const DAY = 86_400
-const WEEK = 604_800
 
 const isAuthor = (value: unknown): value is CommentAuthor =>
   typeof value === 'object' &&
@@ -43,40 +43,24 @@ const isAuthor = (value: unknown): value is CommentAuthor =>
   typeof (value as CommentAuthor).id === 'string' &&
   typeof (value as CommentAuthor).name === 'string'
 
-function hueOf(id: string): number {
-  let hash = 0
-  for (const character of id) hash = (hash * 31 + (character.codePointAt(0) ?? 0)) % 360
-  return hash
-}
-
-function relativeTime(value: string, locale: string): { text: string; title: string } {
-  const date = new Date(value)
-  const title = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(
-    date,
-  )
-  const seconds = Math.round((date.getTime() - Date.now()) / 1000)
-  const distance = Math.abs(seconds)
-  if (distance >= WEEK) {
-    return { text: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date), title }
-  }
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  const text =
-    distance < MINUTE
-      ? format.format(0, 'second')
-      : distance < HOUR
-        ? format.format(Math.round(seconds / MINUTE), 'minute')
-        : distance < DAY
-          ? format.format(Math.round(seconds / HOUR), 'hour')
-          : format.format(Math.round(seconds / DAY), 'day')
-  return { text, title }
-}
-
 const isBlank = (value: string): boolean => value.trim() === ''
+
+const NO_THREADS: ThreadStore = {
+  threads: [],
+  get: () => undefined,
+  load: () => {},
+  apply: () => false,
+  subscribe: () => () => {},
+  toJSON: () => [],
+}
 
 export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
   return (host: UiPluginHost) => {
     const { editor, commands, root } = host
-    const { threads } = options
+    const threads = options.threads ?? NO_THREADS
+    const withComments = options.threads !== undefined
+    const withSuggestions = options.suggestions !== false && hasTrackChanges(host)
+    const tabbed = withComments && withSuggestions
     const messages = reviewMessages(host.locale, options.messages)
     const locale = host.locale === 'tr' ? 'tr-TR' : 'en'
 
@@ -87,6 +71,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
     let editing: string | null = null
     let menu: string | null = null
     let confirming: string | null = null
+    let tab: Tab = withComments ? 'comments' : 'suggestions'
     let signature = ''
     const drafts = new Map<string, string>()
 
@@ -150,7 +135,9 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
     }
     const openFilter = segment('open', messages.openThreads)
     const resolvedFilter = segment('resolved', messages.resolvedThreads)
-    const title = h('span', { class: 've-review-title' }, [messages.comments])
+    const title = h('span', { class: 've-review-title' }, [
+      withComments ? messages.comments : messages.suggestions,
+    ])
     const count = h('span', { class: 've-review-count' })
     const addButton = button(
       messages.addComment,
@@ -160,29 +147,127 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       icon('comment'),
     )
     const closeButton = button(
-      messages.closeComments,
+      tabbed
+        ? messages.closeReview
+        : withComments
+          ? messages.closeComments
+          : messages.closeSuggestions,
       've-btn',
       'close',
       () => close(true),
       icon('close'),
     )
     const list = h('div', { class: 've-review-list' })
-    const panel = h(
-      'aside',
-      { class: 've-review', 'aria-label': messages.comments, tabindex: '-1' },
-      [
-        h('div', { class: 've-review-top' }, [
-          h('div', { class: 've-review-head' }, [title, count, addButton, closeButton]),
-          h('div', { class: 've-segment', role: 'group', 'aria-label': messages.filter }, [
-            openFilter,
-            resolvedFilter,
-          ]),
-          hint,
-        ]),
-        list,
-      ],
+    const panel = h('aside', {
+      class: 've-review',
+      'aria-label': tabbed
+        ? messages.review
+        : withComments
+          ? messages.comments
+          : messages.suggestions,
+      tabindex: '-1',
+    })
+    const suggestions = withSuggestions
+      ? createSuggestions({
+          host,
+          messages,
+          locale,
+          button,
+          currentUser: () => currentUser(),
+          say: (text) => say(text),
+          fallback: () => panel.focus(),
+        })
+      : null
+    const filters = h(
+      'div',
+      { class: 've-segment', role: 'group', 'aria-label': messages.filter },
+      [openFilter, resolvedFilter],
+    )
+    const tabsId = uniqueId('ve-review')
+    const tabs = new Map<Tab, HTMLButtonElement>()
+    const tabPanels = new Map<Tab, HTMLElement>([['comments', list]])
+    if (suggestions) tabPanels.set('suggestions', suggestions.list)
+    const selectTab = (next: Tab, focus: boolean): void => {
+      if (next !== tab) {
+        tab = next
+        say('')
+        render(true)
+      }
+      if (focus) tabs.get(next)?.focus()
+    }
+    const tabList = h('div', {
+      class: 've-tabs ve-review-tabs',
+      role: 'tablist',
+      'aria-label': messages.review,
+    })
+    if (tabbed) {
+      for (const [value, label] of [
+        ['comments', messages.comments],
+        ['suggestions', messages.suggestions],
+      ] as const) {
+        const element = h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            class: 've-tab ve-review-tab',
+            id: `${tabsId}-${value}-tab`,
+            'aria-controls': `${tabsId}-${value}`,
+            'data-key': `tab-${value}`,
+          },
+          [label, ' ', h('span', { class: 've-review-count' })],
+        )
+        element.addEventListener('click', () => selectTab(value, false))
+        tabs.set(value, element)
+        tabList.append(element)
+        const section = tabPanels.get(value)
+        section?.setAttribute('role', 'tabpanel')
+        section?.setAttribute('id', `${tabsId}-${value}`)
+        section?.setAttribute('aria-labelledby', element.id)
+      }
+      tabList.addEventListener('keydown', (event) => {
+        const order: Tab[] = ['comments', 'suggestions']
+        const index = order.indexOf(tab)
+        const next =
+          event.key === 'ArrowRight'
+            ? order[(index + 1) % order.length]
+            : event.key === 'ArrowLeft'
+              ? order[(index + order.length - 1) % order.length]
+              : event.key === 'Home'
+                ? order[0]
+                : event.key === 'End'
+                  ? order[order.length - 1]
+                  : undefined
+        if (!next) return
+        event.preventDefault()
+        selectTab(next, true)
+      })
+    }
+    panel.append(
+      h('div', { class: 've-review-top' }, [
+        h(
+          'div',
+          { class: 've-review-head' },
+          tabbed ? [tabList, addButton, closeButton] : [title, count, addButton, closeButton],
+        ),
+        withComments ? filters : null,
+        suggestions?.actions,
+        hint,
+      ]),
+      ...tabPanels.values(),
     )
     panel.hidden = true
+
+    const syncTabs = (): void => {
+      filters.hidden = tab !== 'comments'
+      if (suggestions) suggestions.actions.hidden ||= tab !== 'suggestions'
+      for (const [value, section] of tabPanels) section.hidden = value !== tab
+      for (const [value, element] of tabs) {
+        const selected = value === tab
+        element.setAttribute('aria-selected', String(selected))
+        element.tabIndex = selected ? 0 : -1
+      }
+    }
 
     const shortcutLabel = `${messages.addComment} (${displayShortcut(SHORTCUT)})`
     const bubbleButton = h(
@@ -206,15 +291,37 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
 
     const syncButtons = (): void => {
       const openCount = threads.threads.filter((thread) => !thread.resolved).length
+      const changeCount = suggestions?.count() ?? 0
+      const total = openCount + changeCount
       for (const element of toolButtons()) {
         element.setAttribute('aria-pressed', String(open))
-        if (openCount > 0) element.dataset.count = String(Math.min(openCount, 99))
+        if (total > 0) element.dataset.count = String(Math.min(total, 99))
         else delete element.dataset.count
       }
-      count.textContent = String(openCount)
-      count.setAttribute('aria-label', messages.count.replace('{count}', String(openCount)))
-      addButton.hidden = !canWrite()
+      const shown = withComments ? openCount : changeCount
+      count.textContent = String(shown)
+      count.setAttribute(
+        'aria-label',
+        (withComments ? messages.count : messages.suggestionCount).replace(
+          '{count}',
+          String(shown),
+        ),
+      )
+      for (const [value, element] of tabs) {
+        const badge = element.querySelector<HTMLElement>('.ve-review-count')
+        if (badge) badge.textContent = String(value === 'comments' ? openCount : changeCount)
+      }
+      addButton.hidden = !withComments || !canWrite()
       bubbleButton.hidden = !canWrite()
+      suggestions?.sync()
+    }
+
+    const syncAuthor = (): void => {
+      const user = currentUser()
+      if (!suggestions || !user) return
+      const author = commands.query('changeAuthor') as CommentAuthor | null | undefined
+      if (author?.id === user.id && author.name === user.name) return
+      commands.run('setChangeAuthor', { id: user.id, name: user.name })
     }
 
     const place = (): void => {
@@ -279,6 +386,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         text: String(commands.query('textBetween', selection.from, selection.to) ?? ''),
       }
       filter = 'open'
+      tab = 'comments'
       say('')
       open = true
       place()
@@ -432,12 +540,8 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       const own = canWrite() && user !== null && user.id === comment.author.id
       const time = relativeTime(comment.created, locale)
       const name = own ? `${comment.author.name} (${messages.you})` : comment.author.name
-      const avatar = h('span', { class: 've-review-avatar', 'aria-hidden': 'true' }, [
-        [...comment.author.name][0]?.toLocaleUpperCase(locale) ?? '?',
-      ])
-      avatar.style.setProperty('--ve-review-hue', String(hueOf(comment.author.id)))
       const meta = h('div', { class: 've-review-meta' }, [
-        avatar,
+        avatar(comment.author.id, comment.author.name, locale),
         h('span', { class: 've-review-author' }, [name]),
         comment.author.id.startsWith(WORD_AUTHOR)
           ? h('span', { class: 've-review-source', title: messages.fromWord }, [
@@ -615,6 +719,12 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
     const render = (force: boolean): void => {
       syncButtons()
       if (!open) return
+      syncTabs()
+      if (tab === 'suggestions') suggestions?.render(force)
+      else renderComments(force)
+    }
+
+    const renderComments = (force: boolean): void => {
       const anchorList = anchors()
       const next = [
         filter,
@@ -733,23 +843,30 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
     }
     viewport.addEventListener('resize', relayout)
 
+    syncAuthor()
     place()
     render(true)
 
     return {
-      bubble: [bubbleButton],
-      threads: {
-        export: () => threads.threads,
-        import: (list) => threads.load([...threads.threads, ...list]),
-      },
+      bubble: withComments ? [bubbleButton] : [],
+      ...(withComments
+        ? {
+            threads: {
+              export: () => threads.threads,
+              import: (list) => threads.load([...threads.threads, ...list]),
+            },
+          }
+        : {}),
       tools: {
         comments: () => {
           if (open) close(true)
           else show()
         },
+        ...(suggestions && currentUser() ? { suggest: () => suggestions.toggle() } : {}),
       },
       handleKey: (event) => {
         if (
+          !withComments ||
           event.code !== 'KeyM' ||
           !(event.metaKey || event.ctrlKey) ||
           !event.altKey ||
@@ -761,7 +878,9 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         return true
       },
       update: (focused) => {
-        syncActive(focused)
+        syncAuthor()
+        if (withComments) syncActive(focused)
+        suggestions?.syncActive(focused)
         if (open) place()
         render(false)
       },

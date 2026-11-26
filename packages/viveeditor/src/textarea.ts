@@ -1,7 +1,7 @@
 import { Editor, type EditorOptions } from '@viveeditor/core'
 import { createUI, type EditorUI, resolveLocale, type UiOptions } from '@viveeditor/ui'
 import { dropInDefaults } from './defaults.js'
-import { classicPreset } from './presets.js'
+import { type ClassicSuggestions, classicPreset } from './presets.js'
 import { prepareReview } from './review.js'
 
 export interface TextareaEditorOptions extends Omit<EditorOptions, 'content'> {
@@ -58,6 +58,14 @@ export function upgradeTextarea(
   return pending
 }
 
+function suggestionsFor(textarea: HTMLTextAreaElement): ClassicSuggestions {
+  const { userId, userName, suggest } = textarea.dataset
+  const user = userId && userName ? { id: userId, name: userName } : null
+  const mode = suggest?.trim().toLowerCase()
+  const on = mode !== undefined && mode !== 'off'
+  return { user, suggesting: on, locked: on && mode !== 'on' && mode !== '' }
+}
+
 async function createTextareaEditor(
   textarea: HTMLTextAreaElement,
   options: TextareaEditorOptions,
@@ -74,7 +82,10 @@ async function createTextareaEditor(
   let editor: Editor
   try {
     editor = await Editor.create(container, {
-      extensions: classicPreset(locale, defaults.markdown ? { markdown: defaults.markdown } : {}),
+      extensions: classicPreset(locale, {
+        ...(defaults.markdown ? { markdown: defaults.markdown } : {}),
+        suggestions: suggestionsFor(textarea),
+      }),
       ...editorOptions,
       ...(label === undefined ? {} : { label }),
       content: textarea.value,
@@ -193,6 +204,7 @@ async function createTextareaEditor(
       if (!stopWaiting && form) submitAfterUploads(form, event.submitter)
       return
     }
+    if ('commitSuggestions' in editor.commands) editor.commands.commitSuggestions()
     sync()
     if (wasRequired && editor.isEmpty) {
       event.preventDefault()

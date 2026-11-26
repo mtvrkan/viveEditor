@@ -10,6 +10,7 @@ import { OfficePaste } from '@viveeditor/ext-office-paste'
 import { Search } from '@viveeditor/ext-search'
 import { Table } from '@viveeditor/ext-table'
 import { TaskItem, TaskList } from '@viveeditor/ext-task-list'
+import { type ChangeAuthor, TrackChanges } from '@viveeditor/ext-track-changes'
 import { type MarkdownConverter, MarkdownPaste } from '@viveeditor/markdown/paste'
 import { type Locale, resolveLocale } from '@viveeditor/ui'
 
@@ -53,8 +54,15 @@ const LABELS: Record<Locale, PresetLabels> = {
   },
 }
 
+export interface ClassicSuggestions {
+  user: ChangeAuthor | null
+  suggesting?: boolean
+  locked?: boolean
+}
+
 export interface ClassicPresetOptions {
   markdown?: () => Promise<MarkdownConverter>
+  suggestions?: ClassicSuggestions
 }
 
 export function classicPreset(
@@ -86,6 +94,11 @@ export function classicPreset(
     Embed.configure({ labels: { play: labels.play, invalid: labels.invalid } }),
     OfficePaste,
     Comments,
+    TrackChanges.configure({
+      user: options.suggestions?.user ?? null,
+      suggesting: options.suggestions?.suggesting === true,
+      locked: options.suggestions?.locked === true,
+    }),
   ]
   if (options.markdown) extensions.push(MarkdownPaste.configure({ load: options.markdown }))
   return extensions

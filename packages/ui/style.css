@@ -2398,3 +2398,51 @@ div.ve-review-quote {
 .ve-root[data-size="narrow"] .ve-review-row .ve-primary {
   height: 40px;
 }
+
+.ve-review-tabs {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.ve-review-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.ve-review-tab .ve-review-count {
+  min-width: 20px;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.ve-review-tab[aria-selected="true"] .ve-review-count {
+  background: var(--ve-primary);
+  color: var(--ve-card);
+}
+
+.ve-review-change {
+  display: block;
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-inline-start-color: var(--ve-insertion-line, hsl(140 60% 36%));
+}
+
+.ve-review-card[data-kind="delete"] .ve-review-change {
+  border-inline-start-color: var(--ve-deletion-line, hsl(0 70% 48%));
+}
+
+.ve-review-card[data-kind="replace"] .ve-review-change {
+  border-image: linear-gradient(
+      var(--ve-deletion-line, hsl(0 70% 48%)) 50%,
+      var(--ve-insertion-line, hsl(140 60% 36%)) 50%
+    )
+    1;
+}

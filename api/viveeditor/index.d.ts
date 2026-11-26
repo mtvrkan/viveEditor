@@ -1,5 +1,6 @@
 import { Editor, EditorOptions, Extension, ViveEditorError } from "@viveeditor/core";
 import { EditorUI, UiOptions } from "@viveeditor/ui";
+import { ChangeAuthor } from "@viveeditor/ext-track-changes";
 import { MarkdownConverter } from "@viveeditor/markdown/paste";
 export * from "@viveeditor/core";
 export * from "@viveeditor/ext-basic";
@@ -39,8 +40,14 @@ export declare class MountDestroyedError extends ViveEditorError {
   constructor();
 }
 export declare function mountEditor(host: HTMLElement, options?: MountOptions): EditorMount;
+interface ClassicSuggestions {
+  user: ChangeAuthor | null;
+  suggesting?: boolean;
+  locked?: boolean;
+}
 interface ClassicPresetOptions {
   markdown?: () => Promise<MarkdownConverter>;
+  suggestions?: ClassicSuggestions;
 }
 export declare function classicPreset(locale?: string, options?: ClassicPresetOptions): readonly Extension[];
 export declare const classicExtensions: readonly Extension[];
@@ -57,4 +64,4 @@ interface TextareaEditor {
 }
 export declare function upgradeTextarea(textarea: HTMLTextAreaElement, options?: TextareaEditorOptions): Promise<TextareaEditor>;
 export declare function upgradeAll(root?: ParentNode, options?: TextareaEditorOptions): Promise<TextareaEditor[]>;
-export type { ClassicPresetOptions, EditorMount, MountOptions, TextareaEditor, TextareaEditorOptions };
+export type { ClassicPresetOptions, ClassicSuggestions, EditorMount, MountOptions, TextareaEditor, TextareaEditorOptions };

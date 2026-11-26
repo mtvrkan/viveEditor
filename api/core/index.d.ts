@@ -137,6 +137,7 @@ interface AttributeSpec {
   default: unknown;
   parse(element: HTMLElement): unknown;
   render(value: unknown): Record<string, string> | null;
+  validate?(value: unknown): void;
 }
 interface GlobalAttributes {
   types: readonly string[];
@@ -159,6 +160,7 @@ interface ExtensionConfig<Options> {
   inputRules?(context: ExtensionContext<Options>): InputRule[];
   plugins?(context: ExtensionContext<Options>): Plugin[];
   replacesHistory?: boolean;
+  pausesInputRules?(state: EditorState, context: ExtensionContext<Options>): boolean;
   transformTransaction?(transaction: Transaction, state: EditorState, context: ExtensionContext<Options>): Transaction | null | undefined;
 }
 interface Extension<Options = unknown> {

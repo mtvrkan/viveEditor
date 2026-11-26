@@ -54,6 +54,7 @@ The component renders a `<textarea>` that the editor takes over. The form posts 
 | `threads-name` | Optional. Adds a hidden field with this name that holds the [comment](/en/docs/comments/) threads, and turns on the comments panel. |
 | `threads` | The starting threads, as an array or JSON. Cleaned for you. |
 | `user` | `['id' => …, 'name' => …]` for the person writing. Without it the comments panel is read-only. |
+| `suggest` | `true` or `'locked'` starts the editor in [suggestion mode](/en/docs/track-changes/) for `user`. `'locked'` keeps it on and hides accept and reject. |
 
 Other attributes, such as `id`, `required` or `data-files="false"` to hide the File menu, are passed to the textarea.
 
@@ -90,7 +91,7 @@ class Post extends Model
 
 A row the cast cannot clean on read (too large or too complex) reads as an empty string, and the error goes to your exception handler. On save the error is thrown.
 
-`ViveHtml` keeps comment anchors so they survive editing; `@viveHtml` removes them when you show the HTML. Store the threads in their own column with the `ViveThreads` cast, which keeps only valid threads:
+`ViveHtml` keeps comment anchors and pending suggestions so they survive editing; `@viveHtml` removes the anchors and shows only approved text when you show the HTML. Store the threads in their own column with the `ViveThreads` cast, which keeps only valid threads:
 
 ```php
 use Viveeditor\Laravel\Casts\ViveThreads;

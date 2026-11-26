@@ -19,6 +19,9 @@ final class Values
     private const BASE64_IMAGE = '/^data:image\/([a-z]+);base64,[A-Za-z0-9+\/]+={0,2}\z/';
     private const URL_FORBIDDEN = '/["\'<>\\\\`]/';
     private const CONTROL = '/[\x00-\x1f\x7f]|\xc2[\x80-\x9f]/';
+    private const CHANGE_TIME = '/\A(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{3})?Z\z/D';
+    private const CHANGE_BLANK = '/\A[\t\n\r \x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]*\z/uD';
+    private const CHANGE_REJECTED = '/[\x00-\x1F\x7F\x{202A}-\x{202E}\x{2066}-\x{2069}]/u';
     private const BANNED_STYLE = ['\\', '/*', 'url(', 'expression', '@', '!important'];
 
     public static function matches(string $pattern, string $value): bool
@@ -63,6 +66,38 @@ final class Values
     public static function isCommentId(string $value): bool
     {
         return self::matches('/\A[A-Za-z0-9_-]{1,' . Profile::limit('maxCommentId') . '}\z/D', $value);
+    }
+
+    public static function isChangeId(string $value): bool
+    {
+        return self::matches('/\A[A-Za-z0-9_-]{1,' . Profile::limit('maxChangeId') . '}\z/D', $value);
+    }
+
+    public static function isAuthorId(string $value): bool
+    {
+        return self::isChangeLine($value, Profile::limit('maxAuthorId'));
+    }
+
+    public static function isAuthorName(string $value): bool
+    {
+        return self::isChangeLine($value, Profile::limit('maxAuthorName'));
+    }
+
+    private static function isChangeLine(string $value, int $max): bool
+    {
+        return mb_check_encoding($value, 'UTF-8')
+            && !self::matches(self::CHANGE_BLANK, $value)
+            && !self::matches(self::CHANGE_REJECTED, $value)
+            && mb_strlen($value, 'UTF-8') <= $max;
+    }
+
+    public static function isChangeTime(string $value): bool
+    {
+        if (preg_match(self::CHANGE_TIME, $value, $match) !== 1) {
+            return false;
+        }
+        [, $year, $month, $day, $hour, $minute, $second] = array_map('intval', $match);
+        return $year >= 1 && checkdate($month, $day, $year) && $hour <= 23 && $minute <= 59 && $second <= 59;
     }
 
     public static function isMentionId(string $value): bool

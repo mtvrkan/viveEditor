@@ -4,6 +4,9 @@
 
 ### Added
 
+- Word tracked changes: Save as Word writes suggestions as Word revisions, and opening a Word file keeps its tracked changes as suggestions when the editor has track changes. Markdown output writes only the approved text. [2026-11-26]
+- Node and PHP sanitizers get `suggestions: 'reject' | 'accept' | 'keep'`; the default publishes only approved text. The Laravel `ViveHtml` cast keeps pending suggestions, and the editor component takes a `suggest` prop. [2026-11-26]
+- Track changes: a suggestion mode that records typing, deletions and paragraph breaks by author, with accept and reject per change or all at once; formatting is refused while suggesting and Markdown shortcuts stay quiet. The one-script build keeps suggestions, and `data-suggest` starts a textarea in suggestion mode. [2026-11-26]
 - Server-side thread merge (`reconcileThreads` in Node, `Threads::reconcile()` in PHP): people can change and delete only their own comments, new comments take the signed-in person and the server time, and moderators may change any comment. [2026-11-26]
 - Comments imported from Word show a small Word badge next to the author in the comments panel. [2026-11-26]
 - Comments panel in @viveeditor/ui/review: add a comment from the selection (bubble button, Ctrl/Cmd+Alt+M or the panel), reply, edit or delete your own comments, resolve and reopen threads; it sits beside the text on wide screens and opens as a bottom sheet on phones. [2026-11-23]
@@ -207,6 +210,8 @@
 - `pnpm format` no longer rewrites release notes in `.changeset/`; the formatter turned their package list into a heading, which silently dropped the version bump. [2026-11-21]
 
 ### Security
+
+- Track changes fails closed: an edit that cannot be tracked is refused instead of saved as approved text, text typed with an input method is marked before a form is sent or when the editor loses focus, an unknown `data-suggest` value locks suggestion mode, sanitizers reject suggestions inside footnotes even with `accept`, an insertion with invalid attributes is dropped with its text in the editor as in the sanitizers, and the suggestions panel shows `$&`-style text literally. [2026-11-26]
 
 - Word import caps how many comments can be open at once and counts comment anchors toward its element limit, PHP thread JSON escapes markup characters, and author names with text-direction control characters or a year 0 date are refused on both sides. [2026-11-23]
 - The `main` branch can no longer be deleted or force-pushed, needs the six CI checks (only the repository admin may push past them), and Dependabot alerts and private vulnerability reporting are on. [2026-11-23]

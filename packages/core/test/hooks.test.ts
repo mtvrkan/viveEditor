@@ -1,3 +1,4 @@
+import { InputRule } from 'prosemirror-inputrules'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -232,5 +233,101 @@ describe('transformTransaction', () => {
     editor.commands.insertText('b')
 
     expect([editor.getText(), (errors[0] as Error).message]).toEqual(['ba', 'boom'])
+  })
+})
+
+describe('pausesInputRules', () => {
+  const typeText = (editor: Editor, text: string): boolean => {
+    const view = viewOf(editor)
+    const { from, to } = view.state.selection
+    const handled = view.someProp('handleTextInput', (handler) =>
+      handler(view, from, to, text, () => view.state.tr.insertText(text, from, to)),
+    )
+    if (!handled) view.dispatch(view.state.tr.insertText(text, from, to))
+    return handled === true
+  }
+
+  const withRule = (paused: () => boolean) =>
+    defineExtension({
+      name: 'rule',
+      defaultOptions: {},
+      inputRules: () => [new InputRule(/->$/, '→')],
+      pausesInputRules: () => paused(),
+    })
+
+  it('runs input rules while no extension pauses them', async () => {
+    const editor = await mount({ extensions: [withRule(() => false)], content: '<p>-</p>' })
+    editor.commands.setTextSelection(2)
+
+    typeText(editor, '>')
+
+    expect(editor.getText()).toBe('→')
+  })
+
+  it('types the character plainly while an extension pauses input rules', async () => {
+    let paused = true
+    const editor = await mount({ extensions: [withRule(() => paused)], content: '<p>-</p>' })
+    editor.commands.setTextSelection(2)
+
+    const handled = typeText(editor, '>')
+    paused = false
+
+    expect([handled, editor.getText()]).toEqual([false, '->'])
+  })
+
+  it('reads the pause state on every keystroke', async () => {
+    let paused = true
+    const editor = await mount({ extensions: [withRule(() => paused)], content: '<p>-</p>' })
+    editor.commands.setTextSelection(2)
+    typeText(editor, '>')
+    paused = false
+    editor.commands.insertText(' -')
+
+    typeText(editor, '>')
+
+    expect(editor.getText()).toBe('-> →')
+  })
+})
+
+describe('global attribute validation', () => {
+  const Guarded = defineExtension({
+    name: 'guarded',
+    defaultOptions: {},
+    attributes: () => [
+      {
+        types: ['paragraph'],
+        attributes: {
+          tone: {
+            default: null,
+            parse: (element) => element.getAttribute('data-tone'),
+            render: (value) => (typeof value === 'string' ? { 'data-tone': value } : null),
+            validate: (value) => {
+              if (value !== null && value !== 'calm') throw new RangeError('Invalid tone.')
+            },
+          },
+        },
+      },
+    ],
+  })
+
+  it('keeps a valid attribute value', async () => {
+    const editor = await mount({ extensions: [Guarded], content: '<p data-tone="calm">a</p>' })
+
+    const html = editor.getHTML()
+
+    expect(html).toBe('<p data-tone="calm">a</p>')
+  })
+
+  it('refuses JSON content whose attribute value fails validation', async () => {
+    const content = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', attrs: { tone: 'loud' }, content: [{ type: 'text', text: 'a' }] },
+      ],
+    }
+
+    const created = mount({ extensions: [Guarded], content })
+
+    await expect(created).rejects.toThrow()
   })
 })

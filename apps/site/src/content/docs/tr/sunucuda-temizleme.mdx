@@ -2,7 +2,7 @@
 key: sanitize
 title: Sunucuda temizleme
 description: Gönderilen HTML'i Node için @viveeditor/sanitize, PHP 8.4+ için viveeditor/sanitizer ile kaydederken ve gösterirken temizleyin.
-updated: 2026-11-23
+updated: 2026-11-26
 faq:
   - q: Editör zaten temiz HTML üretiyor; sunucuda neden yeniden temizlemeliyim?
     a: Çünkü herkes editörü kullanmadan sunucunuza istediği HTML'i gönderebilir. Tarayıcı bir güvenlik sınırı değildir.
@@ -55,6 +55,7 @@ Her öğe ve öznitelik tam bir HTML5 ayrıştırıcısıyla (Node'da `parse5`, 
 | `allowRelativeImages` | `false` | Göreli görsel adreslerine izin verir. |
 | `fontFamilies` | 8 yaygın aile | `span` üzerinde kalabilecek yazı tipi ailelerinin listesini değiştirir. Her girdi düz adlardan oluşan, virgülle ayrılmış bir aile listesidir: `Inter, sans-serif` ya da `'Fira Code', monospace` gibi. Başka bir şey içeren girdi, temizleyici başlarken hata fırlatır. Varsayılan liste: `serif`, `sans-serif`, `monospace`, `Arial, Helvetica, sans-serif`, `Georgia, serif`, `'Times New Roman', Times, serif`, `'Courier New', Courier, monospace` ve `Verdana, Geneva, sans-serif`. Editöre verdiğiniz listenin aynısını verin. |
 | `comments` | `'strip'` | `'keep'`, yeniden düzenlenecek HTML için yorum işaretlerini (geçerli bir `data-vive-comment` kimliği taşıyan `span`) tutar. Yayınlarken varsayılanı kullanın. Bkz. [Yorumlar](/dokumantasyon/yorumlar/). |
+| `suggestions` | `'reject'` | Bekleyen [önerilere](/dokumantasyon/degisiklik-izleme/) ne olacağı. `'reject'` yalnızca onaylanmış metni gösterir: önerilen eklemeler kaldırılır, önerilen silmeler düz metin olarak kalır. `'accept'` metni bütün öneriler kabul edilmiş gibi gösterir. `'keep'` yeniden düzenlenecek HTML için geçerli önerileri tutar. |
 | `maxBytes` | 2 MB | Bundan büyük HTML `TOO_LARGE` hatası fırlatır. |
 | `maxTags` | 100 000 | Bundan fazla açılış etiketi olan HTML `TOO_COMPLEX` hatası fırlatır. 2 MB'lık olağan içerikte yaklaşık 20 000 ile 40 000 etiket bulunur. |
 

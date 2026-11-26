@@ -71,7 +71,7 @@
         "@viveeditor/ext-image",
         "prosemirror-model"
       ],
-      "limit": "20.8 KB"
+      "limit": "21.4 KB"
     }
   ],
   "dependencies": {

@@ -39,6 +39,7 @@ export interface DocxModule {
       signal?: AbortSignal
       fontFamilies?: readonly string[]
       comments?: boolean
+      trackedChanges?: 'accept' | 'keep'
     },
   ): Promise<DocxImportResult>
   exportDocx(
@@ -254,6 +255,7 @@ export function createFileMenu(
       const result = await module.importDocx(file, {
         signal: controller.signal,
         ...(receiver ? {} : { comments: false }),
+        ...(editor.schema.marks.insertion ? { trackedChanges: 'keep' as const } : {}),
         ...(Array.isArray(fontFamilies) ? { fontFamilies } : {}),
         ...(options.upload ? { upload: options.upload } : {}),
         ...(options.allowBase64 ? { allowBase64: true } : {}),

@@ -4,7 +4,7 @@ import {
   MarkdownSerializer,
   MarkdownSerializerState,
 } from 'prosemirror-markdown'
-import type { Node as ProseMirrorNode, Schema } from 'prosemirror-model'
+import type { MarkType, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
 
 type NodeWriter = (
   state: MarkdownSerializerState,
@@ -314,8 +314,21 @@ function serialize(
   return state.output()
 }
 
+function withoutInsertions(node: ProseMirrorNode, insertion: MarkType): ProseMirrorNode {
+  if (node.isLeaf) return node
+  const content: ProseMirrorNode[] = []
+  node.forEach((child) => {
+    if (!(child.isInline && insertion.isInSet(child.marks))) {
+      content.push(withoutInsertions(child, insertion))
+    }
+  })
+  return node.type.create(node.attrs, content, node.marks)
+}
+
 export function toMarkdown(source: MarkdownSource, options: ToMarkdownOptions = {}): string {
-  const doc = source.schema.nodeFromJSON(source.getJSON())
+  const insertion = source.schema.marks.insertion
+  const json = source.schema.nodeFromJSON(source.getJSON())
+  const doc = insertion ? withoutInsertions(json, insertion) : json
   const { serializer, notes } = createSerializer(source.schema, options)
   const body = serialize(serializer, doc, { tightLists: true })
   const paragraph = source.schema.nodes.paragraph

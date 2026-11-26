@@ -11,6 +11,7 @@ import {
   type TagParseRule,
 } from 'prosemirror-model'
 import type { Command, EditorState, Plugin, Transaction } from 'prosemirror-state'
+import type { EditorView } from 'prosemirror-view'
 import { Base, BaseHistory } from './base.js'
 import { ViveEditorError } from './errors.js'
 import type {
@@ -131,7 +132,9 @@ function extendSpec<Spec extends SchemaSpec>(
         `Extension "${owner}" redefines attribute "${name}" of "${type}".`,
       )
     }
-    attrs[name] = { default: attribute.default }
+    attrs[name] = attribute.validate
+      ? { default: attribute.default, validate: attribute.validate }
+      : { default: attribute.default }
   }
   const toDOM = spec.toDOM as ((...args: unknown[]) => DOMOutputSpec) | undefined
   return {
@@ -219,6 +222,31 @@ function mergeBindings(bindings: Map<string, Command[]>): Record<string, Command
   )
 }
 
+type PropHandler = (view: EditorView, ...args: unknown[]) => unknown
+
+function pausable(plugin: Plugin, pausers: readonly ((state: EditorState) => boolean)[]): Plugin {
+  if (pausers.length === 0) return plugin
+  const paused = (view: EditorView): boolean => pausers.some((pauser) => pauser(view.state))
+  const guard =
+    (handler: PropHandler): PropHandler =>
+    (view, ...args) =>
+      paused(view) ? false : handler(view, ...args)
+  const props = plugin.props as Record<string, unknown> & {
+    handleDOMEvents?: Record<string, PropHandler>
+  }
+  for (const key of ['handleTextInput', 'handleKeyDown']) {
+    const handler = props[key]
+    if (typeof handler === 'function') props[key] = guard(handler as PropHandler)
+  }
+  const events = props.handleDOMEvents
+  if (events) {
+    props.handleDOMEvents = Object.fromEntries(
+      Object.entries(events).map(([name, handler]) => [name, guard(handler)]),
+    )
+  }
+  return plugin
+}
+
 export function resolveExtensions(extensions: readonly Extension[]): ResolvedExtensions {
   const replacesHistory = extensions.some((extension) => extension.config.replacesHistory === true)
   const all: Extension[] = [
@@ -256,6 +284,7 @@ export function resolveExtensions(extensions: readonly Extension[]): ResolvedExt
   const keymaps = new Map<string, Command[]>()
   const extraPlugins: Plugin[] = []
   const transformers: TransactionTransformer[] = []
+  const pausers: ((state: EditorState) => boolean)[] = []
 
   for (const extension of ordered) {
     const context = { schema, options: extension.options }
@@ -288,13 +317,15 @@ export function resolveExtensions(extensions: readonly Extension[]): ResolvedExt
     if (transformTransaction) {
       transformers.push((transaction, state) => transformTransaction(transaction, state, context))
     }
+    const { pausesInputRules } = config
+    if (pausesInputRules) pausers.push((state) => pausesInputRules(state, context))
   }
   for (const name of ['undo', 'redo']) {
     if (!commands.has(name)) commands.set(name, refuse)
   }
 
   const plugins = [
-    ...(rules.length > 0 ? [inputRules({ rules })] : []),
+    ...(rules.length > 0 ? [pausable(inputRules({ rules }), pausers)] : []),
     ...(keymaps.size > 0 ? [keymap(mergeBindings(keymaps))] : []),
     keymap(baseKeymap),
     ...extraPlugins,

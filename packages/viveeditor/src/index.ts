@@ -11,7 +11,12 @@ export * from '@viveeditor/ext-table'
 export * from '@viveeditor/ext-task-list'
 export * from '@viveeditor/ui'
 export { type EditorMount, MountDestroyedError, type MountOptions, mountEditor } from './mount.js'
-export { type ClassicPresetOptions, classicExtensions, classicPreset } from './presets.js'
+export {
+  type ClassicPresetOptions,
+  type ClassicSuggestions,
+  classicExtensions,
+  classicPreset,
+} from './presets.js'
 export {
   type TextareaEditor,
   type TextareaEditorOptions,

@@ -24,6 +24,7 @@ interface ImportOptions {
   limits?: Partial<ImportLimits>;
   fontFamilies?: readonly string[];
   comments?: boolean;
+  trackedChanges?: "accept" | "keep";
 }
 type ImportWarningCode = "HIDDEN_TEXT" | "IMAGE_DROPPED" | "LINK_DROPPED" | "OBJECT_DROPPED" | "NESTING_FLATTENED";
 interface ImportWarning {

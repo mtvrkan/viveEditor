@@ -54,6 +54,7 @@ Bileşen, editörün devraldığı bir `<textarea>` üretir. Form, HTML'i alanı
 | `threads-name` | İsteğe bağlı. [Yorum](/dokumantasyon/yorumlar/) konuşmalarını tutan bu adla gizli bir alan ekler ve yorum panelini açar. |
 | `threads` | Başlangıçtaki konuşmalar; dizi ya da JSON. Sizin için temizlenir. |
 | `user` | Yazan kişi için `['id' => …, 'name' => …]`. Verilmezse yorum paneli salt okunurdur. |
+| `suggest` | `true` ya da `'locked'`, editörü `user` için [öneri modunda](/dokumantasyon/degisiklik-izleme/) açar. `'locked'` modu açık tutar, kabul ve reddet düğmelerini gizler. |
 
 `id`, `required` ya da Dosya menüsünü gizleyen `data-files="false"` gibi diğer öznitelikler textarea'ya aktarılır.
 
@@ -90,7 +91,7 @@ class Post extends Model
 
 Cast'ın okurken temizleyemediği bir kayıt (çok büyük ya da çok karmaşık) boş metin olarak okunur ve hata, istisna işleyicinize gider. Kaydederken ise hata fırlatılır.
 
-`ViveHtml`, düzenlerken kaybolmasınlar diye yorum işaretlerini tutar; `@viveHtml` HTML'i gösterirken onları kaldırır. Konuşmaları kendi sütunlarında, yalnızca geçerli konuşmaları tutan `ViveThreads` cast'ıyla saklayın:
+`ViveHtml`, düzenlerken kaybolmasınlar diye yorum işaretlerini ve bekleyen önerileri tutar; `@viveHtml` HTML'i gösterirken yorum işaretlerini kaldırır ve yalnızca onaylanmış metni gösterir. Konuşmaları kendi sütunlarında, yalnızca geçerli konuşmaları tutan `ViveThreads` cast'ıyla saklayın:
 
 ```php
 use Viveeditor\Laravel\Casts\ViveThreads;

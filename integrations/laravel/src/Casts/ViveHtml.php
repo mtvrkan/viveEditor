@@ -11,7 +11,7 @@ use Viveeditor\Sanitizer\SanitizeException;
 
 final class ViveHtml implements CastsAttributes
 {
-    private const STORAGE = ['comments' => 'keep'];
+    private const STORAGE = ['comments' => 'keep', 'suggestions' => 'keep'];
 
     public function get(Model $model, string $key, mixed $value, array $attributes): ?string
     {

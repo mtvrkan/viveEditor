@@ -853,5 +853,137 @@
       "comments": "keep"
     },
     "expected": "<p><a rel=\"noopener noreferrer nofollow\" href=\"https://example.com\"><span data-vive-comment=\"c1\">bağ</span></a></p>"
+  },
+  {
+    "name": "suggestions rejected by default",
+    "input": "<p>a<ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins><del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">c</del>d</p>",
+    "expected": "<p>acd</p>"
+  },
+  {
+    "name": "suggestions accepted",
+    "input": "<p>a<ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins><del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">c</del>d</p>",
+    "options": {
+      "suggestions": "accept"
+    },
+    "expected": "<p>abd</p>"
+  },
+  {
+    "name": "suggestions kept with their attributes first",
+    "input": "<p><ins class=\"x\" data-time=\"2026-11-26T10:00:00.000Z\" onclick=\"x()\" data-name=\"Ada\" data-author=\"u1\" data-vive-change=\"c1\" title=\"t\">b</ins><del data-name=\"Bora\" data-vive-change=\"c2\" data-time=\"2026-11-26T10:00:00Z\" data-author=\"u2\">c</del></p>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins><del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00Z\">c</del></p>"
+  },
+  {
+    "name": "suggestions with invalid attributes fall back to reject",
+    "input": "<p><ins data-vive-change=\"bad id\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">1</ins><del data-vive-change=\"c2\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-02-30T10:00:00Z\">2</del><ins data-vive-change=\"c3\" data-author=\"u1\" data-time=\"2026-11-26T10:00:00.000Z\">3</ins><del data-vive-change=\"c4\" data-author=\"u1\" data-name=\"A&#x202E;da\" data-time=\"2026-11-26T10:00:00.000Z\">4</del><del data-vive-change=\"c5\" data-author=\"  \" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">5</del><ins data-vive-change=\"c6\" data-author=\"u1\" data-name=\"Ada\" data-time=\"0000-01-01T00:00:00Z\">6</ins><del data-vive-change=\"c7\" data-author=\"u&#10;1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">7</del><ins data-vive-change=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">8</ins><del data-vive-change=\"c9\" data-author=\"u1\" data-name=\"ğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğ\" data-time=\"2026-11-26T10:00:00.000Z\">9</del><del data-vive-change=\"c10\" data-author=\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">10</del></p>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p>2457910</p>"
+  },
+  {
+    "name": "suggestions at the length limits are kept",
+    "input": "<p><ins data-vive-change=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" data-author=\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" data-name=\"ğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğ\" data-time=\"2026-11-26T10:00:00.000Z\">a</ins></p>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p><ins data-vive-change=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" data-author=\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" data-name=\"ğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğğ\" data-time=\"2026-11-26T10:00:00.000Z\">a</ins></p>"
+  },
+  {
+    "name": "nested suggestions rejected",
+    "input": "<p>a<del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\"><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins>c</del>d</p><p><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">e<del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">f</del>g</ins>h</p>",
+    "expected": "<p>acd</p><p>h</p>"
+  },
+  {
+    "name": "nested suggestions accepted",
+    "input": "<p>a<del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\"><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins>c</del>d</p><p><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">e<del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">f</del>g</ins>h</p>",
+    "options": {
+      "suggestions": "accept"
+    },
+    "expected": "<p>ad</p><p>egh</p>"
+  },
+  {
+    "name": "nested suggestions kept",
+    "input": "<p>a<del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\"><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins>c</del>d</p><p><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">e<del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">f</del>g</ins>h</p>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p>a<del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\"><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins>c</del>d</p><p><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">e<del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">f</del>g</ins>h</p>"
+  },
+  {
+    "name": "nested suggestion with an invalid outer change",
+    "input": "<p>a<del data-vive-change=\"bad id\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\"><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins>c</del></p>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p>a<ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins>c</p>"
+  },
+  {
+    "name": "plain ins and del unchanged",
+    "input": "<p><del>x</del><ins>y</ins><s>z</s></p>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p>xy<s>z</s></p>"
+  },
+  {
+    "name": "rejected insertion removes its blocks",
+    "input": "<ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\"><p>x</p></ins><p>y<del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\"><strong>z</strong></del></p>",
+    "expected": "<p>y<strong>z</strong></p>"
+  },
+  {
+    "name": "suggestions inside a link",
+    "input": "<p><a href=\"https://example.com\">a<ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins></a></p>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p><a rel=\"noopener noreferrer nofollow\" href=\"https://example.com\">a<ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">b</ins></a></p>"
+  },
+  {
+    "name": "suggestions inside a footnote are rejected",
+    "input": "<p>a<sup data-footnote=\"\"><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">x</ins><del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">y</del></sup></p>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p>a<sup data-footnote=\"\">y</sup></p>"
+  },
+  {
+    "name": "suggestions inside a footnote are rejected when accepting",
+    "input": "<p>a<sup data-footnote=\"\"><ins data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">x</ins><del data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">y</del></sup></p>",
+    "options": {
+      "suggestions": "accept"
+    },
+    "expected": "<p>a<sup data-footnote=\"\">y</sup></p>"
+  },
+  {
+    "name": "block breaks dropped by default",
+    "input": "<p data-vive-break=\"insert\" data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\" style=\"text-align: center\">a</p><h2 data-vive-break=\"delete\" data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">b</h2>",
+    "expected": "<p style=\"text-align: center\">a</p><h2>b</h2>"
+  },
+  {
+    "name": "block breaks dropped when accepting",
+    "input": "<p data-vive-break=\"insert\" data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">a</p>",
+    "options": {
+      "suggestions": "accept"
+    },
+    "expected": "<p>a</p>"
+  },
+  {
+    "name": "block breaks kept",
+    "input": "<p style=\"text-align: center\" data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\" data-vive-break=\"insert\">a</p><h2 data-vive-break=\"delete\" data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">b</h2>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p data-vive-break=\"insert\" data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\" style=\"text-align: center\">a</p><h2 data-vive-break=\"delete\" data-vive-change=\"c2\" data-author=\"u2\" data-name=\"Bora\" data-time=\"2026-11-26T10:00:00.000Z\">b</h2>"
+  },
+  {
+    "name": "block breaks with invalid attributes",
+    "input": "<p data-vive-break=\"move\" data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">a</p><p data-vive-break=\"insert\" data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\">b</p><blockquote data-vive-break=\"insert\" data-vive-change=\"c1\" data-author=\"u1\" data-name=\"Ada\" data-time=\"2026-11-26T10:00:00.000Z\">c</blockquote>",
+    "options": {
+      "suggestions": "keep"
+    },
+    "expected": "<p>a</p><p>b</p><blockquote>c</blockquote>"
   }
 ]

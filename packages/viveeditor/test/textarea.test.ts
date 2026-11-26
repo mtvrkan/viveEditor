@@ -545,3 +545,79 @@ describe('comment threads', () => {
     warn.mockRestore()
   })
 })
+
+describe('suggestion mode', () => {
+  it('starts suggesting for the named user with data-suggest', async () => {
+    render('<textarea data-suggest data-user-id="u1" data-user-name="Ada"><p>metin</p></textarea>')
+
+    const handle = await upgrade()
+
+    expect(handle.editor.query.isSuggesting()).toBe(true)
+    expect(handle.editor.query.changeAuthor()).toEqual({ id: 'u1', name: 'Ada' })
+    expect(handle.editor.query.suggestionsLocked()).toBe(false)
+  })
+
+  it('locks suggestion mode with data-suggest="locked"', async () => {
+    render(
+      '<textarea data-suggest="locked" data-user-id="u1" data-user-name="Ada"><p>metin</p></textarea>',
+    )
+
+    const handle = await upgrade()
+
+    expect(handle.editor.query.isSuggesting()).toBe(true)
+    expect(handle.editor.query.suggestionsLocked()).toBe(true)
+    expect(handle.editor.commands.setSuggesting(false)).toBe(false)
+  })
+
+  it('stays off without a user or with data-suggest="off"', async () => {
+    render(
+      '<textarea data-suggest></textarea><textarea id="off" data-suggest="off" data-user-id="u1" data-user-name="Ada"></textarea>',
+    )
+
+    const anonymous = await upgrade(field('textarea'))
+    const off = await upgrade(field('#off'))
+
+    expect(anonymous.editor.query.isSuggesting()).toBe(false)
+    expect(off.editor.query.isSuggesting()).toBe(false)
+  })
+
+  it('locks suggestion mode for any value other than on and off', async () => {
+    render(
+      '<textarea id="upper" data-suggest="Locked" data-user-id="u1" data-user-name="Ada"></textarea><textarea id="typo" data-suggest="lock" data-user-id="u1" data-user-name="Ada"></textarea><textarea id="on" data-suggest=" ON " data-user-id="u1" data-user-name="Ada"></textarea>',
+    )
+
+    const upper = await upgrade(field('#upper'))
+    const typo = await upgrade(field('#typo'))
+    const on = await upgrade(field('#on'))
+
+    expect(upper.editor.query.suggestionsLocked()).toBe(true)
+    expect(typo.editor.query.suggestionsLocked()).toBe(true)
+    expect(on.editor.query.suggestionsLocked()).toBe(false)
+    expect(on.editor.query.isSuggesting()).toBe(true)
+  })
+
+  it('marks text still being composed before the form submits', async () => {
+    render(
+      '<form><textarea name="body" data-suggest data-user-id="u1" data-user-name="Ada"><p>ab</p></textarea></form>',
+    )
+    const form = document.querySelector('form') as HTMLFormElement
+    const { editor } = await upgrade()
+    const { view } = editor as unknown as {
+      view: {
+        state: {
+          tr: {
+            insertText(text: string, at: number): { setMeta(key: string, value: number): unknown }
+          }
+        }
+        dispatch(transaction: unknown): void
+      }
+    }
+    view.dispatch(view.state.tr.insertText('x', 2).setMeta('composition', 1))
+
+    submit(form)
+
+    expect(String(new FormData(form).get('body'))).toMatch(
+      /^<p>a<ins data-vive-change="[^"]+"[^>]*>x<\/ins>b<\/p>$/,
+    )
+  })
+})

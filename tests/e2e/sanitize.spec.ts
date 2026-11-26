@@ -53,6 +53,8 @@ const ALLOWED = [
   'sup',
   'img',
   'iframe',
+  'ins',
+  'del',
 ]
 
 const PAGE = `<!doctype html><html lang="tr"><head><meta charset="utf-8"></head><body><main>${cases

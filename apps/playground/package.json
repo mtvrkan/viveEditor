@@ -35,6 +35,7 @@
     "@viveeditor/ext-search": "workspace:*",
     "@viveeditor/ext-table": "workspace:*",
     "@viveeditor/ext-task-list": "workspace:*",
+    "@viveeditor/ext-track-changes": "workspace:*",
     "@viveeditor/markdown": "workspace:*",
     "@viveeditor/react": "workspace:*",
     "@viveeditor/svelte": "workspace:*",

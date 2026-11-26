@@ -2,7 +2,7 @@
 key: sanitize
 title: Server sanitizing
 description: Clean posted HTML on your server with @viveeditor/sanitize for Node or viveeditor/sanitizer for PHP 8.4+, on save and on print.
-updated: 2026-11-23
+updated: 2026-11-26
 faq:
   - q: The editor already produces clean HTML. Why clean it again on the server?
     a: Because anyone can post any HTML to your server without using the editor. The browser is not a security boundary.
@@ -55,6 +55,7 @@ Every element and attribute is rebuilt with a full HTML5 parser (`parse5` in Nod
 | `allowRelativeImages` | `false` | Allows relative image addresses. |
 | `fontFamilies` | 8 common families | Replaces the list of font families that may appear on `span`. Each entry is a comma-separated family list of plain names, such as `Inter, sans-serif` or `'Fira Code', monospace`; an entry with anything else throws an error when the sanitizer starts. The default is `serif`, `sans-serif`, `monospace`, `Arial, Helvetica, sans-serif`, `Georgia, serif`, `'Times New Roman', Times, serif`, `'Courier New', Courier, monospace` and `Verdana, Geneva, sans-serif`. Pass the same list you give the editor. |
 | `comments` | `'strip'` | `'keep'` keeps comment anchors (`span` with a valid `data-vive-comment` id) for HTML that will be edited again. Publish with the default. See [Comments](/en/docs/comments/). |
+| `suggestions` | `'reject'` | What happens to pending [suggestions](/en/docs/track-changes/). `'reject'` shows only approved text: suggested insertions are removed and suggested deletions stay as plain text. `'accept'` shows the text as if every suggestion were accepted. `'keep'` keeps valid suggestions for HTML that will be edited again. |
 | `maxBytes` | 2 MB | HTML larger than this throws `TOO_LARGE`. |
 | `maxTags` | 100 000 | HTML with more opening tags than this throws `TOO_COMPLEX`. 2 MB of normal content has about 20 000 to 40 000. |
 

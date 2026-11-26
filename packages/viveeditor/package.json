@@ -44,7 +44,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown -c tsdown.addons.config.ts && tsdown && cat ../core/style.css ../ui/style.css ../ext-task-list/style.css ../ext-code-block/style.css ../ext-table/style.css ../ext-search/style.css ../ext-image/style.css ../ext-embed/style.css ../ext-comments/style.css style.css > dist/viveeditor.css",
+    "build": "tsdown -c tsdown.addons.config.ts && tsdown && cat ../core/style.css ../ui/style.css ../ext-task-list/style.css ../ext-code-block/style.css ../ext-table/style.css ../ext-search/style.css ../ext-image/style.css ../ext-embed/style.css ../ext-comments/style.css ../ext-track-changes/style.css style.css > dist/viveeditor.css",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "size": "size-limit"
@@ -63,6 +63,7 @@
     "@viveeditor/ext-search": "workspace:^",
     "@viveeditor/ext-table": "workspace:^",
     "@viveeditor/ext-task-list": "workspace:^",
+    "@viveeditor/ext-track-changes": "workspace:^",
     "@viveeditor/markdown": "workspace:^",
     "@viveeditor/ui": "workspace:^"
   },
@@ -80,7 +81,7 @@
     {
       "name": "viveeditor (CDN script, everything included)",
       "path": "dist/viveeditor.classic.iife.js",
-      "limit": "133.3 KB",
+      "limit": "137.5 KB",
       "rolldown": false
     },
     {
@@ -92,7 +93,7 @@
     {
       "name": "viveeditor.docx add-on (loaded on first use)",
       "path": "dist/viveeditor.docx.iife.js",
-      "limit": "20.9 KB",
+      "limit": "21.5 KB",
       "rolldown": false
     },
     {
@@ -104,13 +105,13 @@
     {
       "name": "viveeditor.review add-on (loaded when a threads field is set)",
       "path": "dist/viveeditor.review.iife.js",
-      "limit": "8 KB",
+      "limit": "10.5 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.css",
       "path": "dist/viveeditor.css",
-      "limit": "9.7 KB",
+      "limit": "10 KB",
       "rolldown": false
     }
   ],

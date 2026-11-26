@@ -23,6 +23,10 @@ import {
   type FontFamilies,
   fontFamilyMap,
   type ImagePolicy,
+  isAuthorId,
+  isAuthorName,
+  isChangeId,
+  isChangeTime,
   isCommentId,
   isMentionId,
   lowerAscii,
@@ -41,6 +45,7 @@ export interface SanitizeOptions {
   maxTags?: number
   fontFamilies?: readonly string[]
   comments?: 'strip' | 'keep'
+  suggestions?: 'reject' | 'accept' | 'keep'
 }
 
 export type SanitizeErrorCode = 'TOO_LARGE' | 'TOO_COMPLEX'
@@ -68,6 +73,7 @@ interface Context {
 interface Settings {
   embeds: boolean
   comments: boolean
+  suggestions: 'reject' | 'accept' | 'keep'
   image: ImagePolicy
   fonts: FontFamilies
 }
@@ -75,6 +81,7 @@ interface Settings {
 const { limits } = VIVE_PROFILE
 const DROP = new Set(VIVE_PROFILE.dropWithContent)
 const FOOTNOTE_ELEMENTS = new Set(VIVE_PROFILE.footnoteElements)
+const BREAK_BLOCKS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 const ROOT: Context = {
   parent: '',
   taskList: false,
@@ -291,6 +298,54 @@ function footnote(
   walk(node, created, depth, inner, settings)
 }
 
+function changeAttributes(source: Map<string, string>): [string, string][] | null {
+  const id = source.get('data-vive-change') ?? ''
+  const author = source.get('data-author') ?? ''
+  const name = source.get('data-name') ?? ''
+  const time = source.get('data-time') ?? ''
+  return isChangeId(id) && isAuthorId(author) && isAuthorName(name) && isChangeTime(time)
+    ? [
+        ['data-vive-change', id],
+        ['data-author', author],
+        ['data-name', name],
+        ['data-time', time],
+      ]
+    : null
+}
+
+function breakAttributes(source: Map<string, string>): [string, string][] {
+  const kind = source.get('data-vive-break')
+  const change = kind === 'insert' || kind === 'delete' ? changeAttributes(source) : null
+  return change ? [['data-vive-break', kind as string], ...change] : []
+}
+
+function suggestion(
+  tag: string,
+  source: Map<string, string>,
+  node: Element,
+  target: ParentNode,
+  depth: number,
+  context: Context,
+  settings: Settings,
+): void {
+  const change =
+    settings.suggestions === 'keep' && !context.footnote ? changeAttributes(source) : null
+  if (change) {
+    const created = append(target, tag, change)
+    walk(
+      node,
+      created,
+      depth,
+      { ...context, parent: tag, taskList: false, taskItem: false },
+      settings,
+    )
+    return
+  }
+  if ((tag === 'ins') === (settings.suggestions === 'accept' && !context.footnote)) {
+    walk(node, target, depth, context, settings)
+  }
+}
+
 function walk(
   source: ParentNode,
   target: ParentNode,
@@ -315,6 +370,10 @@ function element(
   const tag = node.tagName
   if (DROP.has(tag)) return
   const source = attributesOf(node)
+  if ((tag === 'ins' || tag === 'del') && source.has('data-vive-change')) {
+    suggestion(tag, source, node, target, depth, context, settings)
+    return
+  }
   if (context.footnote && !FOOTNOTE_ELEMENTS.has(tag)) {
     walk(node, target, depth, context, settings)
     return
@@ -424,6 +483,9 @@ function element(
     case 'table':
       attributes = tableAttributes(source, settings.fonts)
       break
+    case 'ins':
+    case 'del':
+      break
     case 'figure': {
       const align = lowerAscii(source.get('data-align') ?? '')
       attributes = VIVE_PROFILE.imageAlign.includes(align) ? [['data-align', align]] : []
@@ -434,6 +496,9 @@ function element(
         ? styleOf(tag, source, settings.fonts, context.inFontSize ? 'font-size' : null)
         : null
       next.inFontSize ||= tag === 'span' && hasStyle(attributes, 'font-size')
+      if (BREAK_BLOCKS.has(tag) && attributes !== null && settings.suggestions === 'keep') {
+        attributes = [...breakAttributes(source), ...attributes]
+      }
       if (tag === 'span' && attributes !== null && settings.comments) {
         const comment = source.get('data-vive-comment')
         if (comment !== undefined && isCommentId(comment)) {
@@ -500,6 +565,10 @@ export function sanitizeHtml(input: string, options: SanitizeOptions = {}): stri
   const settings: Settings = {
     embeds: options.embeds === true,
     comments: options.comments === 'keep',
+    suggestions:
+      options.suggestions === 'accept' || options.suggestions === 'keep'
+        ? options.suggestions
+        : 'reject',
     image: {
       allowBase64: options.allowBase64 === true,
       allowRelative: options.allowRelativeImages === true,

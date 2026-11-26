@@ -32,6 +32,7 @@ export interface ImportOptions {
   limits?: Partial<ImportLimits>
   fontFamilies?: readonly string[]
   comments?: boolean
+  trackedChanges?: 'accept' | 'keep'
 }
 
 export type ImportWarningCode =
@@ -569,6 +570,23 @@ function codePointSlice(value: string, max: number): string {
   return [...value].slice(0, max).join('')
 }
 
+function wordAuthor(value: string | null): string {
+  return (
+    codePointSlice(
+      cleanText(value)
+        .replace(/[\t\n\r]+/g, ' ')
+        .replace(/[\u202A-\u202E\u2066-\u2069]/g, ''),
+      MAX_COMMENT_AUTHOR,
+    ).trim() || 'Word'
+  )
+}
+
+function randomPrefix(): string {
+  return [...crypto.getRandomValues(new Uint8Array(6))]
+    .map((byte) => (byte % 36).toString(36))
+    .join('')
+}
+
 function wordTime(value: string | null, fallback: string): string {
   const match = value ? WORD_DATE.exec(value) : null
   if (!match) return fallback
@@ -603,9 +621,7 @@ function commentBody(comment: Element): string {
 function readComments(comments: Document | null, extended: Document | null): WordComments {
   if (!comments) return NO_COMMENTS
   const now = new Date().toISOString()
-  const prefix = [...crypto.getRandomValues(new Uint8Array(6))]
-    .map((byte) => (byte % 36).toString(36))
-    .join('')
+  const prefix = randomPrefix()
   const result = new Map<string, ImportedComment>()
   const byParagraph = new Map<string, string>()
   for (const comment of children(comments.documentElement, NS.w, 'comment')) {
@@ -614,13 +630,7 @@ function readComments(comments: Document | null, extended: Document | null): Wor
     if (!WORD_ID.test(id) || result.has(id)) continue
     const body = commentBody(comment)
     if (!body.trim()) continue
-    const name =
-      codePointSlice(
-        cleanText(wAttr(comment, 'author'))
-          .replace(/[\t\n\r]+/g, ' ')
-          .replace(/[\u202A-\u202E\u2066-\u2069]/g, ''),
-        MAX_COMMENT_AUTHOR,
-      ).trim() || 'Word'
+    const name = wordAuthor(wAttr(comment, 'author'))
     result.set(id, {
       id: `word-${prefix}-${id}`,
       author: { id: codePointSlice(`word:${name}`, 128), name },
@@ -645,6 +655,30 @@ function readComments(comments: Document | null, extended: Document | null): Wor
 
 const onOffValue = (value: string | null): boolean => value === '1' || value === 'true'
 
+interface WordChange {
+  id: string
+  author: string
+  name: string
+  time: string
+}
+
+interface WordBreak extends WordChange {
+  kind: 'insert' | 'delete'
+}
+
+function revisionKind(node: Element | null): 'insert' | 'delete' | null {
+  if (is(node, NS.w, 'ins') || is(node, NS.w, 'moveTo')) return 'insert'
+  if (is(node, NS.w, 'del') || is(node, NS.w, 'moveFrom')) return 'delete'
+  return null
+}
+
+function setChange(element: Element, change: WordChange): void {
+  element.setAttribute('data-vive-change', change.id)
+  element.setAttribute('data-author', change.author)
+  element.setAttribute('data-name', change.name)
+  element.setAttribute('data-time', change.time)
+}
+
 class Reader {
   readonly doc: Document = document.implementation.createHTMLDocument('')
   readonly images: ImageJob[] = []
@@ -658,6 +692,12 @@ class Reader {
   private readonly runStyles: Map<string, Partial<RunFormat>>
   private readonly openComments = new Set<string>()
   private readonly anchored = new Set<string>()
+  private readonly changePrefix = randomPrefix()
+  private readonly now = new Date().toISOString()
+  private changeCount = 0
+  private insertion: WordChange | null = null
+  private deletion: WordChange | null = null
+  private pendingBreak: WordBreak | null = null
 
   constructor(
     private readonly limits: ImportLimits,
@@ -667,6 +707,7 @@ class Reader {
     private readonly listLevel: (numId: string, ilvl: number) => ListLevel,
     private readonly fonts: FontLookup,
     private readonly wordComments: WordComments = NO_COMMENTS,
+    private readonly keepChanges = false,
   ) {
     this.paragraphStyles = styles.paragraphs
     this.runStyles = styles.runs
@@ -720,6 +761,57 @@ class Reader {
     return [...this.warnings].slice(0, 100).map(([code, count]) => ({ code, count }))
   }
 
+  private change(element: Element): WordChange {
+    this.changeCount += 1
+    const name = wordAuthor(wAttr(element, 'author'))
+    return {
+      id: `word-${this.changePrefix}-${this.changeCount}`,
+      author: codePointSlice(`word:${name}`, 128),
+      name,
+      time: wordTime(wAttr(element, 'date'), this.now),
+    }
+  }
+
+  private revision(node: Element, walk: () => void): boolean {
+    const kind = revisionKind(node)
+    if (!kind) return false
+    if (!this.keepChanges) {
+      if (kind === 'insert') walk()
+      return true
+    }
+    const key = kind === 'insert' ? 'insertion' : 'deletion'
+    const saved = this[key]
+    this[key] = this.change(node)
+    walk()
+    this[key] = saved
+    return true
+  }
+
+  private paragraphBreak(pPr: Element | null): WordBreak | null {
+    if (!this.keepChanges) return null
+    for (const node of child(pPr, NS.w, 'rPr')?.children ?? []) {
+      const kind = revisionKind(node)
+      if (kind) return { kind, ...this.change(node) }
+    }
+    return null
+  }
+
+  private tracked(node: Node): Node {
+    let result = node
+    for (const [tag, change] of [
+      ['del', this.deletion],
+      ['ins', this.insertion],
+    ] as const) {
+      if (!change) continue
+      this.visit(0)
+      const element = this.doc.createElement(tag)
+      setChange(element, change)
+      element.append(result)
+      result = element
+    }
+    return result
+  }
+
   private visit(depth: number): boolean {
     this.elements += 1
     if (this.elements > this.limits.elements) {
@@ -737,7 +829,8 @@ class Reader {
       else if (is(node, NS.w, 'sdt')) {
         const content = child(node, NS.w, 'sdtContent')
         if (content) this.blocks(content, target, depth + 1, tableDepth)
-      } else if (is(node, NS.w, 'customXml') || is(node, NS.w, 'ins') || is(node, NS.w, 'moveTo')) {
+      } else if (this.revision(node, () => this.blocks(node, target, depth + 1, tableDepth))) {
+      } else if (is(node, NS.w, 'customXml')) {
         this.blocks(node, target, depth + 1, tableDepth)
       } else if (is(node, NS.mc, 'AlternateContent')) {
         const fallback = child(node, NS.mc, 'Fallback')
@@ -754,6 +847,8 @@ class Reader {
     const ilvl = numPr
       ? clampInt(wAttr(child(numPr, NS.w, 'ilvl'), 'val'), 0, 8, 0)
       : (style?.ilvl ?? 0)
+    const incoming = this.pendingBreak
+    this.pendingBreak = this.paragraphBreak(pPr)
     const content = this.doc.createElement('span')
     const sized = style ?? resolveStyle(this.paragraphStyles, this.styles.defaultParagraph)
     this.paragraphSize = sized?.size ?? this.styles.defaultSize
@@ -770,10 +865,16 @@ class Reader {
     const rule = wAttr(spacing, 'lineRule')
     const lineHeight =
       rule === null || rule === 'auto' ? LINE_HEIGHTS.get(wAttr(spacing, 'line') ?? '') : undefined
+    let change = incoming
     const text = (): HTMLElement => {
       const block = this.doc.createElement(heading ? `h${heading}` : 'p')
       if (align) block.style.setProperty('text-align', align)
       if (lineHeight) block.style.setProperty('line-height', lineHeight)
+      if (change) {
+        block.setAttribute('data-vive-break', change.kind)
+        setChange(block, change)
+        change = null
+      }
       return block
     }
     if (numId && numId !== '0' && !heading) {
@@ -823,9 +924,8 @@ class Reader {
       if (this.commentRange(node)) continue
       if (is(node, NS.w, 'r')) this.run(node, target, inherited, depth + 1)
       else if (is(node, NS.w, 'hyperlink')) this.hyperlink(node, target, inherited, depth + 1)
-      else if (
-        is(node, NS.w, 'ins') ||
-        is(node, NS.w, 'moveTo') ||
+      else if (this.revision(node, () => this.inline(node, target, inherited, depth + 1))) {
+      } else if (
         is(node, NS.w, 'smartTag') ||
         is(node, NS.w, 'customXml') ||
         is(node, NS.w, 'fldSimple')
@@ -895,12 +995,16 @@ class Reader {
         continue
       }
       if (this.instructions > 0) continue
-      if (is(node, NS.w, 't')) this.text(node.textContent ?? '', format, target)
+      if (is(node, NS.w, 't') || (this.deletion && is(node, NS.w, 'delText'))) {
+        this.text(node.textContent ?? '', format, target)
+      } else if (is(node, NS.w, 'drawing') && this.deletion) this.warn('OBJECT_DROPPED')
       else if (is(node, NS.w, 'tab')) this.text(' ', format, target)
       else if (is(node, NS.w, 'noBreakHyphen')) this.text('\u2011', format, target)
       else if (is(node, NS.w, 'br') || is(node, NS.w, 'cr')) {
         const type = wAttr(node, 'type')
-        if (type !== 'page' && type !== 'column') target.append(this.doc.createElement('br'))
+        if (type !== 'page' && type !== 'column') {
+          target.append(this.tracked(this.doc.createElement('br')))
+        }
       } else if (is(node, NS.w, 'drawing')) this.drawing(node, target)
       else if (is(node, NS.w, 'pict') || is(node, NS.w, 'object')) this.warn('OBJECT_DROPPED')
       else if (is(node, NS.mc, 'AlternateContent')) {
@@ -936,6 +1040,7 @@ class Reader {
     if (format.script) wrap(format.script)
     if (format.code) wrap('code')
     if (format.bold) wrap('strong')
+    node = this.tracked(node)
     for (const root of this.openComments) {
       const comment = this.wordComments.comments.get(root)
       if (!comment) continue
@@ -1058,6 +1163,7 @@ class Reader {
           if (merge) origins.set(column + offset, tableCell)
           else origins.delete(column + offset)
         }
+        this.pendingBreak = null
         this.blocks(cell, new BlockWriter(this.doc, tableCell), depth + 1, tableDepth)
         if (!tableCell.firstChild) tableCell.append(this.doc.createElement('p'))
         tableRow.append(tableCell)
@@ -1069,6 +1175,7 @@ class Reader {
       }
       body.append(tableRow)
     })
+    this.pendingBreak = null
     this.stripes(element, stripes)
     target.block(element)
   }
@@ -1327,6 +1434,7 @@ export async function importDocx(file: Blob, options: ImportOptions = {}): Promi
     options.comments === false
       ? NO_COMMENTS
       : readComments(part('word/comments.xml'), part('word/commentsExtended.xml')),
+    options.trackedChanges === 'keep',
   )
   reader.blocks(body, new BlockWriter(reader.doc, reader.doc.body), 0, 0)
   await resolveImages(reader, options, limits)

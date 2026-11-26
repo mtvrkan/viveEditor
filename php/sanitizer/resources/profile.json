@@ -20,6 +20,9 @@
     "maxMentionId": 128,
     "maxMentionLabel": 100,
     "maxCommentId": 64,
+    "maxChangeId": 64,
+    "maxAuthorId": 128,
+    "maxAuthorName": 100,
     "maxMathLength": 2000,
     "maxMathDepth": 64,
     "maxFootnoteLength": 5000,
@@ -53,25 +56,32 @@
   ],
   "elements": {
     "p": {
-      "styles": ["text-align", "margin-inline-start", "line-height"]
+      "styles": ["text-align", "margin-inline-start", "line-height"],
+      "attributes": ["data-vive-break", "data-vive-change", "data-author", "data-name", "data-time"]
     },
     "h1": {
-      "styles": ["text-align", "margin-inline-start", "line-height"]
+      "styles": ["text-align", "margin-inline-start", "line-height"],
+      "attributes": ["data-vive-break", "data-vive-change", "data-author", "data-name", "data-time"]
     },
     "h2": {
-      "styles": ["text-align", "margin-inline-start", "line-height"]
+      "styles": ["text-align", "margin-inline-start", "line-height"],
+      "attributes": ["data-vive-break", "data-vive-change", "data-author", "data-name", "data-time"]
     },
     "h3": {
-      "styles": ["text-align", "margin-inline-start", "line-height"]
+      "styles": ["text-align", "margin-inline-start", "line-height"],
+      "attributes": ["data-vive-break", "data-vive-change", "data-author", "data-name", "data-time"]
     },
     "h4": {
-      "styles": ["text-align", "margin-inline-start", "line-height"]
+      "styles": ["text-align", "margin-inline-start", "line-height"],
+      "attributes": ["data-vive-break", "data-vive-change", "data-author", "data-name", "data-time"]
     },
     "h5": {
-      "styles": ["text-align", "margin-inline-start", "line-height"]
+      "styles": ["text-align", "margin-inline-start", "line-height"],
+      "attributes": ["data-vive-break", "data-vive-change", "data-author", "data-name", "data-time"]
     },
     "h6": {
-      "styles": ["text-align", "margin-inline-start", "line-height"]
+      "styles": ["text-align", "margin-inline-start", "line-height"],
+      "attributes": ["data-vive-break", "data-vive-change", "data-author", "data-name", "data-time"]
     },
     "blockquote": {},
     "hr": {},
@@ -80,6 +90,12 @@
     "em": {},
     "u": {},
     "s": {},
+    "ins": {
+      "attributes": ["data-vive-change", "data-author", "data-name", "data-time"]
+    },
+    "del": {
+      "attributes": ["data-vive-change", "data-author", "data-name", "data-time"]
+    },
     "code": {
       "attributes": ["class"]
     },

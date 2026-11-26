@@ -1,4 +1,4 @@
-import { Editor, type Extension } from '@viveeditor/core'
+import { defineExtension, Editor, type Extension } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
 import { CodeBlock } from '@viveeditor/ext-code-block'
 import { Embed } from '@viveeditor/ext-embed'
@@ -277,5 +277,57 @@ describe('looksLikeMarkdown', () => {
     const text = `# Başlık\n${'a'.repeat(MAX_MARKDOWN_LENGTH)}`
 
     expect(looksLikeMarkdown(text)).toBe(false)
+  })
+})
+
+describe('toMarkdown with suggestions', () => {
+  const changeMark = (tag: string) => ({
+    attrs: { id: {} },
+    inclusive: false,
+    parseDOM: [
+      {
+        tag: `${tag}[data-vive-change]`,
+        priority: 60,
+        getAttrs: (node: HTMLElement) => ({ id: node.getAttribute('data-vive-change') }),
+      },
+    ],
+    toDOM: (mark: { attrs: Record<string, unknown> }) =>
+      [tag, { 'data-vive-change': String(mark.attrs.id) }, 0] as const,
+  })
+  const Suggestions: Extension = defineExtension({
+    name: 'suggestions',
+    defaultOptions: {},
+    marks: () => ({ insertion: changeMark('ins'), deletion: changeMark('del') }),
+  })
+  const extensions = [...basicExtensions, Suggestions]
+
+  it('writes the document as it reads with every suggestion rejected', async () => {
+    const editor = await editorWith(
+      '<p>bir <ins data-vive-change="a">yeni </ins><del data-vive-change="b"><strong>eski</strong></del> son</p>',
+      extensions,
+    )
+
+    const markdown = toMarkdown(editor)
+
+    expect(markdown).toBe('bir **eski** son')
+  })
+
+  it('drops a suggested hard break and leaves an inserted paragraph empty', async () => {
+    const editor = await editorWith(
+      '<p>a<ins data-vive-change="a">b<br>c</ins></p><p><ins data-vive-change="a">tümü yeni</ins></p><p>d</p>',
+      extensions,
+    )
+
+    const markdown = toMarkdown(editor)
+
+    expect(markdown).toBe('a\n\nd')
+  })
+
+  it('keeps plain del and ins text when the editor has no suggestion marks', async () => {
+    const editor = await editorWith('<p>a <del>b</del> <ins>c</ins></p>', basicExtensions)
+
+    const markdown = toMarkdown(editor)
+
+    expect(markdown).toBe('a ~~b~~ c')
   })
 })

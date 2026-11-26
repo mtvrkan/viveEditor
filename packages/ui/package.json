@@ -82,6 +82,7 @@
     "@viveeditor/ext-search": "workspace:*",
     "@viveeditor/ext-table": "workspace:*",
     "@viveeditor/ext-task-list": "workspace:*",
+    "@viveeditor/ext-track-changes": "workspace:*",
     "jsdom": "^30.1.3",
     "size-limit": "^14.3.0",
     "tsdown": "0.23.1",
@@ -95,7 +96,7 @@
         "@viveeditor/core",
         "./panel-kit.js"
       ],
-      "limit": "27.7 KB"
+      "limit": "27.8 KB"
     },
     {
       "name": "@viveeditor/ui panels (loaded on first panel open)",
@@ -119,7 +120,7 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "6.6 KB"
+      "limit": "9.2 KB"
     }
   ],
   "engines": {

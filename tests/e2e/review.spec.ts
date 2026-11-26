@@ -1,4 +1,7 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 interface ReviewWindow {
   viveEditor: {
@@ -8,6 +11,9 @@ interface ReviewWindow {
     query: {
       activeComment(): string | null
       comments(): readonly { id: string; from: number; to: number }[]
+      changes(): readonly { id: string; from: number }[]
+      changesAt(): readonly string[]
+      isSuggesting(): boolean
     }
   }
   viveThreads: {
@@ -15,7 +21,9 @@ interface ReviewWindow {
   }
 }
 
-const panel = (page: Page) => page.getByRole('complementary', { name: 'Yorumlar' })
+const panel = (page: Page) => page.getByRole('complementary', { name: 'İnceleme' })
+const changeCard = (page: Page, id: string) => page.locator(`.ve-review [data-change="${id}"]`)
+const suggestionsTab = (page: Page) => panel(page).getByRole('tab', { name: /^Öneriler/ })
 const card = (page: Page, id: string) => page.locator(`.ve-review [data-thread="${id}"]`)
 const anchor = (page: Page, id: string) => page.locator(`[data-vive-comment="${id}"]`)
 const active = (page: Page) => page.locator('.vive-content .vive-comment-active')
@@ -191,3 +199,113 @@ for (const theme of ['light', 'dark'] as const) {
     else expect(text - background).toBeGreaterThan(0.6)
   })
 }
+
+const changes = (page: Page) =>
+  page.evaluate(() => (window as unknown as ReviewWindow).viveEditor.query.changes())
+
+test.describe('suggestions', () => {
+  test('lists the seeded suggestions in a second tab', async ({ page }) => {
+    await page.goto('/review.html?open')
+    const comments = panel(page).getByRole('tab', { name: /^Yorumlar/ })
+    await expect(comments).toHaveAttribute('aria-selected', 'true')
+
+    await comments.focus()
+    await page.keyboard.press('ArrowRight')
+
+    await expect(suggestionsTab(page)).toBeFocused()
+    await expect(suggestionsTab(page)).toHaveAttribute('aria-selected', 'true')
+    await expect(panel(page).getByRole('tabpanel')).toBeVisible()
+    await expect(panel(page).locator('.ve-review-change')).toHaveText([
+      'Değiştirdi: «gelecek yılın ilk aylarında» → «önümüzdeki bahar»',
+      'Ekledi: «bir kafe ve »',
+      'Sildi: «, ancak bütçe henüz netleşmedi»',
+    ])
+    await expect(changeCard(page, 'change_cafe').locator('.ve-review-author')).toHaveText(
+      'Cem Kaya',
+    )
+  })
+
+  test('accepts one suggestion and rejects the rest', async ({ page }) => {
+    await page.goto('/review.html?open')
+    await suggestionsTab(page).click()
+
+    await page.getByRole('button', { name: "Cem Kaya'nın önerisini kabul et" }).first().click()
+
+    await expect(changeCard(page, 'change_cafe')).toHaveCount(0)
+    await expect(page.locator('.vive-content')).toContainText('Kütüphanede bir kafe ve açık hava')
+    await panel(page).getByRole('button', { name: 'Tümünü reddet' }).click()
+    await expect(panel(page).locator('[data-change]')).toHaveCount(0)
+    await expect(panel(page).getByText('Bekleyen öneri yok.', { exact: false })).toBeVisible()
+    expect(await changes(page)).toEqual([])
+    await expect(page.locator('.vive-content')).toContainText('gelecek yılın ilk aylarında')
+  })
+
+  test('tracks typing in suggestion mode as the panel user', async ({ page }) => {
+    await page.goto('/review.html?open&suggest')
+    await suggestionsTab(page).click()
+    await page.evaluate(() => {
+      const editor = (window as unknown as ReviewWindow).viveEditor
+      editor.focus()
+      editor.commands.setTextSelection(5)
+    })
+
+    await page.keyboard.type('Yeni ')
+
+    const typed = panel(page).locator('.ve-review-card', { hasText: 'Ekledi: «Yeni »' })
+    await expect(typed).toBeVisible()
+    await expect(typed.locator('.ve-review-author')).toHaveText('Ayşe Yılmaz (Siz)')
+    await expect(typed).toHaveClass(/is-active/)
+  })
+
+  test('moves the cursor to a suggestion from its card', async ({ page }) => {
+    await page.goto('/review.html?open')
+    await suggestionsTab(page).click()
+
+    await changeCard(page, 'change_note')
+      .getByRole('button', { name: /^Sildi/ })
+      .click()
+
+    await expect(page.getByRole('textbox', { name: 'Makale metni' })).toBeFocused()
+    await expect(changeCard(page, 'change_note')).toHaveClass(/is-active/)
+    const at = await page.evaluate(() =>
+      (window as unknown as ReviewWindow).viveEditor.query.changesAt(),
+    )
+    expect(at).toContain('change_note')
+  })
+
+  test('hides accept and reject while suggestions are locked', async ({ page }) => {
+    await page.goto('/review.html?open&locked')
+    await suggestionsTab(page).click()
+
+    await expect(panel(page).locator('[data-change]')).toHaveCount(3)
+    await expect(panel(page).getByRole('button', { name: /kabul et$/ })).toHaveCount(0)
+    await expect(panel(page).getByRole('button', { name: 'Tümünü reddet' })).toBeHidden()
+  })
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`suggestions tab has no WCAG violations in the ${theme} theme`, async ({ page }) => {
+      await page.goto(`/review.html?open&theme=${theme}`)
+      await suggestionsTab(page).click()
+      await expect(panel(page).locator('[data-change]')).toHaveCount(3)
+
+      const { violations } = await new AxeBuilder({ page })
+        .include('.ve-review')
+        .withTags(WCAG_TAGS)
+        .analyze()
+
+      expect(violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([])
+    })
+
+    test(`comments tab has no WCAG violations in the ${theme} theme`, async ({ page }) => {
+      await page.goto(`/review.html?open&theme=${theme}`)
+      await expect(card(page, 'thread_hours')).toBeVisible()
+
+      const { violations } = await new AxeBuilder({ page })
+        .include('.ve-review')
+        .withTags(WCAG_TAGS)
+        .analyze()
+
+      expect(violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([])
+    })
+  }
+})

@@ -13,12 +13,14 @@ final class Sanitizer
 {
     private const HTML_NS = 'http://www.w3.org/1999/xhtml';
     private const MAX_ROUNDS = 3;
+    private const BREAK_BLOCKS = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
     private const ROOT = ['parent' => '', 'taskList' => false, 'taskItem' => false, 'inLink' => false, 'inScript' => false, 'inFontSize' => false, 'footnote' => null];
 
     private HTMLDocument $document;
     private int $maxTags;
     private bool $embeds;
     private bool $comments;
+    private string $suggestions;
     private bool $allowBase64;
     private bool $allowRelative;
     private array $fonts;
@@ -29,6 +31,7 @@ final class Sanitizer
         $this->maxTags = $options['maxTags'] ?? Profile::limit('maxTags');
         $this->embeds = ($options['embeds'] ?? false) === true;
         $this->comments = ($options['comments'] ?? 'strip') === 'keep';
+        $this->suggestions = in_array($options['suggestions'] ?? 'reject', ['accept', 'keep'], true) ? $options['suggestions'] : 'reject';
         $this->allowBase64 = ($options['allowBase64'] ?? false) === true;
         $this->allowRelative = ($options['allowRelativeImages'] ?? false) === true;
         $this->fonts = isset($options['fontFamilies'])
@@ -311,6 +314,37 @@ final class Sanitizer
         $this->walk($node, $created, $depth, $inner);
     }
 
+    private static function changeAttributes(array $source): ?array
+    {
+        $id = $source['data-vive-change'] ?? '';
+        $author = $source['data-author'] ?? '';
+        $name = $source['data-name'] ?? '';
+        $time = $source['data-time'] ?? '';
+        return Values::isChangeId($id) && Values::isAuthorId($author) && Values::isAuthorName($name) && Values::isChangeTime($time)
+            ? [['data-vive-change', $id], ['data-author', $author], ['data-name', $name], ['data-time', $time]]
+            : null;
+    }
+
+    private static function breakAttributes(array $source): array
+    {
+        $kind = $source['data-vive-break'] ?? null;
+        $change = $kind === 'insert' || $kind === 'delete' ? self::changeAttributes($source) : null;
+        return $change !== null ? [['data-vive-break', $kind], ...$change] : [];
+    }
+
+    private function suggestion(string $tag, array $source, Element $node, Node $target, int $depth, array $context): void
+    {
+        $change = $this->suggestions === 'keep' && $context['footnote'] === null ? self::changeAttributes($source) : null;
+        if ($change !== null) {
+            $created = $this->append($target, $tag, $change);
+            $this->walk($node, $created, $depth, [...$context, 'parent' => $tag, 'taskList' => false, 'taskItem' => false]);
+            return;
+        }
+        if (($tag === 'ins') === ($this->suggestions === 'accept' && $context['footnote'] === null)) {
+            $this->walk($node, $target, $depth, $context);
+        }
+    }
+
     private function walk(Node $source, Node $target, int $depth, array $context): void
     {
         for ($child = $source->firstChild; $child !== null; $child = $child->nextSibling) {
@@ -332,6 +366,10 @@ final class Sanitizer
             return;
         }
         $source = $this->attributesOf($node, $tag);
+        if (($tag === 'ins' || $tag === 'del') && isset($source['data-vive-change'])) {
+            $this->suggestion($tag, $source, $node, $target, $depth, $context);
+            return;
+        }
         if ($context['footnote'] !== null && !in_array($tag, Profile::get()['footnoteElements'], true)) {
             $this->walk($node, $target, $depth, $context);
             return;
@@ -436,6 +474,9 @@ final class Sanitizer
             case 'table':
                 $attributes = $this->tableAttributes($source);
                 break;
+            case 'ins':
+            case 'del':
+                break;
             case 'figure':
                 $align = Values::lowerAscii($source['data-align'] ?? '');
                 $attributes = in_array($align, Profile::get()['imageAlign'], true) ? [['data-align', $align]] : [];
@@ -445,6 +486,9 @@ final class Sanitizer
                     ? $this->styleOf($tag, $source, $context['inFontSize'] ? 'font-size' : null)
                     : null;
                 $next['inFontSize'] = $next['inFontSize'] || ($tag === 'span' && self::hasStyle($attributes, 'font-size'));
+                if (in_array($tag, self::BREAK_BLOCKS, true) && $attributes !== null && $this->suggestions === 'keep') {
+                    $attributes = [...self::breakAttributes($source), ...$attributes];
+                }
                 if ($tag === 'span' && $attributes !== null && $this->comments) {
                     $comment = $source['data-vive-comment'] ?? null;
                     if ($comment !== null && Values::isCommentId($comment)) {

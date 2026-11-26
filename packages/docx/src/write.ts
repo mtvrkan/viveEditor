@@ -269,6 +269,8 @@ class Writer {
   private readonly wordComments: WordComment[] = []
   private readonly remaining = new Map<string, number>()
   private readonly openComments = new Set<string>()
+  private readonly breaks = new Map<ProseMirrorNode, Record<string, unknown>>()
+  private revisionCount = MAX_WORD_COMMENTS
 
   constructor(
     private readonly options: ExportOptions,
@@ -304,6 +306,26 @@ class Writer {
       })
       return false
     })
+  }
+
+  countBreaks(doc: ProseMirrorNode): void {
+    let previous: ProseMirrorNode | null = null
+    doc.descendants((node) => {
+      if (!node.isTextblock && !node.isLeaf) return true
+      const change = node.attrs.change as Record<string, unknown> | null | undefined
+      if (previous && (change?.kind === 'insert' || change?.kind === 'delete')) {
+        this.breaks.set(previous, change)
+      }
+      previous = node
+      return false
+    })
+  }
+
+  private revision(tag: string, change: Record<string, unknown>, content?: string): string {
+    this.revisionCount += 1
+    const time = WORD_TIME.exec(String(change.time))
+    const open = `<w:${tag} w:id="${this.revisionCount}" w:author="${escapeXml(cleanAuthor(change.name))}"${time ? ` w:date="${time[1]}Z"` : ''}`
+    return content === undefined ? `${open}/>` : `${open}>${content}</w:${tag}>`
   }
 
   private startComment(threadId: string): string {
@@ -509,6 +531,10 @@ class Writer {
     const textAlign = String(node.attrs.textAlign)
     const align = Object.hasOwn(ALIGNMENTS, textAlign) ? ALIGNMENTS[textAlign] : this.cellAlign
     if (align) properties += `<w:jc w:val="${align}"/>`
+    const change = this.breaks.get(node)
+    if (change) {
+      properties += `<w:rPr>${this.revision(change.kind === 'insert' ? 'ins' : 'del', change)}</w:rPr>`
+    }
     return properties ? `<w:pPr>${properties}</w:pPr>` : ''
   }
 
@@ -572,9 +598,14 @@ class Writer {
         .filter((id) => !this.openComments.has(id))
         .map((id) => this.startComment(id))
         .join('')
-      run += child.isText
-        ? this.textRun(child.text ?? '', properties)
-        : this.inlineNode(child, properties)
+      const insertion = child.marks.find((mark) => mark.type.name === 'insertion')
+      const deletion = child.marks.find((mark) => mark.type.name === 'deletion')
+      let content = child.isText
+        ? this.textRun(child.text ?? '', properties, !!deletion)
+        : this.inlineNode(child, properties, !!deletion)
+      if (deletion && content) content = this.revision('del', deletion.attrs, content)
+      if (insertion && content) content = this.revision('ins', insertion.attrs, content)
+      run += content
       for (const id of comments) {
         const left = (this.remaining.get(id) ?? 1) - 1
         this.remaining.set(id, left)
@@ -587,17 +618,21 @@ class Writer {
     return xml
   }
 
-  private inlineNode(node: ProseMirrorNode, properties: string): string {
+  private inlineNode(node: ProseMirrorNode, properties: string, deleted: boolean): string {
     switch (node.type.name) {
       case 'hardBreak':
         return '<w:r><w:br/></w:r>'
       case 'mention':
-        return this.textRun(String(node.type.spec.leafText?.(node) ?? ''), properties)
+        return this.textRun(String(node.type.spec.leafText?.(node) ?? ''), properties, deleted)
       case 'mathInline':
-        return this.textRun(String(node.attrs.latex ?? ''), '<w:rStyle w:val="CodeChar"/>')
+        return this.textRun(String(node.attrs.latex ?? ''), '<w:rStyle w:val="CodeChar"/>', deleted)
       case 'footnote':
         this.notes.push(node)
-        return this.textRun(String(this.notes.length), '<w:vertAlign w:val="superscript"/>')
+        return this.textRun(
+          String(this.notes.length),
+          '<w:vertAlign w:val="superscript"/>',
+          deleted,
+        )
       default:
         return ''
     }
@@ -626,10 +661,11 @@ class Writer {
     return properties
   }
 
-  private textRun(text: string, properties: string): string {
+  private textRun(text: string, properties: string, deleted = false): string {
+    const tag = deleted ? 'w:delText' : 'w:t'
     const parts = text.split('\t')
     const body = parts
-      .map((part) => (part ? `<w:t xml:space="preserve">${escapeXml(part)}</w:t>` : ''))
+      .map((part) => (part ? `<${tag} xml:space="preserve">${escapeXml(part)}</${tag}>` : ''))
       .join('<w:tab/>')
     return body ? `<w:r>${properties ? `<w:rPr>${properties}</w:rPr>` : ''}${body}</w:r>` : ''
   }
@@ -855,6 +891,7 @@ export async function exportDocx(source: ExportSource, options: ExportOptions = 
   doc.check()
   const writer = new Writer(options, cleanLimits(options.limits))
   writer.countComments(doc)
+  writer.countBreaks(doc)
   const body = (await writer.blocks(doc, 0, false)) + writer.closeComments() + writer.notesXml()
   options.signal?.throwIfAborted()
   const title = escapeXml((options.title ?? '').trim().slice(0, 255))

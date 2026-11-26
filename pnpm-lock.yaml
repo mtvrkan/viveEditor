@@ -113,6 +113,9 @@ importers:
       '@viveeditor/ext-task-list':
         specifier: workspace:*
         version: link:../../packages/ext-task-list
+      '@viveeditor/ext-track-changes':
+        specifier: workspace:*
+        version: link:../../packages/ext-track-changes
       '@viveeditor/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -967,6 +970,52 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5(@types/node@22.20.5)(jsdom@30.1.3)(vite@8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.106.1)(sass@1.106.1)(yaml@2.9.1))
 
+  packages/ext-track-changes:
+    dependencies:
+      prosemirror-model:
+        specifier: ^1.25.12
+        version: 1.25.12
+      prosemirror-state:
+        specifier: ^1.4.4
+        version: 1.4.4
+      prosemirror-view:
+        specifier: ^1.42.7
+        version: 1.42.7
+    devDependencies:
+      '@size-limit/preset-small-lib':
+        specifier: ^14.3.0
+        version: 14.3.0(size-limit@14.3.0)
+      '@viveeditor/core':
+        specifier: workspace:*
+        version: link:../core
+      '@viveeditor/ext-basic':
+        specifier: workspace:*
+        version: link:../ext-basic
+      '@viveeditor/ext-code-block':
+        specifier: workspace:*
+        version: link:../ext-code-block
+      '@viveeditor/ext-comments':
+        specifier: workspace:*
+        version: link:../ext-comments
+      '@viveeditor/ext-list':
+        specifier: workspace:*
+        version: link:../ext-list
+      fast-check:
+        specifier: ^4.10.2
+        version: 4.10.2
+      jsdom:
+        specifier: ^30.1.3
+        version: 30.1.3
+      size-limit:
+        specifier: ^14.3.0
+        version: 14.3.0
+      tsdown:
+        specifier: 0.23.1
+        version: 0.23.1(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.30(typescript@6.0.3))(publint@0.3.25)(typescript@6.0.3)
+      vitest:
+        specifier: ^5.0.5
+        version: 5.0.5(@types/node@22.20.5)(jsdom@30.1.3)(vite@8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.106.1)(sass@1.106.1)(yaml@2.9.1))
+
   packages/markdown:
     dependencies:
       markdown-it:
@@ -1204,6 +1253,9 @@ importers:
       '@viveeditor/ext-task-list':
         specifier: workspace:*
         version: link:../ext-task-list
+      '@viveeditor/ext-track-changes':
+        specifier: workspace:*
+        version: link:../ext-track-changes
       jsdom:
         specifier: ^30.1.3
         version: 30.1.3
@@ -1258,6 +1310,9 @@ importers:
       '@viveeditor/ext-task-list':
         specifier: workspace:^
         version: link:../ext-task-list
+      '@viveeditor/ext-track-changes':
+        specifier: workspace:^
+        version: link:../ext-track-changes
       '@viveeditor/markdown':
         specifier: workspace:^
         version: link:../markdown

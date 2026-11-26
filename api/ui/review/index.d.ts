@@ -36,10 +36,34 @@ interface ReviewMessages {
   removed: string;
   readOnly: string;
   count: string;
+  review: string;
+  closeReview: string;
+  suggestions: string;
+  closeSuggestions: string;
+  suggest: string;
+  suggestingOn: string;
+  suggestingOff: string;
+  inserted: string;
+  deleted: string;
+  replaced: string;
+  accept: string;
+  reject: string;
+  acceptOne: string;
+  rejectOne: string;
+  acceptAll: string;
+  rejectAll: string;
+  accepted: string;
+  rejected: string;
+  acceptedAll: string;
+  rejectedAll: string;
+  emptySuggestions: string;
+  suggestRefused: string;
+  suggestionCount: string;
 }
 export declare const reviewMessages: (locale: Locale, overrides?: Partial<ReviewMessages>) => ReviewMessages;
 interface CommentsPanelOptions {
-  threads: ThreadStore;
+  threads?: ThreadStore;
+  suggestions?: boolean;
   user: CommentAuthor | null | (() => CommentAuthor | null);
   open?: boolean;
   messages?: Partial<ReviewMessages>;

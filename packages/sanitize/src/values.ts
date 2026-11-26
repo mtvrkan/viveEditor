@@ -27,6 +27,9 @@ const MENTION_ID = new RegExp(
 )
 
 const COMMENT_ID = new RegExp(`^[A-Za-z0-9_-]{1,${limits.maxCommentId}}$`)
+const CHANGE_ID = new RegExp(`^[A-Za-z0-9_-]{1,${limits.maxChangeId}}$`)
+const CHANGE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{3})?Z$/
+const BLANK = /^[\t\n\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]*$/
 
 export const byteLength = (value: string): number => Buffer.byteLength(value, 'utf8')
 
@@ -57,6 +60,46 @@ const isHidden = (code: number): boolean =>
 export const isMentionId = (value: string): boolean => MENTION_ID.test(value)
 
 export const isCommentId = (value: string): boolean => COMMENT_ID.test(value)
+
+export const isChangeId = (value: string): boolean => CHANGE_ID.test(value)
+
+const isLineBreaker = (code: number): boolean =>
+  code < 0x20 ||
+  code === 0x7f ||
+  (code >= 0x202a && code <= 0x202e) ||
+  (code >= 0x2066 && code <= 0x2069) ||
+  (code >= 0xd800 && code <= 0xdfff)
+
+function isChangeLine(value: string, max: number): boolean {
+  let count = 0
+  for (const character of value) {
+    if (isLineBreaker(character.codePointAt(0) ?? 0)) return false
+    count++
+  }
+  return count <= max && !BLANK.test(value)
+}
+
+export const isAuthorId = (value: string): boolean => isChangeLine(value, limits.maxAuthorId)
+
+export const isAuthorName = (value: string): boolean => isChangeLine(value, limits.maxAuthorName)
+
+export function isChangeTime(value: string): boolean {
+  const match = CHANGE_TIME.exec(value)
+  if (!match) return false
+  const [year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0] = match
+    .slice(1)
+    .map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  date.setUTCFullYear(year)
+  return (
+    year >= 1 &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day &&
+    hour <= 23 &&
+    minute <= 59 &&
+    second <= 59
+  )
+}
 
 export function cleanMentionLabel(value: string): string {
   let result = ''

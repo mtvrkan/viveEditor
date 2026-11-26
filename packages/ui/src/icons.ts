@@ -57,6 +57,7 @@ export type IconName =
   | 'print'
   | 'lineHeight'
   | 'comment'
+  | 'suggest'
   | 'close'
   | 'listStyle'
 
@@ -68,6 +69,7 @@ const PATHS: Record<IconName, string> = {
   close: 'M6 6l12 12M18 6 6 18',
   comment:
     'M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M8 8.5h8M8 11.5h5',
+  suggest: 'M4 20v-2.5L15 6.5a2.1 2.1 0 0 1 3 3L7.5 20zM13 8.5l3 3M13 20h7',
   arrowUp: 'M12 19V5M6 11l6-6 6 6',
   image:
     'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M4 16l4.5-4.5a1.5 1.5 0 0 1 2.1 0L16 17M14 14.5l1.5-1.5a1.5 1.5 0 0 1 2.1 0L20 15.5M15.5 7.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2',

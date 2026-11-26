@@ -1,0 +1,29 @@
+.vive-content ins[data-vive-change] {
+  background: var(--ve-insertion, hsl(140 70% 45% / 0.18));
+  text-decoration: underline 2px var(--ve-insertion-line, hsl(140 60% 36%));
+  text-underline-offset: 3px;
+}
+
+.vive-content del[data-vive-change] {
+  background: var(--ve-deletion, hsl(0 85% 60% / 0.14));
+  text-decoration: line-through 2px var(--ve-deletion-line, hsl(0 70% 48%));
+}
+
+.vive-content [data-vive-break]::before {
+  content: "\b6";
+  margin-inline-end: 0.25em;
+  padding-inline: 0.15em;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.vive-content [data-vive-break="insert"]::before {
+  background: var(--ve-insertion, hsl(140 70% 45% / 0.18));
+  color: var(--ve-insertion-line, hsl(140 60% 36%));
+}
+
+.vive-content [data-vive-break="delete"]::before {
+  background: var(--ve-deletion, hsl(0 85% 60% / 0.14));
+  color: var(--ve-deletion-line, hsl(0 70% 48%));
+  text-decoration: line-through;
+}

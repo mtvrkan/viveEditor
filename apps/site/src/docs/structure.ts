@@ -17,6 +17,7 @@ export type DocKey =
   | 'autosave'
   | 'officePaste'
   | 'comments'
+  | 'trackChanges'
   | 'mentions'
   | 'emoji'
   | 'math'
@@ -108,6 +109,12 @@ export const DOCS: DocEntry[] = [
     slug: { tr: 'word-den-yapistirma', en: 'paste-from-office' },
   },
   { key: 'comments', group: 'features', icon: 'i-sign', slug: { tr: 'yorumlar', en: 'comments' } },
+  {
+    key: 'trackChanges',
+    group: 'features',
+    icon: 'i-edit',
+    slug: { tr: 'degisiklik-izleme', en: 'track-changes' },
+  },
   { key: 'mentions', group: 'extras', icon: 'i-pen', slug: { tr: 'bahsetme', en: 'mentions' } },
   { key: 'emoji', group: 'extras', icon: 'i-gift', slug: { tr: 'emoji', en: 'emoji' } },
   { key: 'math', group: 'extras', icon: 'i-form', slug: { tr: 'formul', en: 'formulas' } },

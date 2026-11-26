@@ -1,0 +1,87 @@
+{
+  "name": "@viveeditor/ext-track-changes",
+  "version": "0.1.0",
+  "description": "Track changes for viveEditor: suggestion mode that records insertions, deletions and paragraph breaks by author, with accept and reject.",
+  "license": "MIT",
+  "keywords": [
+    "viveeditor",
+    "rich-text-editor",
+    "wysiwyg",
+    "editor",
+    "prosemirror",
+    "track-changes",
+    "suggestions",
+    "review"
+  ],
+  "homepage": "https://github.com/mtvrkan/viveeditor/tree/main/packages/ext-track-changes#readme",
+  "bugs": {
+    "url": "https://github.com/mtvrkan/viveeditor/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mtvrkan/viveeditor.git",
+    "directory": "packages/ext-track-changes"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": "./style.css"
+  },
+  "files": [
+    "dist",
+    "style.css"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "size": "size-limit"
+  },
+  "peerDependencies": {
+    "@viveeditor/core": "workspace:^"
+  },
+  "dependencies": {
+    "prosemirror-model": "^1.25.12",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.42.7"
+  },
+  "devDependencies": {
+    "@size-limit/preset-small-lib": "^14.3.0",
+    "@viveeditor/core": "workspace:*",
+    "@viveeditor/ext-basic": "workspace:*",
+    "@viveeditor/ext-code-block": "workspace:*",
+    "@viveeditor/ext-comments": "workspace:*",
+    "@viveeditor/ext-list": "workspace:*",
+    "fast-check": "^4.10.2",
+    "jsdom": "^30.1.3",
+    "size-limit": "^14.3.0",
+    "tsdown": "0.23.1",
+    "vitest": "^5.0.5"
+  },
+  "size-limit": [
+    {
+      "name": "@viveeditor/ext-track-changes",
+      "path": "dist/index.js",
+      "ignore": [
+        "@viveeditor/core",
+        "prosemirror-model",
+        "prosemirror-state",
+        "prosemirror-view"
+      ],
+      "limit": "5.2 KB"
+    }
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

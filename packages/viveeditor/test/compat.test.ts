@@ -86,8 +86,8 @@ function baselineJson(): JSONContent {
 }
 
 const ADDED_ATTRIBUTES: Record<string, Record<string, null | boolean>> = {
-  paragraph: { indent: null, lineHeight: null },
-  heading: { indent: null, lineHeight: null },
+  paragraph: { indent: null, lineHeight: null, change: null },
+  heading: { indent: null, lineHeight: null, change: null },
   image: { caption: null, align: null, href: null },
   table: { width: null, align: null, border: null, striped: false, borderColor: null },
   tableRow: { height: null },
@@ -217,5 +217,24 @@ describe('documents with comments', () => {
     const editor = await open(html)
 
     expect(toMarkdown(editor)).toBe('Önce bir **kalın** sonra\n\nikinci paragraf')
+  })
+})
+
+describe('documents with suggestions', () => {
+  const html =
+    '<p>Bir <ins data-vive-change="a1" data-author="u1" data-name="Ada" data-time="2026-11-20T10:00:00.000Z">yeni</ins> <del data-vive-change="d1" data-author="u2" data-name="Bora" data-time="2026-11-21T10:00:00.000Z">eski</del> metin</p><p data-vive-break="insert" data-vive-change="a1" data-author="u1" data-name="Ada" data-time="2026-11-20T10:00:00.000Z">ikinci</p>'
+
+  it('keep suggestions through HTML and JSON', async () => {
+    const editor = await open(html)
+
+    const saved = editor.getHTML()
+    const fromJson = await open(editor.getJSON())
+
+    expect(saved).toBe(html)
+    expect(fromJson.getHTML()).toBe(html)
+    expect(editor.query.changes().map((change) => [change.id, change.kind])).toEqual([
+      ['a1', 'insert'],
+      ['d1', 'delete'],
+    ])
   })
 })

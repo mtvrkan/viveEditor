@@ -1,4 +1,4 @@
-import { Editor } from '@viveeditor/core'
+import { defineExtension, Editor } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
 import { Comments } from '@viveeditor/ext-comments'
 import { createThreadStore } from '@viveeditor/ext-comments/threads'
@@ -216,6 +216,40 @@ describe('file menu', () => {
     expect(create).toHaveBeenCalledTimes(1)
     expect(revoke).toHaveBeenCalledWith('blob:test')
     expect(root.querySelector('[role="status"]')?.textContent).toBe('Dosya kaydedildi.')
+  })
+})
+
+describe('Word tracked changes in the File menu', () => {
+  const Suggestions = defineExtension({
+    name: 'suggestions',
+    defaultOptions: {},
+    marks: () => ({
+      insertion: { parseDOM: [{ tag: 'ins[data-vive-change]' }], toDOM: () => ['ins', 0] },
+    }),
+  })
+
+  it('keeps Word tracked changes when the editor has suggestion marks', async () => {
+    const importDocx = vi.fn().mockResolvedValue({ html: '<p>w</p>', warnings: [] })
+    const { root } = await mount(
+      { files: { docx: async () => ({ importDocx, exportDocx: vi.fn() }) } },
+      '',
+      [...basicExtensions, Suggestions],
+    )
+
+    await choose(root, new File(['x'], 'rapor.docx'))
+
+    expect(importDocx.mock.calls[0]?.[1]?.trackedChanges).toBe('keep')
+  })
+
+  it('leaves Word tracked changes accepted without suggestion marks', async () => {
+    const importDocx = vi.fn().mockResolvedValue({ html: '<p>w</p>', warnings: [] })
+    const { root } = await mount({
+      files: { docx: async () => ({ importDocx, exportDocx: vi.fn() }) },
+    })
+
+    await choose(root, new File(['x'], 'rapor.docx'))
+
+    expect(importDocx.mock.calls[0]?.[1]).not.toHaveProperty('trackedChanges')
   })
 })
 

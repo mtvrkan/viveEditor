@@ -118,6 +118,18 @@ final class ViveEditorTest extends TestCase
         $this->assertSame('<div><p><span>not</span></p></div>', Blade::render('<div>@viveHtml($body)</div>', ['body' => $article->body]));
     }
 
+    public function testCastKeepsPendingSuggestionsButTheDirectivePublishesOnlyApprovedText(): void
+    {
+        $article = new Article();
+        $change = 'data-author="u1" data-name="Ada" data-time="2026-11-26T10:00:00.000Z"';
+        $html = '<p data-vive-break="insert" data-vive-change="c3" ' . $change . '>a<ins data-vive-change="c1" ' . $change . '>yeni</ins><del data-vive-change="c2" ' . $change . '>eski</del></p>';
+
+        $article->body = $html;
+
+        $this->assertSame($html, $article->body);
+        $this->assertSame('<div><p>aeski</p></div>', Blade::render('<div>@viveHtml($body)</div>', ['body' => $article->body]));
+    }
+
     public function testThreadsCastStoresOnlyValidThreads(): void
     {
         $article = new Article();
@@ -186,6 +198,24 @@ final class ViveEditorTest extends TestCase
         $this->assertStringNotContainsString('data-threads', $html);
         $this->assertStringNotContainsString('data-user-id', $html);
         $this->assertStringNotContainsString('type="hidden"', $html);
+    }
+
+    public function testEditorComponentStartsSuggestionMode(): void
+    {
+        $user = ['id' => 7, 'name' => 'Bora'];
+
+        $locked = Blade::render('<x-viveeditor::editor name="body" :user="$user" suggest="locked" />', ['user' => $user]);
+        $on = Blade::render('<x-viveeditor::editor name="body" :user="$user" :suggest="true" />', ['user' => $user]);
+
+        $this->assertStringContainsString('data-suggest="locked"', $locked);
+        $this->assertStringContainsString('data-suggest="on"', $on);
+    }
+
+    public function testEditorComponentLeavesSuggestionModeOffByDefault(): void
+    {
+        $html = Blade::render('<x-viveeditor::editor name="body" :user="$user" />', ['user' => ['id' => 7, 'name' => 'Bora']]);
+
+        $this->assertStringNotContainsString('data-suggest', $html);
     }
 
     public function testCastKeepsNull(): void

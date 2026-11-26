@@ -1,6 +1,6 @@
 import { a as Messages, n as Locale, t as CommandAccess } from "./commands.chunk.js";
 import { Editor } from "@viveeditor/core";
-type IconName = "strike" | "code" | "bulletList" | "orderedList" | "blockquote" | "link" | "undo" | "redo" | "more" | "paragraph" | "heading" | "heading1" | "heading2" | "heading3" | "eyedropper" | "horizontalRule" | "chevron" | "check" | "alert" | "video" | "unlink" | "alignLeft" | "alignCenter" | "alignRight" | "alignJustify" | "textColor" | "outline" | "accessibility" | "keyboard" | "fullscreen" | "highlight" | "clear" | "clearFormatting" | "formatPainter" | "tidy" | "paste" | "textStyle" | "specialCharacters" | "indent" | "outdent" | "taskList" | "codeBlock" | "table" | "search" | "arrowUp" | "arrowDown" | "image" | "upload" | "source" | "file" | "folder" | "download" | "print" | "lineHeight" | "comment" | "close" | "listStyle";
+type IconName = "strike" | "code" | "bulletList" | "orderedList" | "blockquote" | "link" | "undo" | "redo" | "more" | "paragraph" | "heading" | "heading1" | "heading2" | "heading3" | "eyedropper" | "horizontalRule" | "chevron" | "check" | "alert" | "video" | "unlink" | "alignLeft" | "alignCenter" | "alignRight" | "alignJustify" | "textColor" | "outline" | "accessibility" | "keyboard" | "fullscreen" | "highlight" | "clear" | "clearFormatting" | "formatPainter" | "tidy" | "paste" | "textStyle" | "specialCharacters" | "indent" | "outdent" | "taskList" | "codeBlock" | "table" | "search" | "arrowUp" | "arrowDown" | "image" | "upload" | "source" | "file" | "folder" | "download" | "print" | "lineHeight" | "comment" | "suggest" | "close" | "listStyle";
 interface DocxComment {
   readonly id?: string;
   readonly author: {
@@ -34,6 +34,7 @@ interface DocxModule {
     signal?: AbortSignal;
     fontFamilies?: readonly string[];
     comments?: boolean;
+    trackedChanges?: "accept" | "keep";
   }): Promise<DocxImportResult>;
   exportDocx(editor: Editor, options?: {
     title?: string;
