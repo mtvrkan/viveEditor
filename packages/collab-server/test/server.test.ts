@@ -2847,10 +2847,20 @@ describe('connection limits', () => {
     const silent = new WebSocket(url, { origin: ORIGIN, autoPong: false })
     silent.on('error', () => undefined)
     const closed = new Promise<number>((resolve) => silent.on('close', resolve))
+    let answering = true
+    silent.on('ping', () => {
+      if (answering) silent.pong()
+    })
     await new Promise<void>((resolve) => silent.on('open', resolve))
     silent.send(
       encodeAuth({ protocol: PROTOCOL_VERSION, token: 'writer', document: 'doc-1', fingerprint }),
     )
+    await vi.waitFor(() =>
+      expect(events).toContainEqual(
+        expect.objectContaining({ type: 'connected', userId: WRITER.id }),
+      ),
+    )
+    answering = false
 
     expect(await closed).toBe(1006)
     await vi.waitFor(() =>
