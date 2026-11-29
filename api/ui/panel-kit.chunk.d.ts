@@ -1,4 +1,4 @@
-import { a as Messages, i as MessageKey, t as CommandAccess } from "./commands.chunk.js";
+import { a as Messages, i as MessageKey, n as Locale, t as CommandAccess } from "./commands.chunk.js";
 import { Editor } from "@viveeditor/core";
 interface DocumentMessages {
   outlineEmpty: string;
@@ -77,6 +77,7 @@ interface CropDialogOptions {
 }
 declare function createCropDialog(options: CropDialogOptions): Popover;
 interface DocumentPanelOptions {
+  editor?: Editor;
   commands: CommandAccess;
   messages: Messages;
   text: DocumentMessages;
@@ -121,6 +122,25 @@ interface ListStylePanelOptions {
   onClose: () => void;
 }
 declare function createListStylePanel(options: ListStylePanelOptions): Popover;
+type ReadabilityFormula = "atesman" | "flesch";
+type ReadabilityBand = 0 | 1 | 2 | 3 | 4;
+interface TextMeasure {
+  words: number;
+  characters: number;
+  sentences: number;
+  syllables: number;
+  averageSentence: number;
+  readingMinutes: number;
+  score: number | null;
+  band: ReadabilityBand | null;
+}
+declare const MIN_WORDS_FOR_SCORE = 10;
+declare function measureText(text: string, formula?: ReadabilityFormula): TextMeasure;
+interface MeasurePanel {
+  readonly element: HTMLElement;
+  render(measure: TextMeasure): void;
+}
+declare function createMeasurePanel(messages: Messages, locale: Locale, formula: ReadabilityFormula | false): MeasurePanel;
 interface SearchPanelOptions {
   commands: CommandAccess;
   messages: Messages;
@@ -154,6 +174,6 @@ interface TablePanelOptions {
 }
 declare function createTablePanel(options: TablePanelOptions): Popover;
 declare namespace panel_kit_d_exports {
-  export { createCharPanel, createCheckPanel, createContextMenu, createCropDialog, createEmbedPanel, createFontSizePanel, createImagePanel, createListStylePanel, createOutlinePanel, createSearchPanel, createShortcutsPanel, createSwatchPanel, createTablePanel, documentMessages };
+  export { createCharPanel, createCheckPanel, createContextMenu, createCropDialog, createEmbedPanel, createFontSizePanel, createImagePanel, createListStylePanel, createMeasurePanel, createOutlinePanel, createSearchPanel, createShortcutsPanel, createSwatchPanel, createTablePanel, documentMessages };
 }
-export { createListStylePanel as a, createEmbedPanel as c, createShortcutsPanel as d, createCropDialog as f, documentMessages as g, DocumentMessages as h, createSearchPanel as i, createCheckPanel as l, createCharPanel as m, createTablePanel as n, createImagePanel as o, createContextMenu as p, createSwatchPanel as r, createFontSizePanel as s, panel_kit_d_exports as t, createOutlinePanel as u };
+export { documentMessages as S, createShortcutsPanel as _, createMeasurePanel as a, createCharPanel as b, ReadabilityFormula as c, createListStylePanel as d, createImagePanel as f, createOutlinePanel as g, createCheckPanel as h, createSearchPanel as i, TextMeasure as l, createEmbedPanel as m, createTablePanel as n, MIN_WORDS_FOR_SCORE as o, createFontSizePanel as p, createSwatchPanel as r, ReadabilityBand as s, panel_kit_d_exports as t, measureText as u, createCropDialog as v, DocumentMessages as x, createContextMenu as y };

@@ -176,6 +176,36 @@ test('opens as a bottom sheet above the toolbar on a phone', async ({ page, isMo
   expect(sheet && viewport && sheet.x >= 0 && sheet.x + sheet.width <= viewport.width).toBe(true)
 })
 
+test('keeps the text of a card above the bottom sheet after going to it', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'phone layout only')
+  await page.goto('/review.html?open')
+  await expect(panel(page)).toHaveAttribute('data-mode', 'sheet')
+  const last = await page.evaluate(() => {
+    const editor = (window as unknown as ReviewWindow).viveEditor
+    const items = [...editor.query.comments()].sort((a, b) => b.from - a.from)
+    return items[0]?.id ?? ''
+  })
+  await page.evaluate(() => {
+    const editor = (window as unknown as ReviewWindow).viveEditor
+    editor.focus()
+    editor.commands.setTextSelection(1)
+    window.scrollTo(0, 0)
+  })
+
+  await card(page, last).getByRole('button').filter({ hasText: /\S/ }).first().click()
+  await expect(page.getByRole('textbox', { name: 'Makale metni' })).toBeFocused()
+
+  const sheet = await panel(page).boundingBox()
+  const caret = await page.evaluate(() => {
+    const rect = window.getSelection()?.getRangeAt(0).getBoundingClientRect()
+    return rect ? { top: rect.top, bottom: rect.bottom } : null
+  })
+  expect(sheet && caret && caret.bottom <= sheet.y).toBe(true)
+})
+
 for (const theme of ['light', 'dark'] as const) {
   test(`keeps the panel readable in the ${theme} theme`, async ({ page }) => {
     await page.goto(`/review.html?open&theme=${theme}`)

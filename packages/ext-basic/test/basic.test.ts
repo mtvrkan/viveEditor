@@ -1,4 +1,4 @@
-import { Editor, type EditorOptions } from '@viveeditor/core'
+import { defineExtension, Editor, type EditorOptions, type JSONContent } from '@viveeditor/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { basicExtensions, Heading, Link } from '../src/index.js'
 
@@ -235,5 +235,55 @@ describe('block commands', () => {
     editor.commands.setHardBreak()
 
     expect(editor.getHTML()).toBe('<p><br>a</p>')
+  })
+})
+
+const Section = defineExtension({
+  name: 'testSection',
+  defaultOptions: {},
+  nodes: () => ({
+    section: {
+      group: 'block',
+      content: 'block+',
+      parseDOM: [{ tag: 'section' }],
+      toDOM: () => ['section', 0],
+    },
+  }),
+})
+
+function nested(type: string, levels: number): JSONContent {
+  let node: JSONContent = { type: 'paragraph', content: [{ type: 'text', text: 'x' }] }
+  for (let level = 0; level < levels; level++) node = { type, content: [node] }
+  return { type: 'doc', content: [node] }
+}
+
+describe('blockquote depth limit', () => {
+  it('refuses to wrap a paragraph that sits at the depth limit', async () => {
+    const editor = await mount({
+      extensions: [...basicExtensions, Section],
+      content: nested('section', 30),
+    })
+    editor.commands.setTextSelection(32)
+
+    const result = [editor.can.toggleBlockquote(), editor.commands.toggleBlockquote()]
+
+    expect(result).toEqual([false, false])
+  })
+
+  it('wraps a paragraph one level above the limit', async () => {
+    const editor = await mount({
+      extensions: [...basicExtensions, Section],
+      content: nested('section', 29),
+    })
+    editor.commands.setTextSelection(31)
+
+    expect(editor.can.toggleBlockquote()).toBe(true)
+  })
+
+  it('still lifts out of a blockquote at the depth limit', async () => {
+    const editor = await mount({ content: nested('blockquote', 30) })
+    editor.commands.setTextSelection(32)
+
+    expect(editor.commands.toggleBlockquote()).toBe(true)
   })
 })

@@ -198,6 +198,7 @@ describe('createAddonLoader', () => {
         createFontSizePanel: factory,
         createImagePanel: factory,
         createListStylePanel: factory,
+        createMeasurePanel: factory,
         createOutlinePanel: factory,
         createSearchPanel: factory,
         createShortcutsPanel: factory,
@@ -218,6 +219,7 @@ describe('createAddonLoader', () => {
       'createFontSizePanel',
       'createImagePanel',
       'createListStylePanel',
+      'createMeasurePanel',
       'createOutlinePanel',
       'createSearchPanel',
       'createShortcutsPanel',
@@ -232,6 +234,19 @@ describe('createAddonLoader', () => {
     const kit = await import('@viveeditor/ui/panels')
 
     expect([...ADDON_MEMBERS.panels].sort()).toEqual(Object.keys(kit).sort())
+  })
+
+  it('registers every panel kit member from the panels add-on entry', async () => {
+    const registerAddon = vi.fn()
+    vi.stubGlobal('__VIVE_VERSION__', '0.0.0')
+    vi.stubGlobal('ViveEditor', { registerAddon })
+
+    await import('../src/addon-entries/panels.js')
+
+    vi.unstubAllGlobals()
+    expect(Object.keys(registerAddon.mock.calls[0]?.[2] ?? {}).sort()).toEqual(
+      [...ADDON_MEMBERS.panels].sort(),
+    )
   })
 
   it('fails a script that loads without registering', async () => {

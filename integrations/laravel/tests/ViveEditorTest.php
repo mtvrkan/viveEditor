@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Orchestra\Testbench\Attributes\DefineEnvironment;
 use Viveeditor\Laravel\Casts\ViveHtml;
 use Viveeditor\Laravel\Casts\ViveThreads;
 use Viveeditor\Laravel\Facades\ViveEditor;
@@ -27,6 +28,12 @@ final class Article extends Model
 
 final class ViveEditorTest extends TestCase
 {
+    protected function enableUploads($app): void
+    {
+        $app['config']->set('viveeditor.upload.enabled', true);
+        $app['config']->set('viveeditor.upload.types', ['png', 'webp']);
+    }
+
     public function testEditorComponentRendersAnEscapedTextarea(): void
     {
         $html = Blade::render(
@@ -240,6 +247,18 @@ final class ViveEditorTest extends TestCase
         $this->assertStringContainsString('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"', $with);
     }
 
+    public function testFacadeReconcilesSuggestionsWithTheSignedInUser(): void
+    {
+        $stored = '<p>a<ins data-vive-change="c1" data-author="u1" data-name="Ada" data-time="2026-11-26T10:00:00.000Z">b</ins></p>';
+        $incoming = '<p>a<ins data-vive-change="c1" data-author="u1" data-name="Ada" data-time="2026-11-26T10:00:00.000Z">b</ins></p>'
+            . '<p><ins data-vive-change="c2" data-author="u1" data-name="Ada" data-time="2026-11-26T10:00:00.000Z">c</ins></p>';
+
+        $result = ViveEditor::reconcileSuggestions($stored, $incoming, ['id' => 9, 'name' => 'Can']);
+
+        $this->assertStringContainsString('data-vive-change="c1" data-author="u1" data-name="Ada"', $result);
+        $this->assertStringContainsString('data-vive-change="c2" data-author="9" data-name="Can"', $result);
+    }
+
     public function testFacadeThrowsWhenTheHtmlIsTooLarge(): void
     {
         $this->expectException(SanitizeException::class);
@@ -256,5 +275,30 @@ final class ViveEditorTest extends TestCase
         $this->assertSame([config_path('viveeditor.php')], array_values($config));
         $this->assertFileExists(array_key_first($config));
         $this->assertSame([public_path('vendor/viveeditor')], array_values($assets));
+    }
+
+    #[DefineEnvironment('enableUploads')]
+    public function testEditorComponentAddsTheUploadAddressWhenUploadsAreOn(): void
+    {
+        $html = Blade::render('<x-viveeditor::editor name="body" />');
+
+        $this->assertStringContainsString('data-upload-url="http://localhost/viveeditor/upload"', $html);
+        $this->assertStringContainsString('data-upload-token="' . csrf_token() . '"', $html);
+        $this->assertStringContainsString('data-upload-types="image/png,image/webp"', $html);
+    }
+
+    #[DefineEnvironment('enableUploads')]
+    public function testEditorComponentLeavesUploadsOutWhenAskedTo(): void
+    {
+        $html = Blade::render('<x-viveeditor::editor name="body" :upload="false" />');
+
+        $this->assertStringNotContainsString('data-upload', $html);
+    }
+
+    public function testEditorComponentLeavesUploadsOutWhenTheyAreOff(): void
+    {
+        $html = Blade::render('<x-viveeditor::editor name="body" :upload="true" />');
+
+        $this->assertStringNotContainsString('data-upload', $html);
     }
 }

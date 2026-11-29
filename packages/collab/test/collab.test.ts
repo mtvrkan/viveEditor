@@ -51,6 +51,12 @@ async function mount(collab: CollabProvider, content?: string): Promise<Editor> 
   return editor
 }
 
+function keepLocalText(collab: CollabProvider, text: string): void {
+  const paragraph = new Y.XmlElement('paragraph')
+  paragraph.insert(0, [new Y.XmlText(text)])
+  collab.doc.getXmlFragment(FRAGMENT).insert(0, [paragraph])
+}
+
 const viewOf = (editor: Editor): EditorView => (editor as unknown as { view: EditorView }).view
 
 function grants(server: () => FakeServer, seed = false): FakeServer['grant'] {
@@ -159,6 +165,46 @@ describe('createCollabProvider', () => {
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(codes).toEqual([4422])
     expect(server.auths.filter((auth) => auth.token === 'writer')).toHaveLength(1)
+  })
+
+  it('keeps the local document and stops when the server refuses the catch-up after connecting', async () => {
+    const server = createFakeServer(grants(() => server))
+    const writer = provider(server, 'writer')
+    keepLocalText(writer, 'kept on this device')
+    await mount(writer)
+    await vi.waitFor(() =>
+      expect(server.doc.getXmlFragment(FRAGMENT).toString()).toContain('kept on this device'),
+    )
+    expect(writer.localDocument).toBeNull()
+
+    server.sockets.find((socket) => socket.access === 'write')?.close(4422)
+
+    await vi.waitFor(() => expect(writer.status).toBe('diverged'))
+    expect(writer.localDocument).toEqual({
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'kept on this device' }] }],
+    })
+    writer.reconnect()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(writer.status).toBe('diverged')
+    expect(server.auths).toHaveLength(1)
+  })
+
+  it('still reports a refused change when the catch-up went through and a later edit is refused', async () => {
+    const server = createFakeServer(grants(() => server))
+    const writer = provider(server, 'writer')
+    keepLocalText(writer, 'kept on this device')
+    const editor = await mount(writer)
+    await vi.waitFor(() => expect(writer.synced).toBe(true))
+    editor.commands.insertContent('<p>typed later</p>')
+    await vi.waitFor(() =>
+      expect(server.doc.getXmlFragment(FRAGMENT).toString()).toContain('typed later'),
+    )
+
+    server.sockets.find((socket) => socket.access === 'write')?.close(4422)
+
+    await vi.waitFor(() => expect(writer.status).toBe('refused'))
+    expect(writer.localDocument).toBeNull()
   })
 
   it('stops for good when the server refuses access and retries after a dropped line', async () => {
@@ -401,6 +447,41 @@ describe('Collaboration', () => {
     expect(viewOf(editor).state.doc.textContent).toBe('')
     expect(editor.dom.querySelector('a[href^="javascript"]')).toBeNull()
     expect(JSON.stringify(editor.getJSON())).not.toContain('javascript')
+  })
+
+  it('keeps an accepted suggestion of someone else when undoing', async () => {
+    const server = createFakeServer(grants(() => server))
+    const tracked = async (collab: CollabProvider, user: { id: string; name: string }) => {
+      const element = document.createElement('div')
+      document.body.append(element)
+      const editor = await Editor.create(element, {
+        extensions: [
+          ...basicExtensions,
+          TrackChanges.configure({ user }),
+          Collaboration.configure({ provider: collab }),
+        ],
+      })
+      editors.push(editor)
+      return editor
+    }
+    const collab = provider(server, 'writer')
+    const editor = await tracked(collab, WRITER)
+    const other = await tracked(provider(server, 'other'), OTHER)
+    await vi.waitFor(() => expect(providers.every((item) => item.synced)).toBe(true))
+    other.commands.insertContent(
+      '<p>pay <ins data-vive-change="c1" data-author="u2" data-name="Lin" data-time="2026-11-20T10:00:00.000Z">now</ins></p>',
+    )
+    await vi.waitFor(() => expect(editor.query.changes()).toHaveLength(1))
+
+    expect(editor.commands.acceptChange('c1')).toBe(true)
+    await vi.waitFor(() => expect(other.query.changes()).toEqual([]))
+    editor.commands.undo()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(editor.query.changes()).toEqual([])
+    expect(other.query.changes()).toEqual([])
+    expect(editor.getText()).toBe('pay now')
+    expect(collab.status).toBe('connected')
   })
 
   it('writes suggestions under the signed-in user and undoes them in locked suggestion mode', async () => {

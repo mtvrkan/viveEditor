@@ -1,12 +1,13 @@
-import type { FoundItem } from '@viveeditor/core'
+import type { Editor, FoundItem } from '@viveeditor/core'
 import type { CommandAccess } from './commands.js'
 import type { DocumentMessages } from './doc-messages.js'
 import { h } from './dom.js'
 import { format, type MessageKey, type Messages } from './messages.js'
 import type { Popover } from './popover.js'
-import { displayShortcut } from './shortcut.js'
+import { displayShortcut, SHORTCUT_LIST_KEYS } from './shortcut.js'
 
 export interface DocumentPanelOptions {
+  editor?: Editor
   commands: CommandAccess
   messages: Messages
   text: DocumentMessages
@@ -47,19 +48,46 @@ const VAGUE_LINKS = new Set([
   'this link',
 ])
 
-const HEX = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i
+type Rgb = readonly [number, number, number]
 
-function channel(hex: string): number {
-  const value = Number.parseInt(hex, 16) / 255
-  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-}
+const HEX = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i
+const WHITE: Rgb = [255, 255, 255]
+const DARK_SURFACE: Rgb = [26, 29, 35]
+const DEFAULT_MARK: Rgb = [255, 242, 168]
+const DARK_INK_LUMINANCE = 0.405
+const WEIGHTS = [0.2126, 0.7152, 0.0722]
 
-export function contrastOnWhite(color: unknown): number | null {
+const layerOver = (color: unknown, base: Rgb): Rgb | null => {
   const match = typeof color === 'string' ? HEX.exec(color) : null
   if (!match) return null
-  const [red, green, blue] = [match[1], match[2], match[3]].map((part) => channel(part ?? '0'))
-  const luminance = 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0)
-  return 1.05 / (luminance + 0.05)
+  const value = Number.parseInt(match[1] ?? '0', 16)
+  const alpha = match[2] ? Number.parseInt(match[2], 16) / 255 : 1
+  return [16, 8, 0].map(
+    (shift, index) => ((value >> shift) & 255) * alpha + (base[index] ?? 0) * (1 - alpha),
+  ) as unknown as Rgb
+}
+
+const luminanceOf = (rgb: Rgb): number =>
+  rgb.reduce((sum, part, index) => {
+    const value = part / 255
+    const channel = value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+    return sum + (WEIGHTS[index] ?? 0) * channel
+  }, 0)
+
+function contrastOn(color: unknown, background: Rgb, dark: boolean): number | null {
+  const ink = layerOver(color, background)
+  if (!ink) return null
+  const text = dark ? Math.max(luminanceOf(ink), DARK_INK_LUMINANCE) : luminanceOf(ink)
+  const fill = luminanceOf(background)
+  return (Math.max(text, fill) + 0.05) / (Math.min(text, fill) + 0.05)
+}
+
+const isDark = (editor: Editor | undefined): boolean => {
+  const theme = editor?.dom.closest<HTMLElement>('.ve-root')?.dataset.theme
+  return (
+    theme === 'dark' ||
+    (theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches === true)
+  )
 }
 
 const found = (commands: CommandAccess, query: string, names: readonly string[]): FoundItem[] => {
@@ -73,7 +101,7 @@ const plain = (text: string): string =>
     .replace(/[\s.,:;!?…»«"'()-]+/g, ' ')
     .trim()
 
-export function findIssues(commands: CommandAccess): Issue[] {
+export function findIssues(commands: CommandAccess, dark = false): Issue[] {
   const issues: Issue[] = []
   const add = (
     kind: TextKey,
@@ -105,14 +133,45 @@ export function findIssues(commands: CommandAccess): Issue[] {
       add('checkTableHeader', node, false)
     }
   }
-  for (const mark of found(commands, 'findMarks', ['link', 'textColor'])) {
+  const marks = found(commands, 'findMarks', ['link', 'textColor', 'highlight'])
+  const highlights = marks.filter((mark) => mark.name === 'highlight')
+  const cells = marks.some((mark) => mark.name === 'textColor')
+    ? found(commands, 'findNodes', ['tableCell', 'tableHeader'])
+    : []
+  const surface = dark ? DARK_SURFACE : WHITE
+  const contrastIn = (mark: FoundItem): number | null => {
+    const cell = cells
+      .filter((node) => node.from < mark.from && node.to > mark.to)
+      .reduce<FoundItem | null>(
+        (inner, node) => (inner && inner.from > node.from ? inner : node),
+        null,
+      )
+    const base = layerOver(cell?.attrs.background, surface) ?? surface
+    const ratios: number[] = []
+    let covered = 0
+    for (const highlight of highlights) {
+      const overlap = Math.min(mark.to, highlight.to) - Math.max(mark.from, highlight.from)
+      if (overlap <= 0) continue
+      covered += overlap
+      const fill =
+        highlight.attrs.color == null ? DEFAULT_MARK : layerOver(highlight.attrs.color, base)
+      ratios.push(contrastOn(mark.attrs.color, fill ?? base, false) ?? Number.POSITIVE_INFINITY)
+    }
+    if (covered < mark.to - mark.from) {
+      ratios.push(contrastOn(mark.attrs.color, base, dark) ?? Number.POSITIVE_INFINITY)
+    }
+    const ratio = Math.min(...ratios)
+    return Number.isFinite(ratio) ? ratio : null
+  }
+  for (const mark of marks) {
+    if (mark.name === 'highlight') continue
     if (mark.name === 'link') {
       const text = plain(mark.text)
       if (text === '' || VAGUE_LINKS.has(text)) add('checkLinkText', mark, true)
       continue
     }
-    const ratio = contrastOnWhite(mark.attrs.color)
-    if (ratio !== null && ratio < 4.5 && mark.text.trim() !== '') {
+    const ratio = mark.text.trim() === '' ? null : contrastIn(mark)
+    if (ratio !== null && ratio < 4.5) {
       add('checkContrast', mark, true, { ratio: (Math.floor(ratio * 10) / 10).toFixed(1) })
     }
   }
@@ -173,8 +232,24 @@ function createShell(
   return { element, body, open, close, isOpen }
 }
 
+const NODE_VIEWS: Readonly<Record<string, string>> = { image: '.vive-image', embed: '.vive-embed' }
+
+const selectNode = (options: DocumentPanelOptions, item: FoundItem): boolean => {
+  const { editor, commands } = options
+  const selector = NODE_VIEWS[item.name]
+  if (!editor || !selector || !commands.has('selectAt')) return false
+  const index = found(commands, 'findNodes', [item.name]).findIndex(
+    (node) => node.from === item.from,
+  )
+  const target = index < 0 ? undefined : editor.dom.querySelectorAll(selector)[index]
+  if (!target || !commands.run('selectAt', target)) return false
+  const { from, to } = editor.getSelection()
+  return from === item.from && to === item.to
+}
+
 const goTo = (options: DocumentPanelOptions, item: FoundItem, select: boolean): void => {
   options.returnToEditor()
+  if (select && selectNode(options, item)) return
   if (select) options.commands.run('setTextSelection', item.from, item.to)
   else options.commands.run('setTextSelection', item.from + 1)
 }
@@ -218,7 +293,7 @@ export function createCheckPanel(options: DocumentPanelOptions): Popover {
   const summary = h('p', { class: 've-doc-summary', role: 'status' })
   const again = h('button', { type: 'button', class: 've-quiet ve-doc-again' }, [text.checkAgain])
   const render = (): void => {
-    const issues = findIssues(options.commands)
+    const issues = findIssues(options.commands, isDark(options.editor))
     summary.textContent =
       issues.length === 0 ? text.checkNone : format(text.checkCount, { count: issues.length })
     const list = h(
@@ -309,7 +384,7 @@ const SHORTCUT_GROUPS: readonly (readonly [TextKey, readonly ShortcutRow[]])[] =
     [
       { keys: 'Alt-F10', label: 'shortcutToolbar' },
       { keys: 'Esc, Tab', label: 'shortcutLeave' },
-      { keys: 'Alt-0', label: 'shortcutHelp' },
+      { keys: SHORTCUT_LIST_KEYS, label: 'shortcutHelp' },
     ],
   ],
 ]

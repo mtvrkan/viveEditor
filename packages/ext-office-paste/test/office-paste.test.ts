@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { Editor } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
 import { listExtensions } from '@viveeditor/ext-list'
@@ -22,6 +24,18 @@ function wordItem(list: string, level: number, marker: string, html: string): st
 }
 
 const word = (body: string): string => `${WORD_HEAD}${body}${WORD_TAIL}`
+
+function fixture(name: string): string {
+  return readFileSync(resolve(process.cwd(), '../../tests/fixtures/paste', name), 'utf8')
+}
+
+function indentsOf(html: string): Array<[string, string | null]> {
+  const body = new DOMParser().parseFromString(html, 'text/html').body
+  return [...body.querySelectorAll<HTMLElement>('p, h2')].map((block) => [
+    block.textContent?.trim() ?? '',
+    block.style.marginInlineStart || null,
+  ])
+}
 
 let editors: Editor[] = []
 
@@ -167,6 +181,56 @@ describe('cleanOfficeHtml for Google Docs and LibreOffice', () => {
       '<meta name="generator" content="LibreOffice 25.2"><p><span style="text-decoration: underline line-through">ikisi</span></p>'
 
     expect(cleanOfficeHtml(html)).toBe('<p><span style=""><u><s>ikisi</s></u></span></p>')
+  })
+})
+
+describe('cleanOfficeHtml indents', () => {
+  it('maps Word paragraph and heading indents to 36pt indent levels', () => {
+    const indents = indentsOf(cleanOfficeHtml(fixture('word-indent.html')))
+
+    expect(indents).toEqual([
+      ['Bir adım', '2em'],
+      ['İki adım', '4em'],
+      ['Bir buçuk adım', '4em'],
+      ['Çok derin', '16em'],
+      ['Santimetre', '2em'],
+      ['İlk satır girintisi', null],
+      ['Girintili başlık', '2em'],
+      ['Liste maddesi', null],
+    ])
+  })
+
+  it('removes the Word margin it converted', () => {
+    const html = cleanOfficeHtml(fixture('word-indent.html'))
+
+    expect(html).not.toMatch(/margin-left/i)
+    expect(html).toContain('<ul><li><p>Liste maddesi</p></li></ul>')
+  })
+
+  it('maps Google Docs indents in pt, px and in and leaves list items alone', () => {
+    const indents = indentsOf(cleanOfficeHtml(fixture('google-docs-indent.html')))
+
+    expect(indents).toEqual([
+      ['Bir adım', '2em'],
+      ['İki adım', '4em'],
+      ['İnç', '2em'],
+      ['İlk satır girintisi', null],
+      ['Liste maddesi', null],
+    ])
+  })
+
+  it('keeps margins below half a step and leaves other HTML untouched', () => {
+    const docs = cleanOfficeHtml(
+      '<b id="docs-internal-guid-1"><p style="margin-left: 17pt">az</p><p style="margin-left: -36pt">eksi</p></b>',
+    )
+
+    expect(indentsOf(docs)).toEqual([
+      ['az', null],
+      ['eksi', null],
+    ])
+    expect(cleanOfficeHtml('<p style="margin-left: 36pt">x</p>')).toBe(
+      '<p style="margin-left: 36pt">x</p>',
+    )
   })
 })
 

@@ -14,6 +14,7 @@ const packages = readdirSync(root('packages'))
   }))
   .filter(({ pkg }) => !pkg.private)
 
+const REQUIRE_ESM = ['cjs-resolves-to-esm']
 const SVELTE_COMPONENT_TYPES = { '@viveeditor/svelte': ['internal-resolution-error'] }
 
 const out = mkdtempSync(join(tmpdir(), 'viveeditor-pack-'))
@@ -60,18 +61,19 @@ try {
       (entry) => !/\.(css|json)$/.test(entry),
     )
     if (entrypoints.length > 0) {
-      const ignored = SVELTE_COMPONENT_TYPES[pkg.name] ?? []
+      const ignored = [...REQUIRE_ESM, ...(SVELTE_COMPONENT_TYPES[pkg.name] ?? [])]
       const types = run(
         bin('attw'),
         [
           tarball,
           '--profile',
-          'esm-only',
+          'node16',
           '--format',
           'ascii',
           '--entrypoints',
           ...entrypoints,
-          ...(ignored.length > 0 ? ['--ignore-rules', ...ignored] : []),
+          '--ignore-rules',
+          ...ignored,
         ],
         cwd,
       )

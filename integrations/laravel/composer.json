@@ -18,7 +18,12 @@
     "viveeditor/sanitizer": "^0.1"
   },
   "require-dev": {
+    "ext-gd": "*",
     "orchestra/testbench": "^10.0 || ^11.0"
+  },
+  "suggest": {
+    "ext-gd": "Needed for image uploads: every uploaded image is decoded and encoded again.",
+    "ext-exif": "Turns JPEG photos upright from their orientation tag before the tag is removed."
   },
   "repositories": [
     {

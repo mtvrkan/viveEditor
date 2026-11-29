@@ -36,7 +36,6 @@ final class FormattingGuard
         'table' => true, 'td' => true, 'th' => true, 'tr' => true, 'tbody' => true, 'thead' => true, 'tfoot' => true,
         'colgroup' => true, 'iframe' => true,
     ];
-    private const SPACE = " \t\n\f\r";
     private const VOID = [
         'area' => true, 'base' => true, 'basefont' => true, 'bgsound' => true, 'br' => true, 'col' => true,
         'embed' => true, 'frame' => true, 'hr' => true, 'image' => true, 'img' => true, 'input' => true,
@@ -111,12 +110,6 @@ final class FormattingGuard
         return $keys[$key] <= self::SAME_ENTRIES;
     }
 
-    private static function next(string $html, string $needle, int $from): int
-    {
-        $found = strpos($html, $needle, $from);
-        return $found === false ? strlen($html) : $found;
-    }
-
     private function scan(string $html): bool
     {
         $length = strlen($html);
@@ -133,11 +126,11 @@ final class FormattingGuard
             $index = $open;
             $next = $html[$index + 1] ?? '';
             if (str_starts_with(substr($html, $index, 4), '<!--')) {
-                $index = self::commentEnd($html, $index + 4);
+                $index = HtmlTokens::commentEnd($html, $index + 4);
                 continue;
             }
             if ($next === '!' || $next === '?') {
-                $index = self::afterBogus($html, $index + 2);
+                $index = HtmlTokens::afterBogus($html, $index + 2);
                 continue;
             }
             if ($next === '/') {
@@ -150,10 +143,10 @@ final class FormattingGuard
                     return !$this->onText('</');
                 }
                 if (!ctype_alpha($first)) {
-                    $index = self::afterBogus($html, $index + 2);
+                    $index = HtmlTokens::afterBogus($html, $index + 2);
                     continue;
                 }
-                $tag = self::readTag($html, $index + 2);
+                $tag = HtmlTokens::readTag($html, $index + 2);
                 if ($tag === null) {
                     return false;
                 }
@@ -170,7 +163,7 @@ final class FormattingGuard
                 $index++;
                 continue;
             }
-            $tag = self::readTag($html, $index + 1);
+            $tag = HtmlTokens::readTag($html, $index + 1);
             if ($tag === null) {
                 return false;
             }
@@ -191,11 +184,7 @@ final class FormattingGuard
             }
             $index = $after;
             if (isset(self::RAW_TEXT[$name])) {
-                $close = $name === 'script'
-                    ? self::scriptEnd($html, $index)
-                    : (preg_match('~</' . $name . '[\t\n\f\r />]~i', $html, $match, PREG_OFFSET_CAPTURE, $index) === 1
-                        ? $match[0][1]
-                        : null);
+                $close = HtmlTokens::rawTextEnd($html, $name, $index);
                 if ($close === null) {
                     return false;
                 }
@@ -203,29 +192,6 @@ final class FormattingGuard
             }
         }
         return false;
-    }
-
-    private static function scriptEnd(string $html, int $index): ?int
-    {
-        $state = 'data';
-        while (preg_match('~<!--|-->|</script(?=[\t\n\f\r />])|<script(?=[\t\n\f\r />])~i', $html, $match, PREG_OFFSET_CAPTURE, $index) === 1) {
-            [$token, $position] = $match[0];
-            $token = strtolower($token);
-            $index = $position + ($token === '<!--' ? 2 : strlen($token));
-            if ($token === '<!--' && $state === 'data') {
-                $state = 'escaped';
-            } elseif ($token === '-->' && $state !== 'data') {
-                $state = 'data';
-            } elseif ($token === '</script') {
-                if ($state !== 'double') {
-                    return $position;
-                }
-                $state = 'escaped';
-            } elseif ($token === '<script' && $state === 'escaped') {
-                $state = 'double';
-            }
-        }
-        return null;
     }
 
     private function exceeded(): bool
@@ -327,12 +293,12 @@ final class FormattingGuard
             $nameLength = strspn($html, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', $start);
             $end = $start + $nameLength;
             $name = strtolower(substr($html, $start, $nameLength));
-            $delimited = $end >= $length || str_contains(self::SPACE . '/>', $html[$end]);
+            $delimited = $end >= $length || str_contains(HtmlTokens::SPACE . '/>', $html[$end]);
             $isFormatting = $nameLength > 0 && $delimited && isset(self::FORMATTING[$name]);
             if ($isFormatting && !$closing) {
-                $nextClose = $nextClose >= $end ? $nextClose : self::next($html, '>', $end);
-                $nextDouble = $nextDouble >= $end ? $nextDouble : self::next($html, '"', $end);
-                $nextSingle = $nextSingle >= $end ? $nextSingle : self::next($html, "'", $end);
+                $nextClose = $nextClose >= $end ? $nextClose : HtmlTokens::next($html, '>', $end);
+                $nextDouble = $nextDouble >= $end ? $nextDouble : HtmlTokens::next($html, '"', $end);
+                $nextSingle = $nextSingle >= $end ? $nextSingle : HtmlTokens::next($html, "'", $end);
                 $quoted = min($nextDouble, $nextSingle) < $nextClose || $nextClose === $length;
                 $attributes = $quoted || $nextClose - $end > self::KEY_LIMIT
                     ? null
@@ -355,70 +321,6 @@ final class FormattingGuard
             }
         }
         return false;
-    }
-
-    private static function commentEnd(string $html, int $index): int
-    {
-        if (($html[$index] ?? '') === '>') {
-            return $index + 1;
-        }
-        if (substr($html, $index, 2) === '->') {
-            return $index + 2;
-        }
-        $dash = strpos($html, '-->', $index);
-        $bang = strpos($html, '--!>', $index);
-        if ($dash === false && $bang === false) {
-            return strlen($html);
-        }
-        if ($bang === false || ($dash !== false && $dash < $bang)) {
-            return $dash + 3;
-        }
-        return $bang + 4;
-    }
-
-    private static function afterBogus(string $html, int $index): int
-    {
-        $close = strpos($html, '>', $index);
-        return $close === false ? strlen($html) : $close + 1;
-    }
-
-    private static function readTag(string $html, int $index): ?array
-    {
-        $length = strlen($html);
-        $nameLength = strcspn($html, self::SPACE . '/>', $index);
-        $name = strtolower(substr($html, $index, $nameLength));
-        $index += $nameLength;
-        while ($index < $length) {
-            $char = $html[$index];
-            if (str_contains(self::SPACE, $char) || $char === '/') {
-                $index++;
-                continue;
-            }
-            if ($char === '>') {
-                return [$name, $index + 1];
-            }
-            $index += 1 + strcspn($html, self::SPACE . '/>=', $index + 1);
-            $index += strspn($html, self::SPACE, $index);
-            if (($html[$index] ?? '') !== '=') {
-                continue;
-            }
-            $index++;
-            $index += strspn($html, self::SPACE, $index);
-            $quote = $html[$index] ?? '';
-            if ($quote === '"' || $quote === "'") {
-                $close = strpos($html, $quote, $index + 1);
-                if ($close === false) {
-                    return null;
-                }
-                $index = $close + 1;
-                continue;
-            }
-            if ($quote === '>') {
-                return [$name, $index + 1];
-            }
-            $index += strcspn($html, self::SPACE . '>', $index);
-        }
-        return null;
     }
 
     private function top(): string
@@ -454,7 +356,7 @@ final class FormattingGuard
     {
         return !isset(self::TABLE_PARTS[$this->top()])
             || $this->openFormatting === 0
-            || strspn($text, self::SPACE) === strlen($text);
+            || strspn($text, HtmlTokens::SPACE) === strlen($text);
     }
 
     private static function isOrdinary(string $name): bool

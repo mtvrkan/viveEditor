@@ -11,15 +11,13 @@ use Viveeditor\Sanitizer\SanitizeException;
 
 final class ViveHtml implements CastsAttributes
 {
-    private const STORAGE = ['comments' => 'keep', 'suggestions' => 'keep'];
-
     public function get(Model $model, string $key, mixed $value, array $attributes): ?string
     {
         if ($value === null) {
             return null;
         }
         try {
-            return app(ViveEditor::class)->sanitize((string) $value, self::STORAGE);
+            return app(ViveEditor::class)->sanitize((string) $value, ViveEditor::STORAGE_OPTIONS);
         } catch (SanitizeException $error) {
             report($error);
             return '';
@@ -28,6 +26,6 @@ final class ViveHtml implements CastsAttributes
 
     public function set(Model $model, string $key, mixed $value, array $attributes): ?string
     {
-        return $value === null ? null : app(ViveEditor::class)->sanitize((string) $value, self::STORAGE);
+        return $value === null ? null : app(ViveEditor::class)->sanitize((string) $value, ViveEditor::STORAGE_OPTIONS);
     }
 }

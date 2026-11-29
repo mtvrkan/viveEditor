@@ -12,6 +12,8 @@ export interface PresenceMessages {
   offlineDetail: string
   refused: string
   refusedDetail: string
+  diverged: string
+  divergedDetail: string
   denied: string
   deniedDetail: string
   reset: string
@@ -42,6 +44,9 @@ const PRESENCE_MESSAGES: Record<Locale, PresenceMessages> = {
     refused: 'Değişiklik reddedildi',
     refusedDetail:
       'Sunucu son değişikliğinizi kabul etmedi ve bağlantıyı kapattı. Ortak sürümle devam etmek için sayfayı yenileyin.',
+    diverged: 'Eşitlenemedi — metninizi kopyalayın',
+    divergedDetail:
+      'Sunucu, bu kopyanın dayandığı değişiklikleri artık bilmiyor ve kabul etmedi. Metniniz yalnızca bu cihazda duruyor: sayfayı yenilemeden önce kopyalayın.',
     denied: 'Erişim yok',
     deniedDetail: 'Bu belgeye artık erişiminiz yok.',
     reset: 'Yenileyin',
@@ -72,6 +77,9 @@ const PRESENCE_MESSAGES: Record<Locale, PresenceMessages> = {
     refused: 'Change refused',
     refusedDetail:
       'The server did not accept your last change and closed the connection. Reload the page to continue with the shared copy.',
+    diverged: 'Out of sync — copy your text',
+    divergedDetail:
+      'The server no longer has the changes this copy is built on and refused them. Your text is kept only on this device: copy it before you reload the page.',
     denied: 'No access',
     deniedDetail: 'You no longer have access to this document.',
     reset: 'Reload',

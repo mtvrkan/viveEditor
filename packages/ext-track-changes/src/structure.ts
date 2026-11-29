@@ -68,3 +68,53 @@ export function removeEmptyBlock(transaction: Transaction, blockPos: number): bo
   }
   return transaction.steps.length > steps
 }
+
+function textblocks(doc: ProseMirrorNode): number {
+  let count = 0
+  doc.descendants((node) => {
+    if (node.isTextblock) count += 1
+    return !node.isTextblock
+  })
+  return count
+}
+
+export function clearSplitBreaks(
+  transaction: Transaction,
+  user: string | null,
+  suggesting: boolean,
+): boolean {
+  const { doc } = transaction
+  const found = new Set<number>()
+  transaction.mapping.maps.forEach((map, index) => {
+    const later = transaction.mapping.slice(index + 1)
+    map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
+      const from = Math.max(0, later.map(newStart, -1) - 1)
+      const to = Math.min(doc.content.size, later.map(newEnd, 1) + 1)
+      doc.nodesBetween(from, to, (node, pos) => {
+        if (!node.isTextblock) return true
+        const change = node.attrs[BREAK_ATTRIBUTE] as { author?: unknown } | null | undefined
+        if (node.content.size === 0 && change && change.author !== user) found.add(pos)
+        return false
+      })
+    })
+  })
+  if (found.size === 0 || textblocks(doc) <= textblocks(transaction.before)) return false
+  let changed = false
+  for (const pos of found) {
+    if (!suggesting) {
+      transaction.setNodeAttribute(pos, BREAK_ATTRIBUTE, null)
+      changed = true
+      continue
+    }
+    const next = doc.nodeAt(pos + 2)
+    const own = next?.attrs[BREAK_ATTRIBUTE] as { author?: unknown; kind?: unknown } | null
+    if (!next?.isTextblock || own?.kind !== 'insert' || own.author !== user) continue
+    const split = transaction.before.nodeAt(transaction.mapping.invert().map(pos))
+    if (!split?.content.eq(next.content)) continue
+    const foreign: unknown = doc.nodeAt(pos)?.attrs[BREAK_ATTRIBUTE]
+    transaction.setNodeAttribute(pos, BREAK_ATTRIBUTE, own)
+    transaction.setNodeAttribute(pos + 2, BREAK_ATTRIBUTE, foreign)
+    changed = true
+  }
+  return changed
+}

@@ -1,4 +1,10 @@
-import { cleanAttribute, defineExtension, type Extension, getNodeType } from '@viveeditor/core'
+import {
+  cleanAttribute,
+  defineExtension,
+  type Extension,
+  getNodeType,
+  limitDepth,
+} from '@viveeditor/core'
 import { chainCommands, exitCode, lift, setBlockType, wrapIn } from 'prosemirror-commands'
 import { InputRule, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules'
 import { Fragment } from 'prosemirror-model'
@@ -99,17 +105,18 @@ export const Blockquote: Extension<NoOptions> = defineExtension({
     },
   }),
   commands: ({ schema }) => ({
-    toggleBlockquote: () => (state, dispatch, view) => {
-      const blockquote = getNodeType(schema, 'blockquote')
-      const { $from } = state.selection
-      for (let depth = $from.depth; depth > 0; depth--) {
-        if ($from.node(depth).type === blockquote) return lift(state, dispatch)
-      }
-      return wrapIn(blockquote)(state, dispatch, view)
-    },
+    toggleBlockquote: () =>
+      limitDepth((state, dispatch, view) => {
+        const blockquote = getNodeType(schema, 'blockquote')
+        const { $from } = state.selection
+        for (let depth = $from.depth; depth > 0; depth--) {
+          if ($from.node(depth).type === blockquote) return lift(state, dispatch)
+        }
+        return wrapIn(blockquote)(state, dispatch, view)
+      }),
   }),
   keymap: ({ schema }) => ({
-    'Mod-Shift-b': wrapIn(getNodeType(schema, 'blockquote')),
+    'Mod-Shift-b': limitDepth(wrapIn(getNodeType(schema, 'blockquote'))),
   }),
   inputRules: ({ schema }) => [wrappingInputRule(/^\s*>\s$/, getNodeType(schema, 'blockquote'))],
 })

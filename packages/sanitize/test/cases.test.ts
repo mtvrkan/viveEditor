@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { hasCrowdedTag } from '../src/guard.js'
 import { SanitizeError, type SanitizeOptions, sanitizeHtml } from '../src/index.js'
 import { unsafeParts } from './safety.js'
 
@@ -138,10 +139,19 @@ describe('sanitizeHtml', () => {
   it.each([
     ['one tag with many attributes', `<p${' a=1'.repeat(65)}>x</p>`],
     ['attributes hidden behind a quoted >', `<p a=">"${' b'.repeat(70)}>x</p>`],
+    [
+      'attributes after a tag opened in a long quoted value',
+      `<p title="${'y'.repeat(100_000)}<b${' a'.repeat(70)}>x</p>`,
+    ],
     ['deep nesting', '<div>'.repeat(600)],
     ['nested unknown end tags', `${'<span>'.repeat(20_000)}${'</y>'.repeat(20_000)}`],
     ['nesting deep enough to crash the PHP parser', '<div>'.repeat(99_000)],
     ['tables nested in cells', '<table><td>'.repeat(49_000)],
+    [
+      'unknown end tags under deep nesting',
+      `</x>${'<span>'.repeat(500)}${'</zz>'.repeat(380_000)}`,
+    ],
+    ['list end tags under deep nesting', `</x>${'<div>'.repeat(500)}${'</li>'.repeat(380_000)}`],
     ['more closing paragraphs than the element budget', '</p>'.repeat(110_000)],
     ['a template', `<template>${'<p><b c=1>x</p>'.repeat(10)}`],
     [
@@ -155,6 +165,52 @@ describe('sanitizeHtml', () => {
 
     expect(run).toThrow(expect.objectContaining({ code: 'TOO_COMPLEX' }))
     expect(performance.now() - started).toBeLessThan(QUICK_MS)
+  })
+
+  it.each([
+    [
+      'text moved out of a table past many siblings',
+      `${'<br>'.repeat(99_000)}<table>${'a '.repeat(700_000)}`,
+    ],
+    [
+      'text moved out of a table under deep formatting',
+      `<table>${'<b>'.repeat(400)}${'a '.repeat(700_000)}`,
+    ],
+    [
+      'elements moved out of a table past many siblings',
+      `${'<br>'.repeat(49_000)}<table>${'<br>'.repeat(49_000)}`,
+    ],
+  ])('finishes %s quickly', (_name, input) => {
+    const started = performance.now()
+
+    try {
+      sanitizeHtml(input)
+    } catch (error) {
+      expect(error).toEqual(expect.objectContaining({ code: 'TOO_COMPLEX' }))
+    }
+
+    expect(performance.now() - started).toBeLessThan(QUICK_MS)
+  })
+
+  it('scans long quoted attribute values without walking them', () => {
+    const value = 'z'.repeat(2 * 1024 * 1024)
+    const started = performance.now()
+
+    const double = hasCrowdedTag(`<img alt="${value}"${' a'.repeat(10)}>`, 64)
+    const single = hasCrowdedTag(`<img alt='${value}'${' a'.repeat(10)}>`, 64)
+
+    expect([double, single]).toEqual([false, false])
+    expect(performance.now() - started).toBeLessThan(50)
+  })
+
+  it('keeps the quoted value scan linear when every character is followed by an open bracket', () => {
+    const input = `<a x="${'1<'.repeat(999_990)}`
+    const started = performance.now()
+
+    const crowded = hasCrowdedTag(input, 64)
+
+    expect(crowded).toBe(false)
+    expect(performance.now() - started).toBeLessThan(1000)
   })
 
   it('refuses more opening tags than maxTags and accepts exactly maxTags', () => {

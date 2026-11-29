@@ -1,6 +1,7 @@
 import type { Editor } from '@viveeditor/core'
 import type { Bubble } from './bubble.js'
 import type { Listen } from './lifecycle.js'
+import { isApple } from './shortcut.js'
 import type { SlashMenu } from './slash-menu.js'
 import type { Toolbar } from './toolbar.js'
 
@@ -37,7 +38,7 @@ export function bindEditorKeys(options: EditorKeysOptions): void {
     if (slash.handleKey(event) || options.pluginKey(event)) return 'schedule'
     const key = event.key.toLowerCase()
     if (event.altKey && event.key === 'F10' && toolbar.focusTarget()) return 'toolbar'
-    if (event.altKey && !event.metaKey && !event.ctrlKey && event.code === 'Digit0') {
+    if (event.altKey && !event.metaKey && event.ctrlKey === isApple && event.code === 'Digit0') {
       return hasTool('shortcuts') ? 'shortcuts' : null
     }
     if (!(event.metaKey || event.ctrlKey) || event.altKey) return null

@@ -1,4 +1,4 @@
-import { h as DocumentMessages, t as panel_kit_d_exports } from "./panel-kit.chunk.js";
+import { c as ReadabilityFormula, l as TextMeasure, o as MIN_WORDS_FOR_SCORE, s as ReadabilityBand, t as panel_kit_d_exports, u as measureText, x as DocumentMessages } from "./panel-kit.chunk.js";
 import { a as Messages, i as MessageKey, n as Locale, o as resolveLocale, r as MESSAGES } from "./commands.chunk.js";
 import { a as DocumentThreads, c as DocxThread, d as MarkdownModule, f as safeFileName, i as UiPluginInstance, l as FileImageUploader, n as UiPlugin, o as DocxComment, r as UiPluginHost, s as DocxModule, t as SlashEntry, u as FileOptions } from "./plugins.chunk.js";
 import { Editor } from "@viveeditor/core";
@@ -30,20 +30,6 @@ type PanelKit = typeof panel_kit_d_exports;
 type PanelKitLoader = () => Promise<PanelKit>;
 type PanelSource = PanelKit | PanelKitLoader;
 export declare function normalizeHref(value: string): string;
-type ReadabilityFormula = "atesman" | "flesch";
-type ReadabilityBand = 0 | 1 | 2 | 3 | 4;
-interface TextMeasure {
-  words: number;
-  characters: number;
-  sentences: number;
-  syllables: number;
-  averageSentence: number;
-  readingMinutes: number;
-  score: number | null;
-  band: ReadabilityBand | null;
-}
-export declare const MIN_WORDS_FOR_SCORE = 10;
-export declare function measureText(text: string, formula?: ReadabilityFormula): TextMeasure;
 interface PrintOptions {
   title?: string;
   css?: string;
@@ -77,4 +63,4 @@ interface EditorUI {
   destroy(): void;
 }
 export declare function createUI(editor: Editor, options?: UiOptions): EditorUI;
-export { type Autosave, type AutosaveDraft, type AutosaveOptions, type AutosaveStatus, type ContextMenuMode, type DocumentMessages, type DocumentThreads, type DocxComment, type DocxModule, type DocxThread, type EditorUI, type FileImageUploader, type FileOptions, type Locale, MESSAGES, type MarkdownModule, type MessageKey, type Messages, type PanelKit, type PanelKitLoader, type PanelSource, type PrintOptions, type ReadabilityBand, type ReadabilityFormula, type SlashEntry, type TextMeasure, type UiOptions, type UiPlugin, type UiPluginHost, type UiPluginInstance, type UiTheme, resolveLocale, safeFileName };
+export { type Autosave, type AutosaveDraft, type AutosaveOptions, type AutosaveStatus, type ContextMenuMode, type DocumentMessages, type DocumentThreads, type DocxComment, type DocxModule, type DocxThread, type EditorUI, type FileImageUploader, type FileOptions, type Locale, MESSAGES, MIN_WORDS_FOR_SCORE, type MarkdownModule, type MessageKey, type Messages, type PanelKit, type PanelKitLoader, type PanelSource, type PrintOptions, type ReadabilityBand, type ReadabilityFormula, type SlashEntry, type TextMeasure, type UiOptions, type UiPlugin, type UiPluginHost, type UiPluginInstance, type UiTheme, measureText, resolveLocale, safeFileName };

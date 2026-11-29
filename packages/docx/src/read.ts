@@ -149,6 +149,8 @@ const HIGHLIGHTS: Record<string, string> = {
 const CODE_CHARACTER_STYLES = new Set(['code char', 'html code', 'verbatim char', 'source text'])
 const MIN_HALF_POINTS = 12
 const MAX_HALF_POINTS = 192
+const INDENT_TWIPS = 720
+const MAX_INDENT = 8
 const ALIGNMENTS: Record<string, string> = {
   center: 'center',
   right: 'right',
@@ -318,7 +320,10 @@ interface StyleSheet {
 }
 
 function readSize(rPr: Element | null): number | null {
-  const value = wAttr(child(rPr, NS.w, 'sz'), 'val')
+  const complex = onOff(child(rPr, NS.w, 'rtl')) || onOff(child(rPr, NS.w, 'cs'))
+  const value =
+    wAttr(child(rPr, NS.w, 'sz'), 'val') ??
+    (complex ? wAttr(child(rPr, NS.w, 'szCs'), 'val') : null)
   return value !== null && /^[0-9]{1,4}$/.test(value) ? Number(value) : null
 }
 
@@ -865,11 +870,19 @@ class Reader {
     const rule = wAttr(spacing, 'lineRule')
     const lineHeight =
       rule === null || rule === 'auto' ? LINE_HEIGHTS.get(wAttr(spacing, 'line') ?? '') : undefined
+    const ind = child(pPr, NS.w, 'ind')
+    const twips = Number(wAttr(ind, 'start') ?? wAttr(ind, 'left'))
+    const listed = numId && numId !== '0' && !heading
+    const indent =
+      listed || style?.listParagraph || !(twips > 0)
+        ? 0
+        : Math.min(MAX_INDENT, Math.round(twips / INDENT_TWIPS))
     let change = incoming
     const text = (): HTMLElement => {
       const block = this.doc.createElement(heading ? `h${heading}` : 'p')
       if (align) block.style.setProperty('text-align', align)
       if (lineHeight) block.style.setProperty('line-height', lineHeight)
+      if (indent) block.style.setProperty('margin-inline-start', `${indent * 2}em`)
       if (change) {
         block.setAttribute('data-vive-break', change.kind)
         setChange(block, change)
@@ -877,7 +890,7 @@ class Reader {
       }
       return block
     }
-    if (numId && numId !== '0' && !heading) {
+    if (listed) {
       const block = text()
       block.append(...content.childNodes)
       target.listItem(block, numId, ilvl, this.listLevel(numId, ilvl))

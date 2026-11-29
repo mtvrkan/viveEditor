@@ -283,6 +283,23 @@ describe('toMarkdown', () => {
 
     expect(toMarkdown(editor)).toBe('yalnız metin')
   })
+
+  it('keeps the text of formatting Markdown has no syntax for', async () => {
+    const editor = await editorWith(
+      [
+        '<p style="margin-inline-start: 4em">girintili <span style="font-size: 18pt">büyük</span></p>',
+        '<h2 style="margin-inline-start: 2em">başlık</h2>',
+        '<figure data-align="right"><img src="https://example.com/a.png" alt="g"></figure>',
+        '<table><tbody><tr><td style="background-color: #cde8ff"><p>renkli</p></td></tr></tbody></table>',
+      ].join(''),
+    )
+
+    const markdown = toMarkdown(editor)
+
+    expect(markdown).toBe(
+      'girintili büyük\n\n## başlık\n\n![g](https://example.com/a.png)\n\n|  |\n| --- |\n| renkli |',
+    )
+  })
 })
 
 describe('looksLikeMarkdown', () => {

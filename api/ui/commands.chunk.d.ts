@@ -89,6 +89,9 @@ interface Messages {
   draftRestore: string;
   draftDiscard: string;
   draftRestored: string;
+  saveSaved: string;
+  saveSaving: string;
+  saveUnsaved: string;
   sourceLabel: string;
   file: string;
   fileOpen: string;

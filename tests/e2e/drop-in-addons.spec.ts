@@ -92,6 +92,22 @@ test('refuses an add-on whose content does not match its integrity hash', async 
   await expect(page.locator(`script[src="${CDN}viveeditor.docx.iife.js"]`)).toHaveCount(0)
 })
 
+test('opens the readability panel from the panels add-on on first use', async ({ page }) => {
+  const requested = await serveCdn(page)
+  await openDropIn(page)
+  await page.getByRole('textbox', { name: 'Makale' }).fill('Merhaba dünya')
+  expect(requested).not.toContain('viveeditor.panels.iife.js')
+
+  await page.getByRole('button', { name: /kelime\. Metin ölçümü$/ }).click()
+
+  const panel = page.getByRole('dialog', { name: 'Metin ölçümü' })
+  await expect(panel).toBeVisible()
+  await expect(panel).toBeFocused()
+  expect(requested.filter((name) => name === 'viveeditor.panels.iife.js')).toHaveLength(1)
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+})
+
 test('leaves the File menu out for data-files="false"', async ({ page }) => {
   await serveCdn(page)
   await openDropIn(page, '<textarea data-editor data-files="false"></textarea>')

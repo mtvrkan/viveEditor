@@ -65,6 +65,8 @@ The canonical storage format is ProseMirror JSON (`editor.getJSON()`); HTML (`ed
 
 From 1.0, `editor.getJSON()` writes a `schemaVersion` number at the root of the document. JSON without it is read as content saved by 0.x and loads as before. JSON saved with a newer schema than the editor knows is refused with a `ViveEditorError` whose code is `SCHEMA_TOO_NEW`, instead of loading with parts missing; `commands.replaceContent` and `commands.insertContent` return `false` for it. Update the editor before you open content saved by a newer version.
 
+While you write, the editor keeps content at most `MAX_EDIT_DEPTH` (32) levels deep: Tab in a list, a blockquote or a table that would go deeper does nothing, and `commands.insertContent`, `commands.replaceContent` and paste move blocks that would land deeper up a level, keeping all their text in order. A change that still goes deeper is dropped and reported to `error` listeners as a `ViveEditorError` with the code `TOO_DEEP`. Saved content up to 256 levels deep still opens through `setContent` and can be edited, but not made deeper.
+
 The test suite keeps a document saved by 0.1.0, as HTML, JSON and Markdown, and checks that every release reads the HTML and JSON back as the same document.
 
 ## The public API is recorded
@@ -94,7 +96,7 @@ Stored HTML and JSON need no change. Check these points when you update:
 1. **Update every package together**, to the same version: `viveeditor`, all `@viveeditor/*` packages and your framework component.
 2. **Update the server sanitizer at the same time.** 1.0 adds font sizes, superscript and subscript, paragraph indent, image captions and alignment, and table cell colours. An older `@viveeditor/sanitize` or `viveeditor/sanitizer` removes them when the content is saved.
 3. **New tools in the toolbar.** The toolbar now offers clear formatting, format painter, font size, superscript and subscript, indent, special characters, outline, accessibility check, keyboard shortcuts and full screen. Leave out any of them with the `exclude` option, see [Toolbar and shortcuts](/en/docs/toolbar-and-shortcuts/).
-4. **Alt+0 opens the shortcut list.** On a Mac, Option+0 types `º` on many keyboard layouts. If your users need that character, add `'shortcuts'` to `exclude`.
+4. **Alt+0 opens the shortcut list.** On a Mac it is Control+Option+0, because Option+0 types `º` on many keyboard layouts. Add `'shortcuts'` to `exclude` to leave the list out.
 5. **JSON carries `schemaVersion`.** `editor.getJSON()` now writes `schemaVersion: 1` at the root. If you validate stored JSON against your own strict schema, allow this field.
 6. **Markdown links to videos are complete.** Markdown export now keeps a Vimeo private link part and a YouTube or Vimeo start time, for example `https://vimeo.com/76979871/abcdef12`. Earlier exports pointed to the bare video.
 7. **CDN users**: load the new version's script and `viveeditor.css` from the same exact-version folder. If you host the files yourself, copy every file in `dist/`, the add-ons included.

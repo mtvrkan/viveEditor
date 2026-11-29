@@ -19,6 +19,7 @@ import { MESSAGES, type Messages, resolveLocale } from './messages.js'
 import { bindToolClicks, createPanelRouter } from './panels.js'
 import { createPasteOptions } from './paste-options.js'
 import { startPlugins } from './plugins.js'
+import { createSaveStatus } from './save-status.js'
 import { createSlashMenu } from './slash-menu.js'
 import { createSourceView } from './source-view.js'
 import { createToolButton, markSourceState, syncToolButtons } from './tool-button.js'
@@ -226,6 +227,9 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
     status,
     listen,
     closeFloating: () => closeFloating(),
+    panels: options.panels ?? loadPanelKit,
+    loadKit: formatTools.loadKit,
+    report,
   })
 
   function closeFloating(): void {
@@ -261,10 +265,14 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
   const draftBar = autosave
     ? createDraftBar(autosave, messages, locale, host.announce, returnToEditor)
     : null
-  if (autosave && draftBar) {
+  const saveStatus = autosave ? createSaveStatus(autosave, messages) : null
+  if (autosave && draftBar && saveStatus) {
     root.insertBefore(draftBar.element, editor.dom)
+    countButton.before(saveStatus.element)
     lifecycle.add(autosave.onChange(draftBar.sync))
+    lifecycle.add(autosave.onChange(saveStatus.sync))
     draftBar.sync()
+    saveStatus.sync()
   }
 
   let focused = false
@@ -338,7 +346,7 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
 
   bindKeyboardInset(root, listen)
 
-  layout.observe([root, block.button, countButton])
+  layout.observe([root, block.button, countButton, ...(saveStatus ? [saveStatus.element] : [])])
 
   const setFocused = (value: boolean): void => {
     focused = value
@@ -366,6 +374,7 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
     lifecycle.dispose()
     autosave?.destroy()
     draftBar?.element.remove()
+    saveStatus?.element.remove()
     for (const unsubscribe of unsubscribers) unsubscribe()
     slash.destroy()
     plugins.destroy()

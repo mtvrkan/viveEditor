@@ -103,11 +103,11 @@ Bunlardan istemediklerinizi `exclude: ['fontFamily', 'fontSize', 'lineHeight']` 
 - alt metni olmayan bir görsel ya da başlığı olmayan bir video;
 - başlık satırı olmayan bir tablo;
 - metni olmayan ya da "buraya tıklayın" gibi belirsiz metinli bir bağlantı;
-- beyaz sayfada karşıtlığı 4,5:1'in altında kalan bir yazı rengi.
+- arkasındaki zemine göre karşıtlığı 4,5:1'in altında kalan bir yazı rengi: sayfa, tablo hücresinin rengi ya da vurgu. Koyu tema açıkken sayfa koyu zemindir.
 
-Sorunun yanındaki "Göster" onu metinde seçer; "Yeniden denetle" değişikliklerinizden sonra denetimi tekrarlar. Denetim yazara yardım eder, tam bir incelemenin yerini tutmaz; karşıtlık yalnızca beyaza göre ölçülür.
+Sorunun yanındaki "Göster" onu metinde seçer; alt metni ya da başlığı olmayan görselde ve videoda nesnenin tamamını seçer. "Yeniden denetle" değişikliklerinizden sonra denetimi tekrarlar. Denetim yazara yardım eder, tam bir incelemenin yerini tutmaz.
 
-**Klavye kısayolları** yüklü araçların kısayollarını işletim sisteminize uygun tuşlarla gösterir. Metindeyken <kbd>Alt</kbd>+<kbd>0</kbd> listeyi açar.
+**Klavye kısayolları** yüklü araçların kısayollarını işletim sisteminize uygun tuşlarla gösterir. Metindeyken <kbd>Alt</kbd>+<kbd>0</kbd> listeyi açar; Mac'te <kbd>⌃</kbd>+<kbd>⌥</kbd>+<kbd>0</kbd>.
 
 **Tam ekran** editörü tarayıcı penceresine yayar ve metni okunaklı bir sütunda tutar. Arkadaki sayfa kaymaz. Metindeyken <kbd>Esc</kbd> ya da düğmeye yeniden basmak tam ekrandan çıkar; açık bir menü ya da panel varsa <kbd>Esc</kbd> önce onu kapatır.
 
@@ -211,7 +211,7 @@ Mac'te <kbd>Ctrl</kbd> yerine <kbd>⌘</kbd>, <kbd>Alt</kbd> yerine <kbd>⌥</kb
 | Aynı paragrafta yeni satır | <kbd>Shift</kbd>+<kbd>Enter</kbd> | <kbd>⇧</kbd>+<kbd>Enter</kbd> |
 | Araç çubuğuna geç | <kbd>Alt</kbd>+<kbd>F10</kbd> | <kbd>⌥</kbd>+<kbd>F10</kbd> |
 | Sağ tık menüsünü aç | <kbd>Shift</kbd>+<kbd>F10</kbd> ya da menü tuşu | <kbd>⇧</kbd>+<kbd>F10</kbd> |
-| Klavye kısayolları listesi | <kbd>Alt</kbd>+<kbd>0</kbd> | <kbd>⌥</kbd>+<kbd>0</kbd> |
+| Klavye kısayolları listesi | <kbd>Alt</kbd>+<kbd>0</kbd> | <kbd>⌃</kbd>+<kbd>⌥</kbd>+<kbd>0</kbd> |
 | Yapay zeka asistanı | <kbd>Ctrl</kbd>+<kbd>J</kbd> | <kbd>⌘</kbd>+<kbd>J</kbd> |
 
 Biçimi temizle; seçimdeki kalın, italik, altı çizili, üstü çizili, satır içi kod, yazı rengi, vurgu, yazı tipi, yazı boyutu, üst ve alt simgeyi kaldırır, seçili paragraf ve başlıkların hizalamasını ve satır aralığını sıfırlar. Bağlantılar ve başlık, liste gibi blok türleri olduğu gibi kalır. Yalnızca imleç varsa, sonra yazdığınız metin düz olur. `@viveeditor/ext-format` paketindeki `ClearFormatting.configure({ keepMarks: ['link', 'code'] })` daha fazla biçimi korur; komutu `editor.commands.clearFormatting()`.
@@ -230,7 +230,7 @@ Yazarken düz tırnaklar kıvrık tırnağa, `--` uzun tireye, `...` üç noktay
 
 Yapay zeka kısayolu yalnızca [yapay zeka asistanı](/dokumantasyon/yapay-zeka/) eklentisi takılıysa çalışır.
 
-Mac'te birçok klavye düzeninde <kbd>⌥</kbd>+<kbd>0</kbd> `º` yazar. Kısayol listesi aracı açıkken editör bu tuşu listeye ayırır; `exclude: ['shortcuts']` karakteri geri verir.
+Mac'te birçok klavye düzeninde <kbd>⌥</kbd>+<kbd>0</kbd> `º` yazar; bu yüzden kısayol listesi orada <kbd>⌃</kbd>+<kbd>⌥</kbd>+<kbd>0</kbd> ile açılır ve <kbd>⌥</kbd>+<kbd>0</kbd> karakterini yazmaya devam eder.
 
 ### Gezinme
 

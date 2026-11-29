@@ -65,6 +65,8 @@ Asıl saklama biçimi ProseMirror JSON'udur (`editor.getJSON()`); HTML (`editor.
 
 1.0'dan itibaren `editor.getJSON()` belgenin en üstüne bir `schemaVersion` numarası yazar. Bu alanı taşımayan JSON, 0.x ile kaydedilmiş içerik sayılır ve eskisi gibi açılır. Editörün bildiğinden daha yeni bir şemayla kaydedilmiş JSON, eksik parçalarla açılmak yerine kodu `SCHEMA_TOO_NEW` olan bir `ViveEditorError` ile reddedilir; `commands.replaceContent` ve `commands.insertContent` bu içerik için `false` döndürür. Daha yeni bir sürümle kaydedilmiş içeriği açmadan önce editörü güncelleyin.
 
+Yazarken editör içeriği en çok `MAX_EDIT_DEPTH` (32) düzey derinlikte tutar: listede, alıntıda ya da tabloda daha derine inecek Tab hiçbir şey yapmaz; `commands.insertContent`, `commands.replaceContent` ve yapıştırma daha derine düşecek blokları bir üst düzeye taşır, metinlerin tamamı aynı sırada kalır. Yine de daha derine inen bir değişiklik uygulanmaz ve `error` dinleyicilerine kodu `TOO_DEEP` olan bir `ViveEditorError` olarak bildirilir. 256 düzeye kadar derin kaydedilmiş içerik `setContent` ile yine açılır ve düzenlenebilir, ama daha derine indirilemez.
+
 Test paketi 0.1.0 ile kaydedilmiş bir belgeyi HTML, JSON ve Markdown olarak saklar ve her sürümün HTML ile JSON'u aynı belge olarak okuduğunu denetler.
 
 ## Genel API kayıt altında
@@ -94,7 +96,7 @@ Kayıtlı HTML ve JSON'da hiçbir değişiklik gerekmez. Güncellerken şunlara 
 1. **Tüm paketleri birlikte**, aynı sürüme güncelleyin: `viveeditor`, tüm `@viveeditor/*` paketleri ve çatı bileşeniniz.
 2. **Sunucudaki temizleyiciyi de aynı anda güncelleyin.** 1.0 yazı boyutlarını, üst ve alt simgeyi, paragraf girintisini, görsel alt yazısı ile hizalamasını ve tablo hücresi renklerini ekler. Eski bir `@viveeditor/sanitize` ya da `viveeditor/sanitizer`, içerik kaydedilirken bunları siler.
 3. **Araç çubuğunda yeni araçlar var.** Araç çubuğu artık biçimi temizleme, biçim boyacısı, yazı boyutu, üst ve alt simge, girinti, özel karakterler, ana hat, erişilebilirlik denetimi, klavye kısayolları ve tam ekran sunuyor. İstemediklerinizi `exclude` seçeneğiyle kaldırın; bkz. [Araç çubuğu ve kısayollar](/dokumantasyon/arac-cubugu-ve-kisayollar/).
-4. **Alt+0 kısayol listesini açar.** Mac'te Option+0 birçok klavye düzeninde `º` yazar. Kullanıcılarınızın bu karaktere ihtiyacı varsa `exclude` listesine `'shortcuts'` ekleyin.
+4. **Alt+0 kısayol listesini açar.** Mac'te Option+0 birçok klavye düzeninde `º` yazdığı için orada Control+Option+0 kullanılır. Listeyi kaldırmak için `exclude` listesine `'shortcuts'` ekleyin.
 5. **JSON artık `schemaVersion` taşır.** `editor.getJSON()` belgenin en üstüne `schemaVersion: 1` yazar. Kayıtlı JSON'u kendi katı şemanızla doğruluyorsanız bu alana izin verin.
 6. **Markdown'daki video bağlantıları eksiksiz.** Markdown dışa aktarımı artık Vimeo gizli bağlantı parçasını ve YouTube ya da Vimeo başlangıç süresini korur, örneğin `https://vimeo.com/76979871/abcdef12`. Önceki dışa aktarımlar yalnızca videonun kendisini gösteriyordu.
 7. **CDN kullanıcıları**: yeni sürümün betiğini ve `viveeditor.css` dosyasını aynı tam sürüm klasöründen yükleyin. Dosyaları kendiniz barındırıyorsanız ek dosyalar dahil `dist/` içindeki her dosyayı kopyalayın.

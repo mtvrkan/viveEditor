@@ -3,6 +3,8 @@ import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  attributeValidator,
+  cleanAttribute,
   createSchema,
   defineExtension,
   Editor,
@@ -211,6 +213,42 @@ describe('schema fingerprint and extension options', () => {
     )
 
     expect(reordered).toBe(first)
+  })
+
+  const ruled = (spec: object) =>
+    defineExtension({
+      name: 'ruled',
+      defaultOptions: {},
+      nodes: () => ({ ruled: { group: 'block', content: 'text*', attrs: { size: spec } } }),
+    })
+  const isSize = (value: unknown): boolean => value === 's' || value === 'm'
+
+  it('changes when an attribute keeps its name but takes another rule', async () => {
+    const first = await schemaFingerprint(
+      createSchema([ruled({ default: 's', validate: attributeValidator(isSize, 'size') })]),
+    )
+
+    const others = await Promise.all(
+      [
+        { default: 's', validate: attributeValidator(isSize, 'width') },
+        { default: 's', validate: 'string' },
+        { default: 's' },
+        cleanAttribute((value) => (isSize(value) ? value : null), 'size', 's'),
+      ].map((spec) => schemaFingerprint(createSchema([ruled(spec)]))),
+    )
+
+    expect(new Set([first, ...others]).size).toBe(5)
+  })
+
+  it('stays the same when two builds make the same rule', async () => {
+    const make = () => ({ default: 's', validate: attributeValidator(isSize, 'size') })
+
+    const [first, second] = await Promise.all([
+      schemaFingerprint(createSchema([ruled(make())])),
+      schemaFingerprint(createSchema([ruled(make())])),
+    ])
+
+    expect(second).toBe(first)
   })
 
   it('ignores options an extension does not declare for the schema', async () => {

@@ -226,3 +226,87 @@ describe('autosave in a shared document', () => {
     expect(localStorage.getItem(KEY)).toContain('eski')
   })
 })
+
+describe('autosave status in the toolbar', () => {
+  const statusOf = (root: HTMLElement): HTMLElement | null =>
+    root.querySelector<HTMLElement>('.ve-pill .ve-save')
+  const labelOf = (root: HTMLElement): string | null | undefined =>
+    statusOf(root)?.querySelector('.ve-save-label')?.textContent
+
+  it('says Not saved while typing and Saved after the pause without announcing each save', async () => {
+    const { editor, root } = await mount('<p>a</p>', { key: 'post-1', wait: 500 })
+    const before = labelOf(root)
+    type(editor, 'b')
+    const typing = labelOf(root)
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(statusOf(root)?.querySelector('[aria-live="polite"]')?.textContent).toBe('')
+    expect(before).toBe('')
+    expect(typing).toBe('Kaydedilmedi')
+    expect(labelOf(root)).toBe('Kaydedildi')
+    expect(statusOf(root)?.dataset.state).toBe('saved')
+  })
+
+  it('shows Saving while a server save runs and Not saved after it fails', async () => {
+    let fail: (error: Error) => void = () => {}
+    const save = vi.fn(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          fail = reject
+        }),
+    )
+    const { editor, root } = await mount('<p>a</p>', {
+      key: 'post-1',
+      save,
+      wait: 500,
+      onError: () => {},
+    })
+    type(editor, 'b')
+    await vi.advanceTimersByTimeAsync(500)
+    const saving = labelOf(root)
+    fail(new Error('offline'))
+    await vi.runAllTimersAsync()
+
+    expect(saving).toBe('Kaydediliyor…')
+    expect(labelOf(root)).toBe('Kaydedilmedi')
+    expect(statusOf(root)?.dataset.state).toBe('error')
+    expect(statusOf(root)?.querySelector('[aria-live="polite"]')?.textContent).toBe('Kaydedilmedi')
+  })
+
+  it('uses the English labels and adds no status without autosave', async () => {
+    const plain = document.createElement('div')
+    const english = document.createElement('div')
+    document.body.append(plain, english)
+    const first = await Editor.create(plain, { extensions: basicExtensions, content: '<p>a</p>' })
+    const second = await Editor.create(english, {
+      extensions: basicExtensions,
+      content: '<p>a</p>',
+    })
+    mounted.push(
+      { editor: first, ui: createUI(first, { locale: 'en', panels: panelKit }) },
+      {
+        editor: second,
+        ui: createUI(second, { locale: 'en', panels: panelKit, autosave: { key: 'post-2' } }),
+      },
+    )
+    type(second, 'b')
+    const typing = labelOf(english)
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(statusOf(plain)).toBeNull()
+    expect(typing).toBe('Not saved')
+    expect(labelOf(english)).toBe('Saved')
+  })
+
+  it('keeps the visible status the same width for every label', async () => {
+    const { root } = await mount('<p>a</p>')
+    const sizes = [...(statusOf(root)?.querySelectorAll('.ve-save-size') ?? [])]
+
+    expect(sizes.map((size) => size.textContent)).toEqual([
+      'Kaydedildi',
+      'Kaydediliyor…',
+      'Kaydedilmedi',
+    ])
+    expect(sizes.every((size) => size.getAttribute('aria-hidden') === 'true')).toBe(true)
+  })
+})

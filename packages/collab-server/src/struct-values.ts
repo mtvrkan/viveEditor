@@ -46,6 +46,9 @@ export const canonical = (value: Record<string, unknown>): string =>
 
 export const markName = (key: string): string => key.replace(MARK_SUFFIX, '')
 
+export const tagOf = (key: string, value: Record<string, unknown>): string =>
+  `${markName(key)} ${canonical(value)}`
+
 export function passes(rule: AttributeRule, value: unknown): boolean {
   try {
     rule.validate?.(value)

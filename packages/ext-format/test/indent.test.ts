@@ -41,6 +41,33 @@ describe('indent', () => {
     expect(html(editor)).toBe('<p>tek</p><p>fazla</p><p>word</p>')
   })
 
+  it('clamps a parsed indent above max to max', async () => {
+    const extensions = [
+      ...basicExtensions,
+      ...formatExtensions.filter((extension) => extension.name !== 'indent'),
+      Indent.configure({ max: 3 }),
+    ]
+    const editor = await mount(
+      '<p style="margin-inline-start: 16em">derin</p><p style="margin-inline-start: 4em">orta</p><p style="margin-inline-start: 40em">fazla</p>',
+      extensions,
+    )
+
+    expect(html(editor)).toBe(
+      '<p style="margin-inline-start: 6em">derin</p><p style="margin-inline-start: 4em">orta</p><p>fazla</p>',
+    )
+  })
+
+  it('drops a parsed indent when max is zero', async () => {
+    const extensions = [
+      ...basicExtensions,
+      ...formatExtensions.filter((extension) => extension.name !== 'indent'),
+      Indent.configure({ max: 0 }),
+    ]
+    const editor = await mount('<p style="margin-inline-start: 4em">düz</p>', extensions)
+
+    expect(html(editor)).toBe('<p>düz</p>')
+  })
+
   it('skips blocks whose parent is listed in skipParents', async () => {
     const extensions = [
       ...basicExtensions,

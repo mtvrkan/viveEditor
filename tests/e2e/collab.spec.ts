@@ -320,6 +320,49 @@ test.describe('shared editing', () => {
     )
   })
 
+  test('indenting a list to the depth limit keeps the writer connected', async ({
+    context,
+  }, info) => {
+    const document = documentFor(info)
+    const ada = await openShared(context, 'ada', document)
+    const lin = await openShared(context, 'lin', document)
+    const listLevels = (page: Page) =>
+      textbox(page).evaluate((element) => {
+        let deepest = 0
+        for (const item of element.querySelectorAll('li')) {
+          let levels = 0
+          for (
+            let node: Element | null = item;
+            node && node !== element;
+            node = node.parentElement
+          ) {
+            if (node.tagName === 'UL' || node.tagName === 'OL') levels++
+          }
+          deepest = Math.max(deepest, levels)
+        }
+        return deepest
+      })
+    const status = (page: Page) =>
+      page.evaluate(() => (window as unknown as CollabWindow).viveCollab?.status)
+    await typeAtEnd(ada, '')
+    await ada.keyboard.press('Enter')
+    await ada.keyboard.type('- 1')
+    for (let level = 2; level <= 20; level++) {
+      await ada.keyboard.press('Enter')
+      await ada.keyboard.press('Tab')
+      await ada.keyboard.type(String(level))
+    }
+    const before = await textbox(ada).innerHTML()
+
+    await ada.keyboard.press('Tab')
+
+    await expect.poll(() => listLevels(lin)).toBe(15)
+    await expect(textbox(lin)).toContainText('20')
+    expect(await textbox(ada).innerHTML()).toBe(before)
+    expect([await status(ada), await status(lin)]).toEqual(['connected', 'connected'])
+    await expect(ada.getByText('Değişiklik reddedildi')).toHaveCount(0)
+  })
+
   test('an offline copy opens without the server', async ({ context }, info) => {
     const document = documentFor(info)
     const first = await openShared(context, 'ada', document, '&offline')

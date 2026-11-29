@@ -92,13 +92,13 @@ Kendi düğmeniz için `@viveeditor/ui` paketinden `printDocument(editor, { titl
 
 Başlıklar, kalın, italik, üstü çizili, satır içi kod, bağlantılar, görseller, madde işaretli, numaralı ve iç içe listeler, görev listeleri, alıntılar, yatay çizgiler, dil bilgisiyle çitli kod blokları ve tablolar okunur ve yazılır.
 
-Markdown'da yazı rengi, vurgu, altı çizili ve hizalama için bir karşılık yoktur, bu yüzden kaydederken atlanır. Video oynatıcıları bağlantı olarak kaydedilir. Markdown içindeki ham HTML hiçbir zaman geçirilmez.
+Markdown'da yazı rengi, vurgu, altı çizili, hizalama, yazı boyutu, girinti, görsel konumu ve tablo hücresi rengi için bir karşılık yoktur, bu yüzden kaydederken atlanır; metnin kendisi her zaman korunur. Video oynatıcıları bağlantı olarak kaydedilir. Markdown içindeki ham HTML hiçbir zaman geçirilmez.
 
 ## Word (.docx)
 
 | Açarken ve kaydederken korunur | Atlanır |
 | --- | --- |
-| Başlıklar (Word'deki konu başlığı 1. düzey başlık olarak açılır), kalın, italik, altı çizili, üstü çizili, yazı rengi, vurgu, hizalama, punto cinsinden yazı boyutu, editörün listesindeki yazı tipleri, satır aralığı | Yorumlar, dipnotlar, üst ve alt bilgiler, metin kutuları, denklemler |
+| Başlıklar (Word'deki konu başlığı 1. düzey başlık olarak açılır), kalın, italik, altı çizili, üstü çizili, yazı rengi, vurgu, hizalama, girinti, punto cinsinden yazı boyutu, editörün listesindeki yazı tipleri, satır aralığı | Yorumlar, dipnotlar, üst ve alt bilgiler, metin kutuları, denklemler |
 | Madde işaretli, numaralı ve iç içe listeler, numaralandırma türü (1, a, A, i, I), başlangıç numarası ve madde işareti biçimi | Silinmiş izlenen değişiklikler (eklemeler korunur), gizli metin |
 | Web ve e-posta adreslerine giden bağlantılar, yeni sekmede açılanlar dahil | Diğer bağlantılar düz metne dönüşür; alan kodlarından yalnızca görünen metin kalır |
 | Birleştirilmiş hücreli ve başlık satırlı tablolar, hücre rengi ve hizası, tablo genişliği ve hizası, kenarlıklar, kenarlık rengi ve renkli satırlar; alıntılar, kod | Kod bloğunun dili |
@@ -106,7 +106,7 @@ Markdown'da yazı rengi, vurgu, altı çizili ve hizalama için bir karşılık 
 
 Görev listeleri ☐ ve ☑ karakterleriyle, video oynatıcıları bağlantı olarak kaydedilir. Kaydedilen dosya A4 boyutundadır ve içinde yazar bilgisi bulunmaz.
 
-Yazı boyutları punto olarak yazılır; eski göreli boyutlar da bu sırada puntoya çevrilir. Satır aralığı editörün dört değeri için (tek, 1,15, 1,5 ve çift) korunur. Word dosyasındaki bir yazı tipi ancak editörün yazı tipi listesindeki bir girdiyle eşleşirse korunur; listede adı geçen yazı tipi yoksa ama `sans-serif`, `serif` ya da `monospace` varsa Arial, Times New Roman ve Courier New bunlara düşer, diğer yazı tipleri atılır. `FontFamily` için kendi `fontFamilies` listenizi tanımladıysanız `importDocx` fonksiyonunu kendiniz çağırırken aynı listeyi verin: `importDocx(file, { fontFamilies })`. Tablo kenarlık rengi, ancak tablonun görünen bütün kenarlıkları aynı rengi taşıyorsa geri okunur.
+Yazı boyutları punto olarak yazılır; eski göreli boyutlar da bu sırada puntoya çevrilir. Satır aralığı editörün dört değeri için (tek, 1,15, 1,5 ve çift) korunur. Her girinti düzeyi, Word'ün kendi girinti adımı olan yarım inç olarak yazılır; açarken paragrafın sol girintisi en yakın düzeye, en fazla 8'e yuvarlanır, liste paragraflarının girintisi listede kalır. Word dosyasındaki bir yazı tipi ancak editörün yazı tipi listesindeki bir girdiyle eşleşirse korunur; listede adı geçen yazı tipi yoksa ama `sans-serif`, `serif` ya da `monospace` varsa Arial, Times New Roman ve Courier New bunlara düşer, diğer yazı tipleri atılır. `FontFamily` için kendi `fontFamilies` listenizi tanımladıysanız `importDocx` fonksiyonunu kendiniz çağırırken aynı listeyi verin: `importDocx(file, { fontFamilies })`. Tablo kenarlık rengi, ancak tablonun görünen bütün kenarlıkları aynı rengi taşıyorsa geri okunur.
 
 <Callout type="note" title="Word'e kaydedilen görseller">
 Data adresli görseller dosyaya gömülür. Web adresindeki görseller yalnızca `exportDocx` fonksiyonunu `fetchImages: true` ile kendiniz çağırırsanız indirilip gömülür; Dosya menüsü bunu yapmaz ve bu görselleri bağlantı olarak yazar.

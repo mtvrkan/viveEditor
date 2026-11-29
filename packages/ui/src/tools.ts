@@ -1,5 +1,6 @@
 import type { IconName } from './icons.js'
 import type { MessageKey } from './messages.js'
+import { SHORTCUT_LIST_KEYS } from './shortcut.js'
 
 export { ariaShortcut, displayShortcut } from './shortcut.js'
 
@@ -393,7 +394,7 @@ export const TOOL_GROUPS: readonly (readonly ToolSpec[])[] = [
       command: 'selectAll',
       label: 'shortcuts',
       icon: 'keyboard',
-      shortcut: 'Alt-0',
+      shortcut: SHORTCUT_LIST_KEYS,
       narrow: false,
       collapse: 0,
       popup: 'dialog',

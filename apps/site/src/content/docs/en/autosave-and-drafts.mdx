@@ -52,6 +52,8 @@ The draft is also written when the tab is hidden or the page is left, so a quick
 
 When a stored draft differs from the content the editor opened with, a bar above the text says so and shows when the draft was saved. "Restore draft" puts the draft into the editor as one undo step; "Delete draft" removes it. A draft that matches the loaded content is never offered, and emptying the text removes the draft.
 
+While autosave is on, the toolbar shows the save state before the word count: "Not saved" while changes wait or after a failed save, "Saving…" while a server save runs, and "Saved". Screen readers hear each change politely. On narrow toolbars only a coloured dot stays visible; the text is still read out.
+
 `ui.autosave` gives you the same controls in code:
 
 | Method | What it does |

@@ -93,6 +93,7 @@ export const ADDON_MEMBERS: {
     'createFontSizePanel',
     'createImagePanel',
     'createListStylePanel',
+    'createMeasurePanel',
     'createOutlinePanel',
     'createSearchPanel',
     'createShortcutsPanel',

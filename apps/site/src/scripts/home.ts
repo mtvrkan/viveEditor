@@ -58,6 +58,8 @@ function tabs() {
   }
 }
 
+const INTERACTIONS = ['scroll', 'wheel', 'pointerdown', 'keydown', 'touchstart'] as const
+
 function whenIdle(run: () => void) {
   if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 2500 })
   else setTimeout(run, 1200)
@@ -87,15 +89,24 @@ function demo() {
     }
   }
   root.querySelector('[data-demo-retry]')?.addEventListener('click', start)
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return
-      observer.disconnect()
-      start()
-    },
-    { rootMargin: '600px 0px' },
-  )
-  whenIdle(() => observer.observe(root))
+  const watch = (rootMargin: string) => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
+        start()
+      },
+      { rootMargin },
+    )
+    observer.observe(root)
+  }
+  const arm = () => {
+    for (const name of INTERACTIONS) window.removeEventListener(name, arm)
+    watch('600px 0px')
+  }
+  if (window.scrollY > 0) arm()
+  else for (const name of INTERACTIONS) window.addEventListener(name, arm, { passive: true })
+  whenIdle(() => watch('0px'))
 }
 
 copyButtons()

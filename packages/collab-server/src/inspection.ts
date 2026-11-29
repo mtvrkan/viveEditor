@@ -1,33 +1,41 @@
-import type { ContentMatch, NodeType } from 'prosemirror-model'
+import type { NodeType } from 'prosemirror-model'
 import * as Y from 'yjs'
-import { countStructs } from './struct-count.js'
-import { deletedPart, firstAt, ordered, type Range, type Struct, search } from './struct-order.js'
 import {
-  canonical,
-  isAuthored,
-  isPlain,
-  isRecord,
-  markName,
-  passes,
-  rulesOf,
-} from './struct-values.js'
+  checkAttribute,
+  checkChildren,
+  checkInline,
+  checkRemovable,
+  checkRequired,
+  checkTime,
+  childNode,
+} from './content-rules.js'
+import { MovedText, type Piece, type Segment, segmentOf } from './moved-text.js'
+import { type Part, Placement } from './placement.js'
+import { refuse, WorkBudget } from './refusal.js'
+import { countStructs } from './struct-count.js'
+import {
+  covers,
+  deletedPart,
+  firstAt,
+  idKey,
+  ordered,
+  type Range,
+  type Struct,
+} from './struct-order.js'
+import { type Place, StructPlaces } from './struct-places.js'
+import { canonical, isAuthored, tagOf } from './struct-values.js'
 import type { UpdateChecker, UpdateWriter } from './update-check.js'
 
-type Content = Y.Item['content']
-
-type Place =
-  | { kind: 'root'; depth: number }
-  | { kind: 'element'; node: NodeType; depth: number; owner: Y.Item }
-  | { kind: 'text'; node: NodeType; depth: number; owner: Y.Item }
-
-interface Spot {
-  place: Place
-  sub: string | null
+interface Removed {
+  marks: Map<string, Segment[]>
+  blocks: Map<string, Segment[]>
+  blockSources: Map<string, number>
 }
 
-interface Removed {
-  marks: Map<string, string>
-  blocks: Map<string, string>
+interface Run {
+  value: string
+  text: string
+  last: Part
 }
 
 interface Active {
@@ -35,50 +43,54 @@ interface Active {
   inherited: boolean
 }
 
-type Formats = ReadonlyMap<string, Active>
-
-const NO_FORMATS: Formats = new Map()
-
-export class Refused extends Error {}
-
-export function refuse(reason: string): never {
-  throw new Refused(reason)
-}
-
 const FRAGMENT = 'default'
-const ROOT: Place = { kind: 'root', depth: 0 }
+
+const WORK_BUDGET = 50_000_000
+
+const WORK_BASE = 1_000_000
+
+const WORK_PER_STRUCT = 2000
+
+const OPEN_AUTHORS = 256
 
 export class Inspection {
-  private readonly byClient = new Map<number, Struct[]>()
-  private readonly spots = new Map<Struct, Spot | null>()
-  private readonly places = new Map<Y.AbstractType<unknown>, Place | null>()
-  private readonly visiting = new Set<Struct>()
-  private nesting = 0
+  private readonly structs: StructPlaces
   private readonly elements: { item: Y.Item; node: NodeType }[] = []
   private readonly contents = new Map<Y.Item, Y.Item[]>()
   private readonly keys = new Map<Struct, Set<string>>()
   private readonly texts = new Map<Y.Item, Y.Item[]>()
   private readonly foreignMarks = new Set<string>()
   private readonly foreignBlocks: { owner: Struct; value: string }[] = []
-  private readonly parents = new Map<Y.Item, Y.Item>()
+  private readonly textsByOwner = new Map<Struct, Y.Item[]>()
+  private readonly sequence = new Map<Y.Item, Y.Item[]>()
   private readonly replaced = new Set<Struct>()
-  private readonly formats = new Map<Y.Item, Formats>()
-  private readonly anchors = new Map<Y.Item, Struct | null>()
-  private readonly placedBefore = new Map<Struct, Y.Item[]>()
+  private readonly cleared: { item: Y.Item; place: Place; sub: string }[] = []
+  private readonly anchors = new Map<Part, Y.Item | null>()
   private readonly restores = new Set<Y.Item>()
-  private readonly inheritedText = new Map<string, string>()
-  private deletes: ReturnType<typeof Y.decodeUpdate>['ds'] | null = null
-  private readonly fragment: Y.XmlFragment
+  private readonly authored = new Set<Y.Item>()
+  private readonly sorted = new Map<number, Range[]>()
+  private readonly touched = new Set<Y.XmlElement | Y.XmlFragment>()
+  private readonly budget = new WorkBudget(WORK_BUDGET)
+  private readonly placement: Placement
 
   constructor(
     private readonly checker: UpdateChecker,
     private readonly doc: Y.Doc,
     private readonly writer: UpdateWriter | null,
   ) {
-    this.fragment = doc.getXmlFragment(FRAGMENT)
+    this.structs = new StructPlaces(checker, doc)
+    this.placement = new Placement(
+      (id, from) => this.structs.lookup(id, from),
+      (item) => this.isNew(item),
+      this.budget,
+    )
   }
 
-  run(update: Uint8Array): { structs: number; clients: number[] } {
+  run(update: Uint8Array): {
+    structs: number
+    clients: number[]
+    parents: (Y.XmlElement | Y.XmlFragment)[]
+  } {
     const { limits } = this.checker
     if (this.writer) {
       const counted = countStructs(update, limits.updateStructs)
@@ -91,21 +103,26 @@ export class Inspection {
       refuse('malformed')
     }
     const { structs, ds } = decoded as ReturnType<typeof Y.decodeUpdate>
-    this.deletes = ds
     if (this.writer && structs.length > limits.updateStructs) refuse('structs')
+    const finished = new Set<number>()
+    let section: number | null = null
     for (const struct of structs) {
-      const list = this.byClient.get(struct.id.client)
-      if (list) list.push(struct)
-      else this.byClient.set(struct.id.client, [struct])
+      const { client } = struct.id
+      if (client !== section) {
+        if (finished.has(client)) refuse('order')
+        if (section !== null) finished.add(section)
+        section = client
+      }
+      this.structs.add(struct)
     }
     const ends = new Map<number, number>()
     const clients: number[] = []
-    for (const [client, list] of this.byClient) {
-      const stored = this.stateOf(client)
+    for (const [client, list] of this.structs.byClient) {
+      const stored = this.structs.stateOf(client)
       let end = stored
       for (const struct of list) {
-        if (struct instanceof Y.Skip || struct.id.clock > end) refuse('gap')
-        end = Math.max(end, struct.id.clock + struct.length)
+        if (struct instanceof Y.Skip || struct.id.clock !== end) refuse('gap')
+        end = struct.id.clock + struct.length
       }
       ends.set(client, end)
       if (end > stored) clients.push(client)
@@ -118,43 +135,46 @@ export class Inspection {
     for (const [client, items] of ds.clients) {
       ranges += items.length
       if (this.writer && ranges > limits.deleteRanges) refuse('delete-ranges')
-      const end = ends.get(client) ?? this.stateOf(client)
+      const end = ends.get(client) ?? this.structs.stateOf(client)
       for (const item of items) if (item.clock + item.len > end) refuse('deletes')
+      const list = [...items].sort((first, second) => first.clock - second.clock)
+      let reached = 0
+      for (const range of list) {
+        if (range.len === 0 || range.clock < reached) refuse('deletes')
+        reached = range.clock + range.len
+      }
+      this.sorted.set(client, list)
     }
+    if (this.writer) this.budget.restrict(WORK_BASE + WORK_PER_STRUCT * (structs.length + ranges))
     for (const struct of structs) {
       if (!(struct instanceof Y.Item)) continue
-      if (struct.id.clock + struct.length > this.stateOf(struct.id.client)) this.item(struct)
+      if (struct.id.clock + struct.length > this.structs.stateOf(struct.id.client))
+        this.item(struct)
     }
+    this.keepCleared()
     for (const { item, node } of this.elements) {
-      const keys = this.keys.get(item)
-      for (const [key, rule] of Object.entries(rulesOf(node))) {
-        if (!rule.hasDefault && !keys?.has(key)) refuse('attribute')
+      checkRequired(node, this.keys.get(item))
+      if (!this.isGone(item)) {
+        checkChildren(
+          this.checker,
+          node,
+          ordered(this.contents.get(item) ?? []),
+          (child) => this.isGone(child),
+          (text) => this.hasText(text),
+        )
       }
-      if (!this.isGone(item)) this.checkContent(item, node)
     }
+    for (const [owner, items] of this.sequence) this.placement.place(owner, items)
+    for (const [owner, items] of this.texts) {
+      if (items.some(isAuthoredFormat)) this.capAuthors(owner)
+    }
+    this.findRestores()
+    this.checkPlacement()
     this.inherit()
     const removed = this.removed(ds.clients)
+    for (const owner of this.authored) this.keepAuthors(owner)
     if (this.foreignMarks.size > 0 || this.foreignBlocks.length > 0) this.moved(removed)
-    return { structs: structs.length, clients }
-  }
-
-  private checkContent(element: Y.Item, node: NodeType): void {
-    const { schema } = this.checker
-    let match: ContentMatch | null = node.contentMatch
-    for (const child of ordered(this.contents.get(element) ?? [])) {
-      if (this.isGone(child)) continue
-      const { type } = child.content as Y.ContentType
-      const kind =
-        type instanceof Y.XmlText
-          ? this.hasText(child)
-            ? schema.nodes.text
-            : null
-          : this.checker.nodeNamed((type as Y.XmlElement).nodeName)
-      if (!kind) continue
-      match = match.matchType(kind)
-      if (!match) refuse('content')
-    }
-    if (!match.validEnd) refuse('content')
+    return { structs: structs.length, clients, parents: [...this.touched] }
   }
 
   private hasText(text: Y.Item): boolean {
@@ -164,150 +184,253 @@ export class Inspection {
   }
 
   private isNew(item: Y.Item): boolean {
-    return item.id.clock >= this.stateOf(item.id.client)
+    return item.id.clock >= this.structs.stateOf(item.id.client)
   }
 
   private isGone(item: Y.Item): boolean {
-    return item.deleted || (this.deletes !== null && Y.isDeleted(this.deletes, item.id))
+    return item.deleted || covers(this.sorted.get(item.id.client), item.id.clock, 1)
   }
 
-  private leftOf(item: Y.Item): Struct | null {
-    if (!this.isNew(item)) return item.left
-    const before = this.placedBefore.get(item)
-    if (before) {
-      const origins = new Set(
-        before.map((other) => other.origin && this.lookup(other.origin, other)),
-      )
-      const last = before.find((other) => !origins.has(other))
-      if (last) return last
-    }
-    return item.origin ? this.lookup(item.origin, item) : null
+  private isRemoved(part: Part): boolean {
+    return (
+      part.item.deleted || covers(this.sorted.get(part.item.id.client), part.clock, part.length)
+    )
   }
 
-  private walk(start: Struct | null, stop: (item: Y.Item) => boolean): Y.Item[] {
-    const chain: Y.Item[] = []
-    const seen = new Set<Y.Item>()
-    for (let current = start; current instanceof Y.Item && !stop(current); ) {
-      if (seen.has(current)) refuse('cycle')
-      seen.add(current)
+  private anchorOf(item: Y.Item): Y.Item | null {
+    const chain: Part[] = []
+    let current = this.placement.previous(this.placement.partsOf(item)[0] as Part)
+    while (current && this.isNew(current.item) && !this.anchors.has(current)) {
+      this.budget.spend(1)
       chain.push(current)
-      current = this.leftOf(current)
+      current = this.placement.previous(current)
     }
-    return chain
-  }
-
-  private anchorOf(item: Y.Item): Struct | null {
-    const chain = this.walk(item, (current) => !this.isNew(current) || this.anchors.has(current))
-    const end = chain.length > 0 ? this.leftOf(chain[chain.length - 1] as Y.Item) : item
-    const anchor = end instanceof Y.Item && this.isNew(end) ? (this.anchors.get(end) ?? null) : end
+    const anchor = !current
+      ? null
+      : this.isNew(current.item)
+        ? (this.anchors.get(current) ?? null)
+        : current.item
     for (const link of chain) this.anchors.set(link, anchor)
     return anchor
   }
 
-  private formatsAfter(start: Struct | null): Formats {
-    const chain = this.walk(start, (current) => this.formats.has(current))
-    const end = chain.length > 0 ? this.leftOf(chain[chain.length - 1] as Y.Item) : start
-    let formats = end instanceof Y.Item ? (this.formats.get(end) ?? NO_FORMATS) : NO_FORMATS
-    for (let index = chain.length - 1; index >= 0; index--) {
-      const item = chain[index] as Y.Item
-      formats = this.applyFormat(formats, item)
-      this.formats.set(item, formats)
-    }
-    return formats
-  }
-
-  private applyFormat(formats: Formats, item: Y.Item): Formats {
+  private applyFormat(active: Map<string, Active>, item: Y.Item): void {
     const { content } = item
-    if (!(content instanceof Y.ContentFormat) || this.isGone(item)) return formats
-    const next = new Map(formats)
+    if (!(content instanceof Y.ContentFormat) || this.isGone(item)) return
     const value: unknown = content.value
     if (!isAuthored(value)) {
-      next.delete(content.key)
-      return next
+      active.delete(content.key)
+      return
     }
-    next.set(content.key, {
+    active.set(content.key, {
       value,
       inherited: !this.isNew(item) || this.restores.has(item),
     })
-    return next
+    if (active.size > OPEN_AUTHORS) refuse('inspection')
+  }
+
+  private capAuthors(owner: Y.Item): void {
+    if (!this.writer) return
+    const active = new Map<string, Active>()
+    for (let part = this.placement.head(owner); part; part = this.placement.next(part)) {
+      this.budget.spend(1)
+      this.applyFormat(active, part.item)
+    }
+  }
+
+  private findRestores(): void {
+    for (const [owner, items] of this.texts) {
+      if (this.isNew(owner)) continue
+      const wanted = new Map<Y.Item, Y.Item[]>()
+      for (const item of items) {
+        const { content } = item
+        if (!(content instanceof Y.ContentFormat) || !isAuthored(content.value)) continue
+        const anchor = this.anchorOf(item)
+        if (anchor) append(wanted, anchor, item)
+      }
+      const active = new Map<string, Active>()
+      const { _start } = (owner.content as Y.ContentType).type as Y.AbstractType<unknown>
+      for (let node = _start; node && wanted.size > 0; node = node.right) {
+        this.budget.spend(1)
+        this.applyFormat(active, node)
+        const restoring = wanted.get(node)
+        if (!restoring) continue
+        wanted.delete(node)
+        for (const item of restoring) {
+          const { key, value } = item.content as Y.ContentFormat
+          const before = active.get(key)
+          if (before && isAuthored(value) && canonical(before.value) === canonical(value)) {
+            this.restores.add(item)
+          }
+        }
+      }
+    }
+  }
+
+  private foreignFormat(part: Part): boolean {
+    const { content } = part.item
+    return (
+      content instanceof Y.ContentFormat && !this.isGone(part.item) && this.isForeign(content.value)
+    )
+  }
+
+  private checkPlacement(): void {
+    const { placement } = this
+    for (const owner of placement.mixed) {
+      for (let node = placement.head(owner); node; node = placement.next(node)) {
+        this.budget.spend(1)
+        if (this.foreignFormat(node)) refuse('author')
+      }
+    }
   }
 
   private inherit(): void {
     for (const [owner, items] of this.texts) {
-      if (this.isNew(owner)) continue
-      for (const item of items) {
-        if (!item.rightOrigin) continue
-        const right = this.lookup(item.rightOrigin, item)
-        const list = this.placedBefore.get(right)
-        if (list) list.push(item)
-        else this.placedBefore.set(right, [item])
-      }
-    }
-    for (const [owner, items] of this.texts) {
-      if (this.isNew(owner)) continue
+      let strings = 0
       for (const item of items) {
         const { content } = item
-        if (!(content instanceof Y.ContentFormat) || !isAuthored(content.value)) continue
-        const before = this.formatsAfter(this.anchorOf(item)).get(content.key)
-        if (before && canonical(before.value) === canonical(content.value)) this.restores.add(item)
+        if (content instanceof Y.ContentFormat && this.isForeign(content.value)) {
+          if (!this.restores.has(item)) this.foreignMarks.add(tagOf(content.key, content.value))
+          if (!this.isNew(owner)) this.authored.add(owner)
+        }
+        if (content instanceof Y.ContentString) strings += this.placement.partsOf(item).length
       }
-    }
-    for (const [owner, items] of this.texts) {
-      for (const item of items) {
-        const { content } = item
-        if (
-          content instanceof Y.ContentFormat &&
-          !this.restores.has(item) &&
-          this.isForeign(content.value)
-        ) {
-          this.foreignMarks.add(canonical(content.value))
-        }
-        if (this.isNew(owner) || !(content instanceof Y.ContentString) || this.isGone(item)) {
-          continue
-        }
-        for (const { value, inherited } of this.formatsAfter(this.leftOf(item)).values()) {
-          if (!inherited || !this.isForeign(value)) continue
-          const key = canonical(value)
-          this.foreignMarks.add(key)
-          this.inheritedText.set(key, (this.inheritedText.get(key) ?? '') + content.str)
+      if (this.isNew(owner)) continue
+      const active = new Map<string, Active>()
+      let part = this.placement.head(owner)
+      for (; part && strings > 0; part = this.placement.next(part)) {
+        this.budget.spend(1)
+        const { item } = part
+        this.applyFormat(active, item)
+        if (!this.isNew(item) || !(item.content instanceof Y.ContentString)) continue
+        strings--
+        if (this.isRemoved(part)) continue
+        this.budget.spend(active.size)
+        for (const [key, { value, inherited }] of active) {
+          if (inherited && this.isForeign(value)) this.foreignMarks.add(tagOf(key, value))
         }
       }
     }
+  }
+
+  private keepAuthors(owner: Y.Item): void {
+    const before = new Map<string, string>()
+    const after = new Map<string, Active>()
+    for (let part = this.placement.head(owner); part; part = this.placement.next(part)) {
+      this.budget.spend(1)
+      const { item } = part
+      const { content } = item
+      this.applyFormat(after, item)
+      if (this.isNew(item)) continue
+      if (content instanceof Y.ContentFormat) {
+        if (item.deleted) continue
+        const value: unknown = content.value
+        if (isAuthored(value)) before.set(content.key, canonical(value))
+        else before.delete(content.key)
+        continue
+      }
+      if (!(content instanceof Y.ContentString) || this.isRemoved(part)) continue
+      this.budget.spend(after.size)
+      for (const [key, { value }] of after) {
+        if (this.isForeign(value) && before.get(key) !== canonical(value)) refuse('author')
+      }
+    }
+  }
+
+  private textIn(owner: Y.Item): string {
+    let text = ''
+    for (let part = this.placement.head(owner); part; part = this.placement.next(part)) {
+      this.budget.spend(1)
+      if (part.item.content instanceof Y.ContentString && !this.isRemoved(part)) {
+        text += this.placement.textOf(part)
+      }
+    }
+    return text
   }
 
   private moved(removed: Removed): void {
+    const blocks = new MovedText(removed.blocks, this.budget)
+    const seen = new Set<string>()
     for (const { owner, value } of this.foreignBlocks) {
-      let text = ''
-      for (const [item, parent] of this.parents) {
-        if (parent !== owner) continue
-        for (const { content } of this.texts.get(item) ?? []) {
-          if (content instanceof Y.ContentString) text += content.str
-        }
+      const key = `${idKey(owner.id)} ${value}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      let empty = true
+      for (const item of this.textsByOwner.get(owner) ?? []) {
+        const text = this.textIn(item)
+        if (text !== '') empty = false
+        blocks.match([{ value, text }])
       }
-      if (text !== (removed.blocks.get(value) ?? '')) refuse('author')
+      if (empty) {
+        const left = removed.blockSources.get(value) ?? 0
+        if (left === 0) refuse('author')
+        removed.blockSources.set(value, left - 1)
+      }
     }
-    const inserted = new Map(this.inheritedText)
+    if (this.foreignMarks.size === 0) return
     for (const items of this.texts.values()) {
       for (let index = 0; index < items.length; index++) {
-        const opening = items[index] as Y.Item
-        const { content } = opening
-        if (this.restores.has(opening)) continue
-        if (!(content instanceof Y.ContentFormat) || !isAuthored(content.value)) continue
-        const value = canonical(content.value)
-        if (!this.foreignMarks.has(value)) continue
-        inserted.set(value, (inserted.get(value) ?? '') + this.enclosed(items, index, content.key))
+        const { content } = items[index] as Y.Item
+        if (content instanceof Y.ContentFormat && this.opensForeign(items[index] as Y.Item)) {
+          this.enclosed(items, index, content.key)
+        }
       }
     }
-    for (const value of this.foreignMarks) {
-      const text = inserted.get(value) ?? ''
-      if (text === '' || text !== removed.marks.get(value)) refuse('author')
+    const marks = new MovedText(removed.marks, this.budget)
+    const moved = new Set<string>()
+    for (const [owner, items] of this.texts) {
+      const pieces = this.pieces(owner, items)
+      for (const { value, text } of pieces) if (text !== '') moved.add(value)
+      marks.match(pieces)
     }
+    for (const value of this.foreignMarks) if (!moved.has(value)) refuse('author')
   }
 
-  private enclosed(items: readonly Y.Item[], index: number, key: string): string {
+  private opensForeign(item: Y.Item): boolean {
+    const { content } = item
+    return (
+      content instanceof Y.ContentFormat &&
+      !this.restores.has(item) &&
+      this.isForeign(content.value) &&
+      this.foreignMarks.has(tagOf(content.key, content.value))
+    )
+  }
+
+  private pieces(owner: Y.Item, items: readonly Y.Item[]): Piece[] {
+    if (this.isNew(owner) && !items.some((item) => this.opensForeign(item))) return []
+    const runs: Run[] = []
+    const open = new Map<string, Run>()
+    const formats = new Map<string, Active>()
+    let previous: Part | null = null
+    for (let part = this.placement.head(owner); part; part = this.placement.next(part)) {
+      this.budget.spend(1)
+      const { item } = part
+      this.applyFormat(formats, item)
+      if (this.isNew(item) && item.content instanceof Y.ContentString && !this.isRemoved(part)) {
+        this.budget.spend(formats.size)
+        const text = this.placement.textOf(part)
+        for (const [name, { value }] of formats) {
+          if (!this.isForeign(value)) continue
+          const key = tagOf(name, value)
+          const run = open.get(key)
+          if (run && run.last === previous) {
+            run.text += text
+            run.last = part
+          } else {
+            const next = { value: key, text, last: part }
+            runs.push(next)
+            open.set(key, next)
+          }
+        }
+      }
+      previous = part
+    }
+    return runs
+  }
+
+  private enclosed(items: readonly Y.Item[], index: number, key: string): void {
     const opening = items[index] as Y.Item
     let previous = opening
-    let text = ''
     for (let next = index + 1; next < items.length; next++) {
       const item = items[next] as Y.Item
       const last = Y.createID(previous.id.client, previous.id.clock + previous.length - 1)
@@ -315,26 +438,27 @@ export class Inspection {
         !Y.compareIDs(item.origin, last) ||
         !Y.compareIDs(item.rightOrigin, opening.rightOrigin)
       ) {
-        return refuse('author')
+        refuse('author')
       }
       const { content } = item
-      if (content instanceof Y.ContentFormat && content.key === key) return text
-      if (content instanceof Y.ContentString) text += content.str
-      else if (!(content instanceof Y.ContentFormat)) refuse('author')
+      if (content instanceof Y.ContentFormat && content.key === key) return
+      if (!(content instanceof Y.ContentString) && !(content instanceof Y.ContentFormat)) {
+        refuse('author')
+      }
       previous = item
     }
-    return refuse('author')
+    refuse('author')
   }
 
   private removed(clients: Map<number, Range[]>): Removed {
-    const marks = new Map<string, string>()
-    const blocks = new Map<string, string>()
+    const marks = new Map<string, Segment[]>()
+    const blocks = new Map<string, Segment[]>()
+    const blockSources = new Map<string, number>()
     const texts = new Set<Y.XmlText>()
-    const sorted = new Map<number, Range[]>()
+    const { sorted } = this
     const needed = this.foreignMarks.size > 0 || this.foreignBlocks.length > 0
     for (const [client, items] of clients) {
-      const ranges = [...items].sort((first, second) => first.clock - second.clock)
-      sorted.set(client, ranges)
+      const ranges = sorted.get(client) ?? items
       const list = this.doc.store.clients.get(client) as Struct[] | undefined
       if (!list) continue
       for (const range of ranges) {
@@ -343,7 +467,30 @@ export class Inspection {
           if (struct.id.clock >= range.clock + range.len) break
           if (!(struct instanceof Y.Item) || struct.deleted) continue
           this.keepRequired(struct)
+          if (struct.content instanceof Y.ContentFormat && struct.parent instanceof Y.XmlText) {
+            const owner = struct.parent._item
+            if (owner) this.authored.add(owner)
+          }
+          if (struct.parentSub === null) {
+            this.touch(
+              struct.content instanceof Y.ContentType
+                ? struct.parent
+                : struct.parent instanceof Y.XmlText
+                  ? struct.parent._item?.parent
+                  : null,
+            )
+          }
           if (needed && struct.parent instanceof Y.XmlText) texts.add(struct.parent)
+          if (needed && struct.parentSub === null && struct.content instanceof Y.ContentType) {
+            const { type } = struct.content
+            if (type instanceof Y.XmlElement) {
+              for (const value of Object.values(type.getAttributes())) {
+                if (!isAuthored(value)) continue
+                const key = canonical(value)
+                blockSources.set(key, (blockSources.get(key) ?? 0) + 1)
+              }
+            }
+          }
         }
       }
     }
@@ -354,238 +501,144 @@ export class Inspection {
           ? Object.values(element.getAttributes()).filter(isAuthored).map(canonical)
           : []
       const active = new Map<string, string>()
+      const underMarks = new Map<string, string>()
+      const underBlock = new Map<string, string>()
       for (let node = text._start; node; node = node.right) {
         if (node.deleted) continue
         const { content } = node
         if (content instanceof Y.ContentFormat) {
           const value: unknown = content.value
-          if (isAuthored(value)) active.set(content.key, canonical(value))
+          if (isAuthored(value)) active.set(content.key, tagOf(content.key, value))
           else active.delete(content.key)
           continue
         }
         if (!(content instanceof Y.ContentString)) continue
         const part = deletedPart(sorted.get(node.id.client), node.id.clock, content.str)
         if (part === '') continue
-        for (const key of active.values()) marks.set(key, (marks.get(key) ?? '') + part)
-        for (const key of owners) blocks.set(key, (blocks.get(key) ?? '') + part)
+        for (const key of active.values()) underMarks.set(key, (underMarks.get(key) ?? '') + part)
+        for (const key of owners) underBlock.set(key, (underBlock.get(key) ?? '') + part)
       }
+      addSegments(marks, underMarks)
+      addSegments(blocks, underBlock)
     }
-    return { marks, blocks }
+    return { marks, blocks, blockSources }
+  }
+
+  private touchPlace(place: Place): void {
+    if (place.kind === 'root') this.touch(this.doc.getXmlFragment(FRAGMENT))
+    else if (place.kind === 'element' && !this.isNew(place.owner)) {
+      this.touch((place.owner.content as Y.ContentType).type)
+    }
+  }
+
+  private touch(type: unknown): void {
+    if (type instanceof Y.XmlElement || type instanceof Y.XmlFragment) this.touched.add(type)
   }
 
   private keepRequired(item: Y.Item): void {
     const { parent, parentSub } = item
     if (parentSub === null || !(parent instanceof Y.XmlElement) || this.replaced.has(item)) return
-    for (let type: unknown = parent; type instanceof Y.AbstractType; type = type._item?.parent) {
-      const own = type._item
-      if (own && this.deletes && Y.isDeleted(this.deletes, own.id)) return
-    }
-    const rules = rulesOf(this.checker.nodeNamed(parent.nodeName))
-    const rule = Object.hasOwn(rules, parentSub) ? rules[parentSub] : undefined
-    if (rule && !rule.hasDefault) refuse('attribute')
+    if (this.dropsWith(parent)) return
+    checkRemovable(this.checker, parent.nodeName, parentSub)
   }
 
-  private stateOf(client: number): number {
-    return Y.getState(this.doc.store, client)
+  private dropsWith(parent: unknown): boolean {
+    for (let type: unknown = parent; type instanceof Y.AbstractType; type = type._item?.parent) {
+      const own = type._item
+      if (own && covers(this.sorted.get(own.id.client), own.id.clock, 1)) return true
+    }
+    return false
+  }
+
+  private keepCleared(): void {
+    for (const { item, place, sub } of this.cleared) {
+      if (this.replaced.has(item) || place.kind !== 'element' || this.isGone(place.owner)) continue
+      const { type } = place.owner.content as Y.ContentType
+      if (!this.isNew(place.owner) && this.dropsWith(type)) continue
+      checkRemovable(this.checker, place.node.name, sub)
+    }
   }
 
   private item(item: Y.Item): void {
     const { content } = item
-    if (content instanceof Y.ContentDeleted) return
-    const spot = this.spotOf(item)
+    if (content instanceof Y.ContentDeleted) {
+      this.placeDeleted(item)
+      return
+    }
+    const spot = this.structs.spotOf(item)
     if (!spot) return
     const { place, sub } = spot
     if (sub !== null) {
-      const owner = item.parent instanceof Y.ID ? this.lookup(item.parent, item) : null
-      const kept = !(this.deletes && Y.isDeleted(this.deletes, item.id))
-      if (item.origin && kept) this.replaced.add(this.lookup(item.origin, item))
+      const owner = item.parent instanceof Y.ID ? this.structs.lookup(item.parent, item) : null
+      const kept = !covers(this.sorted.get(item.id.client), item.id.clock, 1)
+      if (item.origin) this.replaced.add(this.structs.lookup(item.origin, item))
+      if (!kept) this.cleared.push({ item, place, sub })
       if (owner && kept) {
         const keys = this.keys.get(owner)
         if (keys) keys.add(sub)
         else this.keys.set(owner, new Set([sub]))
       }
-      const value = this.attribute(place, sub, content)
-      this.checkTime(value)
+      const value = checkAttribute(place, sub, content)
+      checkTime(this.checker, this.writer, value)
       if (this.isForeign(value)) {
-        const fresh = owner !== null && owner.id.clock >= this.stateOf(owner.id.client)
+        const fresh = owner !== null && owner.id.clock >= this.structs.stateOf(owner.id.client)
         if (!fresh) refuse('author')
         this.foreignBlocks.push({ owner, value: canonical(value) })
       }
       return
     }
     if (content instanceof Y.ContentType && content.type instanceof Y.XmlText) {
-      if (place.kind === 'element') this.parents.set(item, place.owner)
+      if (place.kind === 'element') append(this.textsByOwner, place.owner, item)
     }
+    if (content instanceof Y.ContentType) this.touchPlace(place)
+    else if (place.kind === 'text' && !this.isNew(place.owner)) this.touch(place.owner.parent)
     if (content instanceof Y.ContentType && place.kind === 'element') {
       const list = this.contents.get(place.owner)
       if (list) list.push(item)
       else this.contents.set(place.owner, [item])
     }
     if (place.kind === 'text') {
-      this.inline(place.node, content)
-      const list = this.texts.get(place.owner)
-      if (list) list.push(item)
-      else this.texts.set(place.owner, [item])
+      checkInline(this.checker, this.writer, place.node, content)
+      append(this.texts, place.owner, item)
+      append(this.sequence, place.owner, item)
       return
     }
     if (!(content instanceof Y.ContentType)) refuse('content')
-    const node = this.child(place, content.type)
+    const node = childNode(this.checker, place, content.type)
     if (node) this.elements.push({ item, node })
   }
 
-  private attribute(place: Place, key: string, content: Content): unknown {
-    if (
-      place.kind !== 'element' ||
-      !(content instanceof Y.ContentAny) ||
-      content.arr.length !== 1
-    ) {
-      refuse('attribute')
+  private placeDeleted(item: Y.Item): void {
+    const spot = this.structs.spotOf(item)
+    if (spot && spot.sub === null && spot.place.kind === 'text') {
+      append(this.sequence, spot.place.owner, item)
     }
-    const rules = rulesOf(place.node)
-    const rule = Object.hasOwn(rules, key) ? rules[key] : undefined
-    const value: unknown = content.arr[0]
-    if (!rule || !isPlain(value) || !passes(rule, value)) refuse('attribute')
-    return value
-  }
-
-  private inline(node: NodeType, content: Content): void {
-    if (content instanceof Y.ContentString) {
-      if (content.str.length > this.checker.limits.stringLength) refuse('string')
-      return
-    }
-    if (!(content instanceof Y.ContentFormat)) refuse('content')
-    const { marks } = this.checker.schema
-    const name = markName(content.key)
-    const mark = Object.hasOwn(marks, name) ? marks[name] : undefined
-    if (!mark || !node.allowsMarkType(mark)) refuse('mark')
-    const value: unknown = content.value
-    if (value === null) return
-    if (!isRecord(value) || !isPlain(value)) refuse('mark')
-    const rules = rulesOf(mark)
-    if (Object.keys(value).some((key) => !Object.hasOwn(rules, key))) refuse('mark')
-    for (const [key, rule] of Object.entries(rules)) {
-      const given = Object.hasOwn(value, key)
-      if (!given && !rule.hasDefault) refuse('mark')
-      if (!passes(rule, given ? value[key] : rule.default)) refuse('mark')
-    }
-    this.checkTime(value)
-  }
-
-  private checkTime(value: unknown): void {
-    if (!this.writer || !isAuthored(value) || typeof value.time !== 'string') return
-    if (value.author !== this.writer.id) return
-    const time = Date.parse(value.time)
-    if (Number.isNaN(time) || time > Date.now() + this.checker.limits.clockSkew) refuse('time')
-  }
-
-  private child(place: Place, type: Y.AbstractType<unknown>): NodeType | null {
-    const { schema, limits } = this.checker
-    if (place.depth + 1 > limits.depth) refuse('depth')
-    const allowed = this.checker.childrenOf(place.kind === 'root' ? schema.topNodeType : place.node)
-    if (type instanceof Y.XmlText) {
-      if (!allowed.has(schema.nodes.text as NodeType)) refuse('text')
-      return null
-    }
-    if (!(type instanceof Y.XmlElement)) return refuse('type')
-    const node = this.checker.nodeNamed(type.nodeName)
-    if (!allowed.has(node)) refuse('node')
-    return node
+    if (!spot || spot.sub === null) return
+    if (item.origin) this.replaced.add(this.structs.lookup(item.origin, item))
+    this.cleared.push({ item, place: spot.place, sub: spot.sub })
   }
 
   private isForeign(value: unknown): value is Record<string, unknown> {
     if (!this.writer || !isAuthored(value)) return false
     return value.author !== this.writer.id || value.name !== this.writer.name
   }
+}
 
-  private lookup(id: Y.ID, from: Y.Item): Struct {
-    if (id.client === from.id.client && id.clock >= from.id.clock) refuse('order')
-    if (id.clock < this.stateOf(id.client)) return Y.getItem(this.doc.store, id) as Struct
-    return search(this.byClient.get(id.client), id.clock) ?? refuse('missing')
-  }
+function isAuthoredFormat(item: Y.Item): boolean {
+  const { content } = item
+  return content instanceof Y.ContentFormat && isAuthored(content.value)
+}
 
-  private spotOf(struct: Struct): Spot | null {
-    const chain: Y.Item[] = []
-    let current: Struct = struct
-    let spot: Spot | null = null
-    for (;;) {
-      if (!(current instanceof Y.Item)) break
-      if (this.spots.has(current)) {
-        spot = this.spots.get(current) ?? null
-        break
-      }
-      if (this.visiting.has(current)) refuse('cycle')
-      this.visiting.add(current)
-      chain.push(current)
-      const step = this.resolve(current)
-      if (step instanceof Y.Item || step instanceof Y.GC || step instanceof Y.Skip) {
-        current = step
-        continue
-      }
-      spot = step
-      break
-    }
-    for (const item of chain) {
-      this.visiting.delete(item)
-      this.spots.set(item, spot)
-    }
-    return spot
+function addSegments(target: Map<string, Segment[]>, parts: ReadonlyMap<string, string>): void {
+  for (const [value, text] of parts) {
+    const list = target.get(value)
+    if (list) list.push(segmentOf(text))
+    else target.set(value, [segmentOf(text)])
   }
+}
 
-  private resolve(item: Y.Item): Spot | Struct | null {
-    const parent: unknown = item.parent
-    if (parent instanceof Y.AbstractType) {
-      const place = this.placeOf(parent)
-      return place && { place, sub: item.parentSub }
-    }
-    const left = item.origin ? this.lookup(item.origin, item) : null
-    const right = item.rightOrigin ? this.lookup(item.rightOrigin, item) : null
-    if (left instanceof Y.GC || right instanceof Y.GC) return null
-    if (typeof parent === 'string') {
-      if (parent !== FRAGMENT) refuse('root')
-      return { place: ROOT, sub: item.parentSub }
-    }
-    if (parent instanceof Y.ID) {
-      const place = this.containerOf(this.lookup(parent, item))
-      return place && { place, sub: item.parentSub }
-    }
-    if (parent !== null) return refuse('parent')
-    return left ?? right ?? refuse('origin')
-  }
-
-  private containerOf(struct: Struct): Place | null {
-    if (struct instanceof Y.GC) return null
-    if (!(struct instanceof Y.Item)) return refuse('parent')
-    const { content } = struct
-    if (content instanceof Y.ContentDeleted) return null
-    if (!(content instanceof Y.ContentType)) return refuse('parent')
-    if (this.nesting > this.checker.limits.depth) refuse('depth')
-    this.nesting += 1
-    try {
-      const spot = this.spotOf(struct)
-      if (!spot) return null
-      if (spot.sub !== null) return refuse('parent')
-      return this.inside(spot.place, content.type, struct)
-    } finally {
-      this.nesting -= 1
-    }
-  }
-
-  private placeOf(type: Y.AbstractType<unknown>): Place | null {
-    if (type === this.fragment) return ROOT
-    if (this.places.has(type)) return this.places.get(type) ?? null
-    const own = type._item
-    const place = own ? this.containerOf(own) : refuse('root')
-    this.places.set(type, place)
-    return place
-  }
-
-  private inside(place: Place, type: Y.AbstractType<unknown>, owner: Y.Item): Place {
-    const depth = place.depth + 1
-    if (type instanceof Y.XmlText) {
-      if (place.kind !== 'element') return refuse('text')
-      return { kind: 'text', node: place.node, depth, owner }
-    }
-    if (!(type instanceof Y.XmlElement) || place.kind === 'text') return refuse('type')
-    return { kind: 'element', node: this.checker.nodeNamed(type.nodeName), depth, owner }
-  }
+function append<K, V>(target: Map<K, V[]>, key: K, value: V): void {
+  const list = target.get(key)
+  if (list) list.push(value)
+  else target.set(key, [value])
 }

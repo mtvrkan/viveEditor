@@ -61,6 +61,8 @@ Görsel paneli "Görmeyenler için görseli kısaca anlatın" ipucuyla alternati
 
 - Açık, koyu ve otomatik temalar var. Koyu temada yazarın seçtiği yazı renkleri okunur kalsın diye ekranda açılır; kayıtlı HTML saklanan rengi korur.
 - 560 pikselden dar ekranlarda araçların çoğu "Diğer araçlar" menüsüne geçer.
+- Göreli renk sözdizimini desteklemeyen eski tarayıcılar koyu temada yazarın rengi yerine temanın yazı rengini gösterir.
+- Telefonda inceleme paneli alttan açılan bir panel olarak gelir; editör imleci ve gidilen metni panelin üstünde tutar. Sayfanız editörün üstüne kendi sabit çubuğunu koyuyorsa imleç onun altında kalmasın diye `editor.setScrollMargin({ bottom: barHeight })` çağırın; varsayılana dönmek için `editor.setScrollMargin(5)` kullanın.
 - İçeriği gösteren sayfalar, görseller küçük ekranlara sığsın diye `img { max-width: 100%; height: auto; }` kuralını eklemelidir.
 
 ## Okunabilirlik göstergesi

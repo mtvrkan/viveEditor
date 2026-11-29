@@ -1,3 +1,5 @@
+import { MAX_EDIT_DEPTH } from '@viveeditor/core'
+
 export interface CollabServerLimits {
   authTimeout: number
   authMessage: number
@@ -86,7 +88,7 @@ export const DEFAULT_LIMITS: Readonly<CollabServerLimits> = Object.freeze({
   updateStructs: 500_000,
   deleteRanges: 500_000,
   stringLength: 1_048_576,
-  depth: 32,
+  depth: MAX_EDIT_DEPTH,
   clockSkew: 600_000,
   measureInterval: 1000,
   storeDelay: 2000,
@@ -140,6 +142,16 @@ export class Bucket {
   give(amount: number, now: number = Date.now()): void {
     this.refill(now)
     this.tokens = Math.min(this.capacity, this.tokens + amount)
+  }
+
+  drain(amount: number, now: number = Date.now()): void {
+    this.refill(now)
+    this.tokens = Math.max(0, this.tokens - amount)
+  }
+
+  used(now: number = Date.now()): number {
+    this.refill(now)
+    return this.capacity - this.tokens
   }
 
   full(now: number = Date.now()): boolean {

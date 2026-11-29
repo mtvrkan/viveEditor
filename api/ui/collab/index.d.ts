@@ -12,6 +12,8 @@ interface PresenceMessages {
   offlineDetail: string;
   refused: string;
   refusedDetail: string;
+  diverged: string;
+  divergedDetail: string;
   denied: string;
   deniedDetail: string;
   reset: string;
@@ -27,7 +29,7 @@ interface PresenceMessages {
   restored: string;
 }
 export declare const presenceMessages: (locale: Locale, overrides?: Partial<PresenceMessages>) => PresenceMessages;
-type PresenceStatus = "connecting" | "connected" | "offline" | "too-large" | "refused" | "denied" | "reset";
+type PresenceStatus = "connecting" | "connected" | "offline" | "too-large" | "refused" | "diverged" | "denied" | "reset";
 interface PresenceTooLarge {
   reason: "update" | "document";
   size: number;

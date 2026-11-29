@@ -88,6 +88,9 @@ export interface Messages {
   draftRestore: string
   draftDiscard: string
   draftRestored: string
+  saveSaved: string
+  saveSaving: string
+  saveUnsaved: string
   sourceLabel: string
   file: string
   fileOpen: string
@@ -401,6 +404,9 @@ const tr: Messages = {
   draftRestore: 'Taslağı geri yükle',
   draftDiscard: 'Taslağı sil',
   draftRestored: 'Taslak geri yüklendi. Geri almak için {undo}.',
+  saveSaved: 'Kaydedildi',
+  saveSaving: 'Kaydediliyor…',
+  saveUnsaved: 'Kaydedilmedi',
   sourceLabel: 'HTML kaynak kodu',
   file: 'Dosya',
   fileOpen: 'Dosya aç…',
@@ -713,6 +719,9 @@ const en: Messages = {
   draftRestore: 'Restore draft',
   draftDiscard: 'Delete draft',
   draftRestored: 'Draft restored. Press {undo} to undo.',
+  saveSaved: 'Saved',
+  saveSaving: 'Saving…',
+  saveUnsaved: 'Not saved',
   sourceLabel: 'HTML source code',
   file: 'File',
   fileOpen: 'Open file…',

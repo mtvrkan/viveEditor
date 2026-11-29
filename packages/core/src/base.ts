@@ -11,6 +11,7 @@ import {
 } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { parseContent } from './content.js'
+import { deepens, fitDepth, MAX_EDIT_DEPTH } from './depth.js'
 import { defineExtension, type Extension, type FoundItem } from './extension.js'
 import { cleanPastedHtml } from './paste.js'
 import { getNodeType } from './schema-utils.js'
@@ -166,6 +167,17 @@ const preserveMarksOnReplace = new Plugin({
 const pasteCleanup = new Plugin({
   props: {
     transformPastedHTML: (html) => cleanPastedHtml(html),
+    transformPasted: (slice, view) => {
+      const room = MAX_EDIT_DEPTH - Math.max(1, view.state.selection.$from.depth - slice.openStart)
+      const content = fitDepth(slice.content, room)
+      if (content === slice.content) return slice
+      const open = Slice.maxOpen(content)
+      return new Slice(
+        content,
+        Math.min(slice.openStart, open.openStart),
+        Math.min(slice.openEnd, open.openEnd),
+      )
+    },
   },
 })
 
@@ -198,9 +210,11 @@ export const Base: Extension<Record<string, never>> = defineExtension({
       } catch {
         return false
       }
-      if (dispatch && !doc.eq(state.doc)) {
-        dispatch(closeHistory(state.tr.replaceWith(0, state.doc.content.size, doc.content)))
-      }
+      const fitted = doc.copy(fitDepth(doc.content, MAX_EDIT_DEPTH))
+      if (fitted.eq(state.doc)) return true
+      const transaction = state.tr.replaceWith(0, state.doc.content.size, fitted.content)
+      if (deepens(state.doc, transaction)) return false
+      dispatch?.(closeHistory(transaction))
       return true
     },
     insertContent: (content) => (state, dispatch) => {
@@ -211,10 +225,10 @@ export const Base: Extension<Record<string, never>> = defineExtension({
         return false
       }
       if (doc.content.size === 0) return false
-      if (dispatch) {
-        const transaction = state.tr.replaceSelection(new Slice(doc.content, 0, 0))
-        dispatch(closeHistory(transaction).scrollIntoView())
-      }
+      const fitted = fitDepth(doc.content, MAX_EDIT_DEPTH - state.selection.$from.depth)
+      const transaction = state.tr.replaceSelection(new Slice(fitted, 0, 0))
+      if (deepens(state.doc, transaction)) return false
+      dispatch?.(closeHistory(transaction).scrollIntoView())
       return true
     },
     insertText: (text: string) => (state, dispatch, view) => {

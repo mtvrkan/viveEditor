@@ -541,6 +541,28 @@ function startTagCount(input: string): number {
   return input.match(START_TAG)?.length ?? 0
 }
 
+const PARSE_WORK_PER_TAG = 50
+
+type FragmentParser = Parser<DefaultTreeAdapterMap>
+
+function countParseWork(parser: FragmentParser, budget: number): void {
+  let work = 0
+  const charge = (): void => {
+    work += parser.openElements.stackTop + 1
+    if (work > budget) tooComplex()
+  }
+  const onStartTag = parser.onStartTag.bind(parser)
+  const onEndTag = parser.onEndTag.bind(parser)
+  parser.onStartTag = (token) => {
+    charge()
+    onStartTag(token)
+  }
+  parser.onEndTag = (token) => {
+    charge()
+    onEndTag(token)
+  }
+}
+
 function cleanOnce(input: string, settings: Settings, maxTags: number): string {
   if (hasCrowdedTag(input, limits.maxAttributes)) tooComplex()
   const treeAdapter = guardedTreeAdapter(
@@ -549,6 +571,7 @@ function cleanOnce(input: string, settings: Settings, maxTags: number): string {
     tooComplex,
   )
   const parser = Parser.getFragmentParser(BODY, { scriptingEnabled: false, treeAdapter })
+  countParseWork(parser, Math.max(maxTags, limits.maxTags) * PARSE_WORK_PER_TAG)
   parser.tokenizer.write(input, true)
   const root = treeAdapter.getFirstChild(parser.document)
   const output = tree.createDocumentFragment()

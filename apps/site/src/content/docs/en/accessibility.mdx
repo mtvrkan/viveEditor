@@ -61,6 +61,8 @@ The image panel asks for alt text, with the hint "Briefly describe the image for
 
 - Light, dark and auto themes are available. In the dark theme, text colours chosen by the writer are lifted on screen so they stay readable; the saved HTML keeps the stored colour.
 - On narrow screens, below 560 px, most tools move into the "More tools" menu.
+- Older browsers without relative colour syntax show the theme's text colour instead of the writer's colour in the dark theme.
+- On a phone the review panel opens as a bottom sheet; the editor keeps the cursor and the text you go to above it. If your page puts its own fixed bar over the editor, call `editor.setScrollMargin({ bottom: barHeight })` so the cursor stays clear of it, and `editor.setScrollMargin(5)` to go back to the default.
 - Pages that show the content should add `img { max-width: 100%; height: auto; }` so images fit small screens.
 
 ## Readability meter

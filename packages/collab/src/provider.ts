@@ -1,7 +1,8 @@
-import { schemaFingerprint } from '@viveeditor/core'
+import { type JSONContent, schemaFingerprint } from '@viveeditor/core'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import type { Schema } from 'prosemirror-model'
+import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import {
   Awareness,
   applyAwarenessUpdate,
@@ -10,6 +11,7 @@ import {
 } from 'y-protocols/awareness'
 import { readSyncMessage, writeSyncStep1, writeUpdate } from 'y-protocols/sync'
 import * as Y from 'yjs'
+import { FRAGMENT } from './extension.js'
 import {
   type AuthResult,
   CLOSE,
@@ -36,6 +38,7 @@ export type CollabStatus =
   | 'offline'
   | 'too-large'
   | 'refused'
+  | 'diverged'
   | 'denied'
   | 'reset'
 
@@ -84,6 +87,7 @@ export interface CollabProvider {
   readonly offline: boolean
   readonly unsent: boolean
   readonly tooLarge: TooLargeChange | null
+  readonly localDocument: JSONContent | null
   attach(schema: Schema): void
   reconnect(): void
   on<Name extends keyof CollabEvents>(name: Name, listener: Listener<Name>): () => void
@@ -171,6 +175,9 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   let synced = false
   let canSeed = false
   let fingerprint: string | null = null
+  let schema: Schema | null = null
+  let catchUp: 'waiting' | 'sent' | 'done' = 'waiting'
+  let localDocument: JSONContent | null = null
   let socket: WebSocket | null = null
   let attempt = 0
   let retryTimer: ReturnType<typeof setTimeout> | null = null
@@ -249,6 +256,22 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
   }
 
+  const ahead = (vector: Map<number, number>): boolean => {
+    for (const [client, clock] of Y.decodeStateVector(Y.encodeStateVector(doc))) {
+      if (clock > (vector.get(client) ?? 0)) return true
+    }
+    return false
+  }
+
+  const snapshot = (): JSONContent | null => {
+    if (!schema) return null
+    try {
+      return yXmlFragmentToProseMirrorRootNode(doc.getXmlFragment(FRAGMENT), schema).toJSON()
+    } catch {
+      return null
+    }
+  }
+
   const learnAll = (): void => {
     if (serverVector) learn(new Map(), Y.decodeStateVector(Y.encodeStateVector(doc)))
   }
@@ -288,6 +311,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       return
     }
     if (!sendSync(message)) return
+    if (trigger !== 'sync' && catchUp === 'sent') catchUp = 'done'
     learnAll()
     held = null
     setStatus('connected')
@@ -368,6 +392,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     canSeed = result.seed && result.access === 'write'
     access = result.access
     authenticated = true
+    catchUp = 'waiting'
     announced = result.limits ?? null
     if (stableTimer) clearTimeout(stableTimer)
     stableTimer = setTimeout(() => {
@@ -405,6 +430,8 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
         const peek = decoding.clone(decoder)
         if (decoding.readVarUint(peek) === 0) {
           serverVector = Y.decodeStateVector(decoding.readVarUint8Array(peek))
+          if (catchUp === 'waiting')
+            catchUp = access === 'write' && ahead(serverVector) ? 'sent' : 'done'
         }
         const encoder = encoding.createEncoder()
         encoding.writeVarUint(encoder, MESSAGE.sync)
@@ -505,7 +532,10 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
     if (code === CLOSE.invalidUpdate) {
       clearTimers()
-      setStatus('refused', code)
+      if (catchUp === 'sent') {
+        localDocument = snapshot()
+        setStatus('diverged', code)
+      } else setStatus('refused', code)
       return
     }
     if (code === CLOSE.forbidden && offline) void wipeOffline()
@@ -596,7 +626,10 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       }
       const message = encodeMessage(MESSAGE.sync, (encoder) => writeUpdate(encoder, update))
       if (authenticated && tooBig(message)) hold(CLOSE_REASON.update, message.byteLength)
-      else if (sendSync(message)) learn(transaction.beforeState, transaction.afterState)
+      else if (sendSync(message)) {
+        if (catchUp === 'sent') catchUp = 'done'
+        learn(transaction.beforeState, transaction.afterState)
+      }
     },
   )
 
@@ -656,10 +689,14 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     get tooLarge() {
       return held ? { ...held } : null
     },
-    attach(schema) {
+    get localDocument() {
+      return localDocument
+    },
+    attach(next) {
       if (fingerprint !== null || destroyed) return
+      schema = next
       const ready = options.offline ? startOffline(options.offline).catch(() => undefined) : null
-      void Promise.all([schemaFingerprint(schema), ready]).then(([print]) => {
+      void Promise.all([schemaFingerprint(next), ready]).then(([print]) => {
         fingerprint = print
         connect()
       })
@@ -689,7 +726,14 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     },
     clearOffline: wipeOffline,
     reconnect() {
-      if (destroyed || status === 'denied' || status === 'refused' || status === 'reset') return
+      if (
+        destroyed ||
+        status === 'denied' ||
+        status === 'refused' ||
+        status === 'diverged' ||
+        status === 'reset'
+      )
+        return
       strikes = 0
       attempt = 0
       if (socket && authenticated) {

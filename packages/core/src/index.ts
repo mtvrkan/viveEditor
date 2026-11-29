@@ -11,6 +11,7 @@ export {
 export { Base } from './base.js'
 export { normalizeColor } from './color.js'
 export { holdsAttrRules, MAX_CONTENT_DEPTH, repairContent, SCHEMA_VERSION } from './content.js'
+export { limitDepth, MAX_EDIT_DEPTH } from './depth.js'
 export { readPendingSelection } from './dom-selection.js'
 export {
   Editor,
@@ -23,6 +24,7 @@ export {
   type EditorSelection,
   type JSONContent,
   type JSONMark,
+  type ScrollMargin,
 } from './editor.js'
 export { ViveEditorError, type ViveEditorErrorCode } from './errors.js'
 export {

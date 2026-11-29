@@ -28,11 +28,13 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./prosemirror": {
       "types": "./dist/prosemirror.d.ts",
-      "import": "./dist/prosemirror.js"
+      "import": "./dist/prosemirror.js",
+      "default": "./dist/prosemirror.js"
     },
     "./style.css": "./style.css"
   },
@@ -68,7 +70,7 @@
     {
       "name": "@viveeditor/core",
       "path": "dist/index.js",
-      "limit": "63.6 KB"
+      "limit": "64.5 KB"
     }
   ],
   "engines": {

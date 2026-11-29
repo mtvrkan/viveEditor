@@ -2,6 +2,7 @@ import type { Mark, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
 import { type Command, EditorState, Plugin, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { parseContent, SCHEMA_VERSION } from './content.js'
+import { deepens, MAX_EDIT_DEPTH } from './depth.js'
 import { ViveEditorError } from './errors.js'
 import { Emitter } from './events.js'
 import type {
@@ -87,6 +88,17 @@ export type EditorQueries = {
   [Name in QueryName]: (...args: Parameters<QueryRegistry[Name]>) => ReturnType<QueryRegistry[Name]>
 }
 
+const DEFAULT_SCROLL_MARGIN = 5
+
+export type ScrollMargin =
+  | number
+  | {
+      readonly top?: number
+      readonly right?: number
+      readonly bottom?: number
+      readonly left?: number
+    }
+
 export class Editor {
   readonly schema: Schema
   readonly commands: EditorCommands
@@ -101,6 +113,7 @@ export class Editor {
   )
   private lastDoc: ProseMirrorNode
   private destroyed = false
+  private loading = false
   private editable: boolean
 
   static async create(element: HTMLElement, options: EditorOptions = {}): Promise<Editor> {
@@ -269,13 +282,32 @@ export class Editor {
     const transaction = state.tr
       .replaceWith(0, state.doc.content.size, doc.content)
       .setMeta('addToHistory', false)
-    this.view.dispatch(transaction)
+    this.loading = true
+    try {
+      this.view.dispatch(transaction)
+    } finally {
+      this.loading = false
+    }
   }
 
   setEditable(editable: boolean): void {
     this.assertAlive()
     this.editable = editable
     this.view.setProps({})
+  }
+
+  setScrollMargin(margin: ScrollMargin): void {
+    this.assertAlive()
+    const fitted = { top: 0, right: 0, bottom: 0, left: 0 }
+    const threshold = { ...fitted }
+    for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+      const value = typeof margin === 'number' ? margin : (margin[side] ?? DEFAULT_SCROLL_MARGIN)
+      if (!(value >= 0 && value < Number.POSITIVE_INFINITY))
+        throw new RangeError('Invalid scroll margin.')
+      fitted[side] = value
+      threshold[side] = value === DEFAULT_SCROLL_MARGIN ? 0 : value
+    }
+    this.view.setProps({ scrollMargin: fitted, scrollThreshold: threshold })
   }
 
   focus(): void {
@@ -374,7 +406,7 @@ export class Editor {
   }
 
   private transform(transaction: Transaction, state: EditorState): Transaction {
-    if (this.transformers.length === 0 || isRemote(transaction)) return transaction
+    if (isRemote(transaction)) return transaction
     let current = transaction
     for (const transformer of this.transformers) {
       if (!current.docChanged) break
@@ -391,7 +423,19 @@ export class Editor {
         this.reportListenerError(error, 'change')
       }
     }
-    return current
+    return this.loading ? current : this.keepDepth(current, state)
+  }
+
+  private keepDepth(transaction: Transaction, state: EditorState): Transaction {
+    if (!deepens(state.doc, transaction)) return transaction
+    if (this.events.has('error')) {
+      const error = new ViveEditorError(
+        'TOO_DEEP',
+        `The change would nest content more than ${MAX_EDIT_DEPTH} levels deep.`,
+      )
+      this.events.emit('error', { editor: this, error })
+    }
+    return state.tr
   }
 
   private assertAlive(): void {

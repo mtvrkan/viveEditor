@@ -1,4 +1,4 @@
-import { Editor, type EditorOptions } from '@viveeditor/core'
+import { defineExtension, Editor, type EditorOptions, type JSONContent } from '@viveeditor/core'
 import { CodeBlock } from '@viveeditor/ext-code-block'
 import { TextSelection } from 'prosemirror-state'
 import { CellSelection, TableMap } from 'prosemirror-tables'
@@ -875,5 +875,40 @@ describe('touch grips', () => {
     const cell = editor.getJSON().content?.[0]?.content?.[0]?.content?.[0]
 
     expect(cell?.attrs).toMatchObject({ colspan: 1, rowspan: 1, colwidth: null })
+  })
+})
+
+const Section = defineExtension({
+  name: 'testSection',
+  defaultOptions: {},
+  nodes: () => ({
+    section: {
+      group: 'block',
+      content: 'block+',
+      parseDOM: [{ tag: 'section' }],
+      toDOM: () => ['section', 0],
+    },
+  }),
+})
+
+function nested(type: string, levels: number): JSONContent {
+  let node: JSONContent = { type: 'paragraph', content: [{ type: 'text', text: 'x' }] }
+  for (let level = 0; level < levels; level++) node = { type, content: [node] }
+  return { type: 'doc', content: [node] }
+}
+
+describe('table depth limit', () => {
+  it('cannot insert a table whose cells would pass the depth limit', async () => {
+    const editor = await mount({ extensions: [Table, Section], content: nested('section', 28) })
+    editor.commands.setTextSelection(30)
+
+    expect(editor.can.insertTable()).toBe(false)
+  })
+
+  it('inserts a table whose cell text lands on the depth limit', async () => {
+    const editor = await mount({ extensions: [Table, Section], content: nested('section', 27) })
+    editor.commands.setTextSelection(29)
+
+    expect([editor.can.insertTable(), editor.commands.insertTable()]).toEqual([true, true])
   })
 })

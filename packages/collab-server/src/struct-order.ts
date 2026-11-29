@@ -48,10 +48,35 @@ export function firstAt(list: readonly Struct[], clock: number): number {
   return low
 }
 
+export function covers(
+  ranges: readonly Range[] | undefined,
+  clock: number,
+  length: number,
+): boolean {
+  if (!ranges) return false
+  let low = 0
+  let high = ranges.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    const range = ranges[middle] as Range
+    if (range.clock + range.len <= clock) low = middle + 1
+    else high = middle
+  }
+  let reached = clock
+  for (let index = low; index < ranges.length; index++) {
+    const range = ranges[index] as Range
+    if (range.clock > reached) return false
+    reached = Math.max(reached, range.clock + range.len)
+    if (reached >= clock + length) return true
+  }
+  return false
+}
+
 export const idKey = (id: Y.ID): string => `${id.client}:${id.clock}`
 
 export function ordered(children: readonly Y.Item[]): Y.Item[] {
   const byId = new Map(children.map((child) => [idKey(child.id), child]))
+  const itemAt = (id: Y.ID): Y.Item | undefined => byId.get(idKey(id))
   const next = new Map<Y.Item | null, Y.Item | null>([[null, null]])
   const previous = new Map<Y.Item | null, Y.Item | null>([[null, null]])
   const link = (left: Y.Item | null, child: Y.Item): void => {
@@ -62,8 +87,8 @@ export function ordered(children: readonly Y.Item[]): Y.Item[] {
     previous.set(right, child)
   }
   for (const child of children) {
-    const left = child.origin ? byId.get(idKey(child.origin)) : undefined
-    const right = child.rightOrigin ? byId.get(idKey(child.rightOrigin)) : undefined
+    const left = child.origin ? itemAt(child.origin) : undefined
+    const right = child.rightOrigin ? itemAt(child.rightOrigin) : undefined
     if (left && next.has(left)) link(left, child)
     else if (right && next.has(right)) link(previous.get(right) ?? null, child)
     else if (child.origin === null) link(null, child)

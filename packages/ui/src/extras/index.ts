@@ -7,6 +7,7 @@ export {
   type MarkdownRenderer,
 } from './ai.js'
 export {
+  type EmojiLoader,
   type EmojiMenuOptions,
   type EmojiRow,
   emojiMenu,

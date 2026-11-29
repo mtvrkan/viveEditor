@@ -16,11 +16,16 @@ npm install @viveeditor/emoji-data
 import { emojiMenu } from '@viveeditor/ui/extras'
 
 createUI(editor, {
-  plugins: [emojiMenu({ load: () => import('@viveeditor/emoji-data/en') })],
+  plugins: [
+    emojiMenu({
+      load: () => import('@viveeditor/emoji-data/en'),
+      locales: { tr: () => import('@viveeditor/emoji-data/tr') },
+    }),
+  ],
 })
 ```
 
-A compact English emoji list (about 39 KB) generated from [Emojibase](https://github.com/milesj/emojibase); it loads on first use. See `NOTICE` for third-party licences.
+`./en` is a compact English emoji list (about 39 KB) generated from [Emojibase](https://github.com/milesj/emojibase). `./tr` adds Turkish names and keywords (about 33 KB) from the [Unicode CLDR](https://cldr.unicode.org/) annotations and loads only when the editor locale is `tr`. Both load on first use. See `NOTICE` for third-party licences.
 
 ## License
 

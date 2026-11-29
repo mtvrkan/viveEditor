@@ -9,7 +9,7 @@ import {
   type ThreadRejectListener,
   type ThreadStore,
 } from '@viveeditor/ext-comments/threads'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createUI, type EditorUI } from '../src/index.js'
 import * as panelKit from '../src/panel-kit.js'
 import { type CommentsPanelOptions, commentsPanel } from '../src/review/index.js'
@@ -343,6 +343,23 @@ describe('comments panel', () => {
     expect(root.querySelector('.ve-review-card.is-active')?.getAttribute('data-thread')).toBe('t2')
     root.querySelector<HTMLElement>('[data-thread="t1"] .ve-review-body')?.click()
     expect(editor.query.activeComment()).toBe('t1')
+  })
+
+  it('keeps the target text above the phone sheet and gives the space back when it closes', async () => {
+    const { editor, root } = await mount('<p>bir</p>')
+    const margin = vi.spyOn(editor, 'setScrollMargin')
+    const height = window.visualViewport?.height ?? window.innerHeight
+
+    openPanel(root)
+    const opened = margin.mock.calls.at(-1)?.[0]
+    const space = root.style.getPropertyValue('--ve-sheet-space')
+    panel(root).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+    expect(panel(root).dataset.mode).toBe('sheet')
+    expect(opened).toEqual({ bottom: Math.ceil(height) + 16 })
+    expect(space).toBe(`${Math.ceil(height) + 16}px`)
+    expect(margin.mock.calls.at(-1)?.[0]).toBe(5)
+    expect(root.style.getPropertyValue('--ve-sheet-space')).toBe('')
   })
 
   it('toggles from the toolbar and closes with Escape', async () => {

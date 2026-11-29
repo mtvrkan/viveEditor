@@ -27,6 +27,7 @@ final class Guard
         $length = strlen($html);
         $counts = array_fill(0, self::STATES, self::END);
         $active = false;
+        $ahead = ['"' => -1, "'" => -1, '<' => -1];
         for ($index = 0; $index < $length; $index++) {
             if (!$active) {
                 $open = strpos($html, '<', $index);
@@ -61,8 +62,50 @@ final class Guard
             }
             $counts = $next;
             $active = $active || $char === '<' || ($char === '/' && $index > 0 && $html[$index - 1] === '<');
+            $skip = self::quotedSkip($html, $index, $counts, $ahead);
+            if ($skip === null) {
+                return false;
+            }
+            $index = $skip;
         }
         return false;
+    }
+
+    private static function nextAt(string $html, string $char, int $from, array &$ahead): int
+    {
+        if ($ahead[$char] < $from) {
+            $found = strpos($html, $char, $from);
+            $ahead[$char] = $found === false ? strlen($html) : $found;
+        }
+        return $ahead[$char];
+    }
+
+    private static function quotedSkip(string $html, int $index, array $counts, array &$ahead): ?int
+    {
+        $char = $html[$index];
+        if ($char === '<' || $char === '/') {
+            return $index;
+        }
+        $quote = null;
+        foreach ($counts as $state => $count) {
+            if ($count === self::END) {
+                continue;
+            }
+            if ($quote !== null || ($state !== self::DOUBLE_QUOTED && $state !== self::SINGLE_QUOTED)) {
+                return $index;
+            }
+            $quote = $state === self::DOUBLE_QUOTED ? '"' : "'";
+        }
+        if ($quote === null) {
+            return $index;
+        }
+        $length = strlen($html);
+        $close = self::nextAt($html, $quote, $index + 1, $ahead);
+        $open = self::nextAt($html, '<', $index + 1, $ahead);
+        if ($close === $length && $open === $length) {
+            return null;
+        }
+        return min($close, $open) - 1;
     }
 
     public static function exceedsTree(Node $root, int $maxElements, int $maxNesting): bool

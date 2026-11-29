@@ -407,6 +407,79 @@ describe('importDocx security regressions', () => {
       '<h1>başlık<span style="font-size: 24pt"> iri</span></h1><p>düz<span style="font-size: 14.5pt"> büyük</span> dev</p>',
     )
   })
+
+  it('writes paragraph and heading indents as half-inch steps and reads them back', async () => {
+    const editor = await editorWith(
+      [
+        '<p style="margin-inline-start: 2em">bir</p>',
+        '<h2 style="margin-inline-start: 6em">başlık</h2>',
+        '<p style="margin-inline-start: 16em"><span style="font-size: 18pt">sekiz</span></p>',
+        '<ul><li><p>madde</p></li></ul>',
+        '<p>düz</p>',
+      ].join(''),
+    )
+
+    const file = await exportDocx(editor)
+    const xml = (await partsOf(file))['word/document.xml'] ?? ''
+    const reloaded = await editorWith((await importDocx(file)).html)
+
+    expect(xml.match(/<w:ind w:left="\d+"\/>/g)).toEqual([
+      '<w:ind w:left="720"/>',
+      '<w:ind w:left="2160"/>',
+      '<w:ind w:left="5760"/>',
+    ])
+    expect(reloaded.getHTML()).toBe(editor.getHTML())
+  })
+
+  it('rounds Word indents to the nearest level and clamps odd values', async () => {
+    const indented = (text: string, ind: string): string =>
+      `<w:p><w:pPr><w:ind ${ind}/></w:pPr>${run(text)}</w:p>`
+    const body = [
+      indented('yakın', 'w:left="1000"'),
+      indented('başlangıç', 'w:start="1440" w:left="99"'),
+      indented('dev', 'w:left="99999"'),
+      indented('eksi', 'w:left="-720"'),
+      indented('küçük', 'w:left="200" w:hanging="200"'),
+      indented('bozuk', 'w:left="1cm"'),
+    ].join('')
+
+    const result = await importDocx(docx(body))
+    const editor = await editorWith(result.html)
+
+    expect(editor.getHTML().replace(/;"/g, '"')).toBe(
+      '<p style="margin-inline-start: 2em">yakın</p><p style="margin-inline-start: 4em">başlangıç</p><p style="margin-inline-start: 16em">dev</p><p>eksi</p><p>küçük</p><p>bozuk</p>',
+    )
+  })
+
+  it('keeps list paragraph indents on the list instead of the paragraph', async () => {
+    const lists = numbering(
+      `<w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl></w:abstractNum>`,
+      '<w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num>',
+    )
+    const body = `<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:ind w:left="720" w:hanging="360"/></w:pPr>${run('madde')}</w:p>`
+
+    const result = await importDocx(docx(body, '', { 'word/numbering.xml': lists }))
+
+    expect(result.html).not.toContain('margin-inline-start')
+  })
+
+  it('reads the complex-script size of right-to-left runs without a w:sz', async () => {
+    const body = `<w:p>${run('عربي', '<w:rtl/><w:szCs w:val="32"/>')}${run(' latin', '<w:szCs w:val="40"/>')}</w:p>`
+
+    const result = await importDocx(docx(body))
+
+    expect(result.html.replace(/;"/g, '"')).toBe(
+      '<p><span style="font-size: 16pt">عربي</span> latin</p>',
+    )
+  })
+
+  it('writes the complex-script size next to the run size', async () => {
+    const editor = await editorWith('<p><span style="font-size: 16pt">عربي</span></p>')
+
+    const xml = (await partsOf(await exportDocx(editor)))['word/document.xml'] ?? ''
+
+    expect(xml).toContain('<w:sz w:val="32"/><w:szCs w:val="32"/>')
+  })
 })
 
 async function partsOf(file: Blob): Promise<Record<string, string>> {

@@ -1,4 +1,5 @@
 import type { EditorContent } from '@viveeditor/core'
+import type { Locale } from '../messages.js'
 import type { UiPlugin } from '../plugins.js'
 import { foldText } from '../tools.js'
 import { type ExtrasMessages, extrasMessages } from './messages.js'
@@ -37,8 +38,11 @@ export function mentionMenu(options: MentionMenuOptions): UiPlugin {
 
 export type EmojiRow = readonly [emoji: string, name: string, keywords: readonly string[]]
 
+export type EmojiLoader = () => Promise<readonly EmojiRow[] | { default: readonly EmojiRow[] }>
+
 export interface EmojiMenuOptions {
-  load(): Promise<readonly EmojiRow[] | { default: readonly EmojiRow[] }>
+  load: EmojiLoader
+  locales?: Partial<Record<Locale, EmojiLoader>>
   messages?: Partial<ExtrasMessages>
 }
 
@@ -63,27 +67,53 @@ interface EmojiItem {
 const emojiRank = (item: EmojiItem, needle: string): number =>
   item.names.join(' ') === needle ? 0 : item.names.some((word) => word.startsWith(needle)) ? 1 : 2
 
+const readEmojiRows = async (load: EmojiLoader): Promise<readonly EmojiRow[]> => {
+  const module = await load()
+  const rows: unknown = Array.isArray(module) ? module : (module as { default: unknown }).default
+  if (!Array.isArray(rows) || rows.length > MAX_EMOJI_ROWS || !rows.every(isEmojiRow)) {
+    throw new TypeError('Emoji data has an unexpected shape.')
+  }
+  return rows
+}
+
 export function emojiMenu(options: EmojiMenuOptions): UiPlugin {
-  let data: Promise<EmojiItem[]> | null = null
-  const loadData = (): Promise<EmojiItem[]> => {
-    data ??= options.load().then((module) => {
-      const rows: unknown = Array.isArray(module)
-        ? module
-        : (module as { default: unknown }).default
-      if (!Array.isArray(rows) || rows.length > MAX_EMOJI_ROWS || !rows.every(isEmojiRow)) {
-        throw new TypeError('Emoji data has an unexpected shape.')
-      }
-      return rows.map(([emoji, name, keywords]) => ({
-        label: name,
-        icon: emoji,
-        names: foldText(name).split(/[\s_]+/),
-        words: foldText(`${name} ${keywords.join(' ')}`).split(/[\s_]+/),
-      }))
-    })
-    data.catch(() => {
-      data = null
-    })
-    return data
+  const rows = new Map<EmojiLoader, Promise<readonly EmojiRow[]>>()
+  const data = new Map<string, Promise<EmojiItem[]>>()
+  const loadRows = (load: EmojiLoader): Promise<readonly EmojiRow[]> => {
+    let pending = rows.get(load)
+    if (!pending) {
+      pending = readEmojiRows(load)
+      rows.set(load, pending)
+      pending.catch(() => rows.delete(load))
+    }
+    return pending
+  }
+  const loadData = (locale: Locale): Promise<EmojiItem[]> => {
+    const localized = options.locales?.[locale]
+    const key = localized ? locale : ''
+    let pending = data.get(key)
+    if (!pending) {
+      pending = Promise.all([loadRows(options.load), localized ? loadRows(localized) : []]).then(
+        ([base, extra]) => {
+          const names = new Map(extra.map(([emoji, name, keywords]) => [emoji, { name, keywords }]))
+          return base.map(([emoji, name, keywords]) => {
+            const local = names.get(emoji)
+            const label = local?.name ?? name
+            return {
+              label,
+              icon: emoji,
+              names: foldText(label).split(/[\s_]+/),
+              words: foldText(
+                [name, ...keywords, ...(local ? [local.name, ...local.keywords] : [])].join(' '),
+              ).split(/[\s_]+/),
+            }
+          })
+        },
+      )
+      data.set(key, pending)
+      pending.catch(() => data.delete(key))
+    }
+    return pending
   }
   return (host) => {
     const messages = extrasMessages(host.locale, options.messages)
@@ -96,7 +126,7 @@ export function emojiMenu(options: EmojiMenuOptions): UiPlugin {
       delay: 60,
       items: async (query) => {
         const needle = foldText(query)
-        return (await loadData())
+        return (await loadData(host.locale))
           .filter((item) => item.words.some((word) => word.startsWith(needle)))
           .sort((first, second) => emojiRank(first, needle) - emojiRank(second, needle))
       },

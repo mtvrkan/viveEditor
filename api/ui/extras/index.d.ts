@@ -71,10 +71,12 @@ interface MentionMenuOptions {
 }
 export declare function mentionMenu(options: MentionMenuOptions): UiPlugin;
 type EmojiRow = readonly [emoji: string, name: string, keywords: readonly string[]];
+type EmojiLoader = () => Promise<readonly EmojiRow[] | {
+  default: readonly EmojiRow[];
+}>;
 interface EmojiMenuOptions {
-  load(): Promise<readonly EmojiRow[] | {
-    default: readonly EmojiRow[];
-  }>;
+  load: EmojiLoader;
+  locales?: Partial<Record<Locale, EmojiLoader>>;
   messages?: Partial<ExtrasMessages>;
 }
 export declare function emojiMenu(options: EmojiMenuOptions): UiPlugin;
@@ -103,4 +105,4 @@ interface SuggestionConfig<Item extends SuggestionItem> {
   select(item: Item, host: UiPluginHost): void;
 }
 export declare function suggestionMenu<Item extends SuggestionItem>(config: SuggestionConfig<Item>): UiPlugin;
-export type { AiAction, AiAssistantOptions, AiProvider, AiRequest, EmojiMenuOptions, EmojiRow, ExtrasMessages, MarkdownRenderer, MentionItem, MentionMenuOptions, SuggestionConfig, SuggestionItem, Template };
+export type { AiAction, AiAssistantOptions, AiProvider, AiRequest, EmojiLoader, EmojiMenuOptions, EmojiRow, ExtrasMessages, MarkdownRenderer, MentionItem, MentionMenuOptions, SuggestionConfig, SuggestionItem, Template };

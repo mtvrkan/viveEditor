@@ -83,6 +83,20 @@ test.describe('site home', () => {
 })
 
 test.describe('site demo', () => {
+  test('waits for a scroll or a key before loading the demo below the fold', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/')
+    const demo = page.locator('[data-demo]')
+    await page.waitForTimeout(3500)
+    const idle = await demo.getAttribute('data-state')
+
+    await page.evaluate(() => window.scrollBy(0, 400))
+
+    expect(idle).not.toBe('loading')
+    expect(idle).not.toBe('ready')
+    await expect(demo).toHaveAttribute('data-state', /loading|ready/, { timeout: 20_000 })
+  })
+
   test('loads every extra and writes clean HTML', async ({ page }) => {
     const csp = await watchCsp(page)
     await page.goto('/')

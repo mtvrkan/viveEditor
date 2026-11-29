@@ -103,11 +103,11 @@ Leave any of these out with `exclude: ['fontFamily', 'fontSize', 'lineHeight']`.
 - an image without alt text, or a video without a title;
 - a table without a header row;
 - a link with no text or with vague text such as "click here";
-- a text colour with a contrast below 4.5:1 on a white page.
+- a text colour with a contrast below 4.5:1 on the background behind it: the page, a table cell colour or a highlight. With the dark theme on, the page is the dark surface.
 
-"Show" next to a problem selects it in the text; "Check again" runs the check after your changes. The check helps the writer and does not replace a full review; contrast is measured against white only.
+"Show" next to a problem selects it in the text, and selects the whole image or video for a missing alt text or title; "Check again" runs the check after your changes. The check helps the writer and does not replace a full review.
 
-**Keyboard shortcuts** shows the shortcuts of the tools that are loaded, with the right keys for your operating system. <kbd>Alt</kbd>+<kbd>0</kbd> opens it from the text.
+**Keyboard shortcuts** shows the shortcuts of the tools that are loaded, with the right keys for your operating system. <kbd>Alt</kbd>+<kbd>0</kbd> opens it from the text; on a Mac, <kbd>⌃</kbd>+<kbd>⌥</kbd>+<kbd>0</kbd>.
 
 **Full screen** fills the browser window with the editor and keeps the text in a readable column. The page behind it stops scrolling. <kbd>Esc</kbd> in the text or the button again leaves full screen; while a menu or panel is open, <kbd>Esc</kbd> closes that first.
 
@@ -211,7 +211,7 @@ On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd> and <kbd>⌥</kbd> inste
 | New line in the same paragraph | <kbd>Shift</kbd>+<kbd>Enter</kbd> | <kbd>⇧</kbd>+<kbd>Enter</kbd> |
 | Move to the toolbar | <kbd>Alt</kbd>+<kbd>F10</kbd> | <kbd>⌥</kbd>+<kbd>F10</kbd> |
 | Open the right-click menu | <kbd>Shift</kbd>+<kbd>F10</kbd> or the menu key | <kbd>⇧</kbd>+<kbd>F10</kbd> |
-| Keyboard shortcut list | <kbd>Alt</kbd>+<kbd>0</kbd> | <kbd>⌥</kbd>+<kbd>0</kbd> |
+| Keyboard shortcut list | <kbd>Alt</kbd>+<kbd>0</kbd> | <kbd>⌃</kbd>+<kbd>⌥</kbd>+<kbd>0</kbd> |
 | AI assistant | <kbd>Ctrl</kbd>+<kbd>J</kbd> | <kbd>⌘</kbd>+<kbd>J</kbd> |
 
 Clear formatting removes bold, italic, underline, strikethrough, inline code, text colour, highlight, font, font size, superscript and subscript from the selection and resets the alignment and line spacing of the selected paragraphs and headings. Links and block types such as headings and lists stay. With only a cursor, the text you type next is plain. `ClearFormatting.configure({ keepMarks: ['link', 'code'] })` from `@viveeditor/ext-format` keeps more marks; the command is `editor.commands.clearFormatting()`.
@@ -230,7 +230,7 @@ The special characters panel groups punctuation, currency (₺, €, …), math,
 
 The AI shortcut works only when the [AI assistant](/en/docs/ai-assistant/) plugin is added.
 
-On a Mac, <kbd>⌥</kbd>+<kbd>0</kbd> types `º` on many keyboard layouts. While the shortcut list tool is on, the editor uses the key for the list instead; `exclude: ['shortcuts']` gives the character back.
+On a Mac, <kbd>⌥</kbd>+<kbd>0</kbd> types `º` on many keyboard layouts, so the shortcut list uses <kbd>⌃</kbd>+<kbd>⌥</kbd>+<kbd>0</kbd> there and <kbd>⌥</kbd>+<kbd>0</kbd> keeps typing its character.
 
 ### Moving around
 

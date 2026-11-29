@@ -276,6 +276,39 @@ describe('paragraph breaks', () => {
     expect(editor.getHTML()).toBe('<p>abcd</p>')
   })
 
+  it('clears someone else’s block change on the empty block made by a split at its start', async () => {
+    const bora = `data-vive-break="insert" data-vive-change="c1" data-author="${BORA.id}" data-name="${BORA.name}" data-time="${TIME}"`
+    const own =
+      'data-vive-break="insert" data-vive-change="ID" data-author="u1" data-name="Ada" data-time="T"'
+    const plain = await mount(`<p>ab</p><p ${bora}>cd</p>`, { suggesting: false })
+    const suggesting = await mount(`<p>ab</p><p ${bora}>cd</p>`)
+    const emptied = await mount(`<p>ab</p><p ${bora}>cd</p>`, { suggesting: false })
+    for (const editor of [plain, suggesting]) {
+      editor.commands.setTextSelection(5)
+      press(editor, 'Enter')
+    }
+    viewOf(emptied).dispatch(viewOf(emptied).state.tr.delete(5, 7))
+
+    expect(stable(plain.getHTML())).toBe(`<p>ab</p><p></p><p ${stable(bora)}>cd</p>`)
+    expect(stable(suggesting.getHTML())).toBe(`<p>ab</p><p ${own}></p><p ${stable(bora)}>cd</p>`)
+    expect(stable(emptied.getHTML())).toBe(`<p>ab</p><p ${stable(bora)}></p>`)
+  })
+
+  it('keeps someone else’s block change on an empty block when a new block lands after it', async () => {
+    const bora = `data-vive-break="insert" data-vive-change="c1" data-author="${BORA.id}" data-name="${BORA.name}" data-time="${TIME}"`
+    const own =
+      'data-vive-break="insert" data-vive-change="ID" data-author="u1" data-name="Ada" data-time="T"'
+    const editor = await mount(`<p>ab</p><p ${bora}></p>`)
+    const view = viewOf(editor)
+    const { schema } = view.state
+
+    view.dispatch(view.state.tr.insert(6, schema.node('paragraph', null, schema.text('xy'))))
+
+    expect(stable(editor.getHTML())).toBe(
+      `<p>ab</p><p ${stable(bora)}></p><p ${own}><ins ${own.slice(25)}>xy</ins></p>`,
+    )
+  })
+
   it('accepting an inserted break keeps both paragraphs', async () => {
     const editor = await mount('<p>abcd</p>')
     editor.commands.setTextSelection(3)

@@ -27,15 +27,18 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./protocol": {
       "types": "./dist/protocol.d.ts",
-      "import": "./dist/protocol.js"
+      "import": "./dist/protocol.js",
+      "default": "./dist/protocol.js"
     },
     "./threads": {
       "types": "./dist/threads.d.ts",
-      "import": "./dist/threads.js"
+      "import": "./dist/threads.js",
+      "default": "./dist/threads.js"
     },
     "./style.css": "./style.css"
   },

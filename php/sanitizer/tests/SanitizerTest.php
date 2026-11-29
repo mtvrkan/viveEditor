@@ -7,6 +7,7 @@ namespace Viveeditor\Sanitizer\Tests;
 use Dom\HTMLDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Viveeditor\Sanitizer\Guard;
 use Viveeditor\Sanitizer\SanitizeException;
 use Viveeditor\Sanitizer\Sanitizer;
 
@@ -139,6 +140,7 @@ final class SanitizerTest extends TestCase
         return [
             'one tag with many attributes' => ['<p' . str_repeat(' a=1', 65) . '>x</p>'],
             'attributes hidden behind a quoted >' => ['<p a=">"' . str_repeat(' b', 70) . '>x</p>'],
+            'attributes after a tag opened in a long quoted value' => ['<p title="' . str_repeat('y', 100000) . '<b' . str_repeat(' a', 70) . '>x</p>'],
             'deep nesting' => [str_repeat('<div>', 600)],
             'nested unknown end tags' => [str_repeat('<span>', 20000) . str_repeat('</y>', 20000)],
             'formatting rebuilt in every paragraph' => [$paragraphs],
@@ -208,6 +210,50 @@ final class SanitizerTest extends TestCase
         $clean = Sanitizer::sanitize('<p' . str_repeat(' a=1', 64) . '>x</p>');
 
         $this->assertSame('<p>x</p>', $clean);
+    }
+
+    public function testScansLongQuotedAttributesWithoutWalkingThem(): void
+    {
+        $value = str_repeat('z', 2 * 1024 * 1024);
+        $started = hrtime(true);
+
+        $double = Guard::hasCrowdedTag('<img alt="' . $value . '"' . str_repeat(' a', 10) . '>', 64);
+        $single = Guard::hasCrowdedTag("<img alt='" . $value . "'" . str_repeat(' a', 10) . '>', 64);
+
+        $this->assertFalse($double);
+        $this->assertFalse($single);
+        $this->assertLessThan(50, (hrtime(true) - $started) / 1e6);
+    }
+
+    public function testKeepsTheQuotedValueScanLinearWhenEveryCharacterIsFollowedByAnOpenBracket(): void
+    {
+        $input = '<a x="' . str_repeat('1<', 999_990);
+        $started = hrtime(true);
+
+        $crowded = Guard::hasCrowdedTag($input, 64);
+
+        $this->assertFalse($crowded);
+        $this->assertLessThan(3000, (hrtime(true) - $started) / 1e6);
+    }
+
+    public function testFinishesContentMovedOutOfATableQuickly(): void
+    {
+        $inputs = [
+            str_repeat('<br>', 99_000) . '<table>' . str_repeat('a ', 700_000),
+            '<table>' . str_repeat('<b>', 400) . str_repeat('a ', 700_000),
+            str_repeat('<br>', 49_000) . '<table>' . str_repeat('<br>', 49_000),
+        ];
+        $started = hrtime(true);
+
+        foreach ($inputs as $input) {
+            try {
+                Sanitizer::sanitize($input);
+            } catch (SanitizeException $error) {
+                $this->assertSame('TOO_COMPLEX', $error->reason);
+            }
+        }
+
+        $this->assertLessThan(3000, (hrtime(true) - $started) / 1e6);
     }
 
     public function testCleansManySiblingParagraphsInLinearTime(): void

@@ -1,5 +1,6 @@
 import type { CommandAccess } from './commands.js'
 import { placeInDock } from './dom.js'
+import { createLazyPopover, type PanelKit, type PanelSource } from './lazy-popover.js'
 import type { Listen } from './lifecycle.js'
 import {
   createTextMeasurer,
@@ -7,8 +8,9 @@ import {
   type ReadabilityFormula,
   type TextMeasure,
 } from './measure.js'
-import { createMeasurePanel } from './measure-panel.js'
+import type { MeasurePanel } from './measure-panel.js'
 import { format, type Locale, type Messages } from './messages.js'
+import type { Popover } from './popover.js'
 import type { Toolbar } from './toolbar.js'
 
 const MEASURE_DELAY = 150
@@ -24,6 +26,9 @@ export interface CountControlOptions {
   status: HTMLElement
   listen: Listen
   closeFloating: () => void
+  panels: PanelSource
+  loadKit: () => Promise<PanelKit>
+  report: (error: unknown) => void
 }
 
 export interface CountControl {
@@ -39,26 +44,60 @@ export function createCountControl(options: CountControlOptions): CountControl {
   const { commands, messages, locale, formula, toolbar, dock, status, listen } = options
   const { countButton } = toolbar
   const numbers = new Intl.NumberFormat(locale)
-  const measurePanel = createMeasurePanel(messages, locale, formula)
   const measureAll = createTextMeasurer(formula || 'atesman')
   let measure: TextMeasure = measureText('', formula || 'atesman')
+  let measurePanel: MeasurePanel | null = null
   let limitState = ''
   let measureTimer = 0
 
-  const isOpen = (): boolean => !measurePanel.element.hidden
-  const close = (returnFocus: boolean): void => {
-    if (!isOpen()) return
-    measurePanel.element.hidden = true
-    countButton.setAttribute('aria-expanded', 'false')
-    if (returnFocus) countButton.focus()
+  const createPanel = (kit: PanelKit): Popover => {
+    const panel = kit.createMeasurePanel(messages, locale, formula)
+    const { element } = panel
+    measurePanel = panel
+    const isPanelOpen = (): boolean => !element.hidden
+    const closePanel = (returnFocus: boolean): void => {
+      if (!isPanelOpen()) return
+      element.hidden = true
+      countButton.setAttribute('aria-expanded', 'false')
+      if (returnFocus) countButton.focus()
+    }
+    listen(element, 'keydown', (event) => {
+      if ((event as KeyboardEvent).key !== 'Escape') return
+      event.preventDefault()
+      closePanel(true)
+    })
+    return {
+      element,
+      isOpen: isPanelOpen,
+      close: closePanel,
+      open: () => {
+        panel.render(measure)
+        element.hidden = false
+        countButton.setAttribute('aria-expanded', 'true')
+        placeInDock(element, countButton, dock)
+        element.focus()
+      },
+    }
   }
+  const source = options.panels
+  const popover =
+    typeof source === 'function'
+      ? createLazyPopover({
+          messages,
+          load: options.loadKit,
+          create: createPanel,
+          mount: (element) => dock.append(element),
+          place: (element, anchor) => placeInDock(element, anchor, dock),
+          onClose: () => {},
+          report: options.report,
+        })
+      : createPanel(source)
+
+  const isOpen = (): boolean => popover.isOpen()
+  const close = (returnFocus: boolean): void => popover.close(returnFocus)
   const open = (): void => {
     options.closeFloating()
-    measurePanel.render(measure)
-    measurePanel.element.hidden = false
-    countButton.setAttribute('aria-expanded', 'true')
-    placeInDock(measurePanel.element, countButton, dock)
-    measurePanel.element.focus()
+    popover.open(countButton)
   }
 
   const characterLimit = (): number | null => {
@@ -93,18 +132,15 @@ export function createCountControl(options: CountControlOptions): CountControl {
       toolbar.countText.textContent = numbers.format(measure.words)
       countButton.setAttribute('aria-label', `${label}. ${messages.measure}`)
     }
-    if (isOpen()) measurePanel.render(measure)
+    if (isOpen()) measurePanel?.render(measure)
   }
 
   listen(countButton, 'click', () => (isOpen() ? close(true) : open()))
-  listen(measurePanel.element, 'keydown', (event) => {
-    if ((event as KeyboardEvent).key !== 'Escape') return
-    event.preventDefault()
-    close(true)
-  })
 
   return {
-    panel: measurePanel.element,
+    get panel() {
+      return popover.element
+    },
     close,
     updateLimit,
     updateMeasure,

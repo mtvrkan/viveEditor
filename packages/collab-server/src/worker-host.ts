@@ -19,6 +19,7 @@ const SERVER_ERROR = 1011
 const QUICK_EXIT = 10_000
 const LONGEST_BACKOFF = 30_000
 const OPEN_TIMEOUT = 30_000
+const WORKER_MEMORY = 4096
 
 export interface PoolHooks {
   store(document: string, stored: StoredDocument): Promise<void>
@@ -59,6 +60,7 @@ class Slot {
   spawn(): void {
     const worker = new Worker(new URL('./room-worker.js', import.meta.url), {
       workerData: this.pool.data,
+      resourceLimits: { maxOldGenerationSizeMb: this.pool.memory },
     })
     this.worker = worker
     this.alive = true
@@ -195,6 +197,7 @@ class RemoteRoom implements HostedRoom {
 
 export class RoomPool {
   readonly data: RoomWorkerData
+  readonly memory: number
   closing = false
   private readonly slots: Slot[]
   private readonly peers = new Map<number, PeerEntry>()
@@ -216,6 +219,11 @@ export class RoomPool {
     if (!Number.isInteger(count) || count < 1 || count > 64) {
       throw new TypeError('workers.count must be a whole number from 1 to 64.')
     }
+    const memory = options.memory ?? WORKER_MEMORY
+    if (!Number.isInteger(memory) || memory < 64 || memory > 65_536) {
+      throw new TypeError('workers.memory must be a whole number of megabytes from 64 to 65536.')
+    }
+    this.memory = memory
     this.data = { module, limits }
     this.slots = Array.from({ length: count }, (_, index) => new Slot(this, index))
   }
@@ -333,7 +341,12 @@ export class RoomPool {
         return
       }
       case 'failed':
-        this.hooks.report({ type: 'failed', stage: message.stage, document: message.document })
+        this.hooks.report({
+          type: 'failed',
+          stage: message.stage,
+          document: message.document,
+          ...(message.userId === undefined ? {} : { userId: message.userId }),
+        })
         return
     }
   }

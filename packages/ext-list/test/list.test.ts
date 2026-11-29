@@ -1,4 +1,4 @@
-import { Editor, type EditorOptions, ViveEditorError } from '@viveeditor/core'
+import { Editor, type EditorOptions, type JSONContent, ViveEditorError } from '@viveeditor/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BulletList, ListItem, listExtensions } from '../src/index.js'
 
@@ -166,5 +166,69 @@ describe('list styles', () => {
     editor.commands.setTextSelection(3)
 
     expect(editor.commands.setListStart(start)).toBe(false)
+  })
+})
+
+const item = (text: string, inner?: JSONContent): JSONContent => ({
+  type: 'listItem',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }, ...(inner ? [inner] : [])],
+})
+
+function nestedList(levels: number): JSONContent {
+  let list: JSONContent = { type: 'bulletList', content: [item('first'), item('last')] }
+  for (let level = levels - 1; level >= 1; level--) {
+    list = { type: 'bulletList', content: [item(`level${level}`, list)] }
+  }
+  return { type: 'doc', content: [list] }
+}
+
+async function mountAtLast(levels: number): Promise<Editor> {
+  const editor = await mount({ content: nestedList(levels) })
+  const last = editor.query.findNodes(['paragraph']).find((found) => found.text === 'last')
+  editor.commands.setTextSelection((last?.from ?? 0) + 1)
+  return editor
+}
+
+const listLevels = (editor: Editor): number => (editor.getHTML().match(/<ul/g) ?? []).length
+
+function pressTab(editor: Editor): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+  editor.dom.dispatchEvent(event)
+  return event
+}
+
+describe('list depth limit', () => {
+  it('indents an item on level 14 with Tab', async () => {
+    const editor = await mountAtLast(14)
+
+    const event = pressTab(editor)
+
+    expect([event.defaultPrevented, listLevels(editor)]).toEqual([true, 15])
+  })
+
+  it('swallows Tab on level 15 without changing the document', async () => {
+    const editor = await mountAtLast(15)
+    const before = editor.getHTML()
+
+    const event = pressTab(editor)
+
+    expect([event.defaultPrevented, editor.getHTML()]).toEqual([true, before])
+  })
+
+  it('cannot sink an item on level 15', async () => {
+    const editor = await mountAtLast(15)
+
+    const result = [editor.can.sinkListItem(), editor.commands.sinkListItem()]
+
+    expect(result).toEqual([false, false])
+  })
+
+  it('still lets Tab fall through on the first item of a list', async () => {
+    const editor = await mount({ content: '<ul><li><p>tek</p></li></ul>' })
+    editor.commands.setTextSelection(3)
+
+    const event = pressTab(editor)
+
+    expect(event.defaultPrevented).toBe(false)
   })
 })

@@ -26,7 +26,13 @@
   "exports": {
     "./en": {
       "types": "./data/en.d.ts",
-      "import": "./data/en.js"
+      "import": "./data/en.js",
+      "default": "./data/en.js"
+    },
+    "./tr": {
+      "types": "./data/tr.d.ts",
+      "import": "./data/tr.js",
+      "default": "./data/tr.js"
     }
   },
   "files": [
@@ -34,11 +40,23 @@
     "NOTICE"
   ],
   "scripts": {
-    "generate": "node ../../scripts/build-emoji.mjs"
+    "generate": "node ../../scripts/build-emoji.mjs",
+    "size": "size-limit"
   },
   "devDependencies": {
-    "emojibase-data": "18.0.0"
+    "cldr-annotations-derived-full": "49.0.0",
+    "cldr-annotations-full": "49.0.0",
+    "@size-limit/preset-small-lib": "^14.3.0",
+    "emojibase-data": "18.0.0",
+    "size-limit": "^14.3.0"
   },
+  "size-limit": [
+    {
+      "name": "@viveeditor/emoji-data/tr (loaded on first : when the locale is tr)",
+      "path": "data/tr.js",
+      "limit": "32.7 KB"
+    }
+  ],
   "engines": {
     "node": ">=22.12"
   },

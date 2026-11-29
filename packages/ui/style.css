@@ -293,6 +293,18 @@
   }
 }
 
+@supports not (color: oklch(from red l c h)) {
+  .ve-root[data-theme="dark"] .vive-content [style*="--vive-ink"]:not(mark *) {
+    color: var(--ve-fg) !important;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .ve-root[data-theme="auto"] .vive-content [style*="--vive-ink"]:not(mark *) {
+      color: var(--ve-fg) !important;
+    }
+  }
+}
+
 .ve-root .vive-content :where(hr) {
   margin: 1.5em 0;
   border: 0;
@@ -1764,6 +1776,69 @@ i.ve-glyph {
   font-weight: 600;
 }
 
+.ve-save {
+  display: inline-grid;
+  align-items: center;
+  padding: 0 2px 0 8px;
+  color: var(--ve-muted-fg);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ve-save::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ve-save > * {
+  grid-area: 1 / 2;
+}
+
+.ve-save-size {
+  visibility: hidden;
+}
+
+.ve-save[data-state="idle"] {
+  display: inline;
+  padding: 0;
+}
+
+.ve-save[data-state="idle"]::before,
+.ve-save[data-state="idle"] .ve-save-size {
+  display: none;
+}
+
+.ve-save[data-state="saving"]::before {
+  background: var(--ve-primary);
+}
+
+.ve-save[data-state="saved"]::before {
+  background: var(--ve-check);
+}
+
+.ve-save[data-state="error"] {
+  color: var(--ve-danger);
+}
+
+.ve-root[data-size="narrow"] .ve-save {
+  padding-left: 6px;
+  font-size: 0;
+}
+
+.ve-root[data-size="narrow"] .ve-save::before {
+  margin: 0;
+}
+
+@media (forced-colors: active) {
+  .ve-save::before {
+    background: CanvasText;
+  }
+}
+
 .ve-sr {
   position: absolute;
   width: 1px;
@@ -2233,6 +2308,12 @@ i.ve-glyph {
   gap: 8px;
 }
 
+.ve-review-track {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .ve-review-card {
   display: flex;
   flex-direction: column;
@@ -2521,7 +2602,12 @@ div.ve-review-quote {
   color: var(--ve-warn);
 }
 
-.ve-presence:is([data-state="refused"], [data-state="denied"], [data-state="reset"])
+.ve-presence:is(
+    [data-state="refused"],
+    [data-state="diverged"],
+    [data-state="denied"],
+    [data-state="reset"]
+  )
   .ve-presence-state {
   color: var(--ve-danger);
 }
@@ -2530,6 +2616,7 @@ div.ve-review-quote {
     [data-state="offline"],
     [data-state="too-large"],
     [data-state="refused"],
+    [data-state="diverged"],
     [data-state="denied"],
     [data-state="reset"]
   )
@@ -2605,4 +2692,12 @@ div.ve-review-quote {
 .ve-root[data-size="narrow"]
   .ve-presence:is([data-state="refused"], [data-state="denied"], [data-state="reset"])::after {
   background: var(--ve-danger);
+}
+
+.ve-root :is(.vive-comment-active, [data-vive-change]) {
+  scroll-margin-bottom: var(--ve-sheet-space, 0px);
+}
+
+.ve-root.ve-sheet-open .vive-content {
+  padding-bottom: var(--ve-sheet-space);
 }

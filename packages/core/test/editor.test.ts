@@ -77,6 +77,37 @@ describe('Editor.create', () => {
     expect(surface?.getAttribute('aria-readonly')).toBe('false')
   })
 
+  it('keeps the cursor clear of a covering sheet with a wider bottom scroll margin', async () => {
+    const editor = await mount()
+    const view = (
+      editor as unknown as {
+        view: { props: { scrollMargin?: unknown; scrollThreshold?: unknown } }
+      }
+    ).view
+
+    editor.setScrollMargin({ bottom: 320 })
+
+    expect(view.props.scrollMargin).toEqual({ top: 5, right: 5, bottom: 320, left: 5 })
+    expect(view.props.scrollThreshold).toEqual({ top: 0, right: 0, bottom: 320, left: 0 })
+  })
+
+  it('goes back to the default scroll margin when given the default', async () => {
+    const editor = await mount()
+    const view = (editor as unknown as { view: { props: { scrollThreshold?: unknown } } }).view
+    editor.setScrollMargin({ bottom: 320 })
+
+    editor.setScrollMargin(5)
+
+    expect(view.props.scrollThreshold).toEqual({ top: 0, right: 0, bottom: 0, left: 0 })
+  })
+
+  it('refuses a negative or non-finite scroll margin', async () => {
+    const editor = await mount()
+
+    expect(() => editor.setScrollMargin(-1)).toThrow(RangeError)
+    expect(() => editor.setScrollMargin({ bottom: Number.NaN })).toThrow(RangeError)
+  })
+
   it('leaves the surface untouched when an update keeps it editable, so a pending mark survives', async () => {
     const editor = await mount({ content: '<p>metin</p>' })
     const surface = document.querySelector('.vive-content') as HTMLElement

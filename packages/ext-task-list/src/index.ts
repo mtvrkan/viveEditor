@@ -1,4 +1,10 @@
-import { attributeValidator, defineExtension, type Extension, getNodeType } from '@viveeditor/core'
+import {
+  attributeValidator,
+  defineExtension,
+  type Extension,
+  getNodeType,
+  limitDepth,
+} from '@viveeditor/core'
 import { InputRule } from 'prosemirror-inputrules'
 import type { NodeType, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list'
@@ -213,9 +219,11 @@ export const TaskItem: Extension<TaskListOptions> = defineExtension({
   }),
   keymap: ({ schema }) => {
     const taskItem = getNodeType(schema, 'taskItem')
+    const sink = sinkListItem(taskItem)
+    const limited = limitDepth(sink)
     return {
       Enter: splitListItem(taskItem, { checked: false }),
-      Tab: sinkListItem(taskItem),
+      Tab: (state, dispatch, view) => limited(state, dispatch, view) || sink(state),
       'Shift-Tab': liftListItem(taskItem),
       'Mod-Enter': toggleChecked(schema),
     }

@@ -11,6 +11,7 @@ export type ViveEditorErrorCode =
   | 'UNKNOWN_COMMAND'
   | 'UNKNOWN_QUERY'
   | 'INVALID_TRANSACTION'
+  | 'TOO_DEEP'
 
 export class ViveEditorError extends Error {
   readonly code: ViveEditorErrorCode

@@ -117,7 +117,10 @@ export async function mountDemo(
         items: (query) =>
           config.people.filter((person) => fold(person.label).includes(fold(query))),
       }),
-      emojiMenu({ load: () => import('@viveeditor/emoji-data/en') }),
+      emojiMenu({
+        load: () => import('@viveeditor/emoji-data/en'),
+        locales: { tr: () => import('@viveeditor/emoji-data/tr') },
+      }),
       templateMenu(config.templates),
       mathTools(),
       footnoteTools(),

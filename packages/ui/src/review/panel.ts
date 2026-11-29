@@ -35,7 +35,11 @@ const WIDE_WIDTH = 980
 const WORD_AUTHOR = 'word:'
 const MAX_BODY = 5000
 const SHEET_SHARE = 0.6
+const SHEET_GAP = 16
+const DEFAULT_SCROLL_MARGIN = 5
 const SHORTCUT = 'Mod-Alt-M'
+const DEFER_FROM = 200
+const SETTLE_MS = 150
 
 const isAuthor = (value: unknown): value is CommentAuthor =>
   typeof value === 'object' &&
@@ -193,6 +197,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
           currentUser: () => currentUser(),
           say: (text) => notify(text),
           fallback: () => panel.focus(),
+          scroller: panel,
         })
       : null
     const filters = h(
@@ -351,24 +356,52 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       commands.run('setChangeAuthor', { id: user.id, name: user.name })
     }
 
+    let sheetSpace = 0
+    const setSheetSpace = (space: number): void => {
+      if (sheetSpace === space || editor.isDestroyed) return
+      sheetSpace = space
+      editor.setScrollMargin({ bottom: space })
+      root.style.setProperty('--ve-sheet-space', `${space}px`)
+      root.classList.add('ve-sheet-open')
+    }
+    const clearSheetSpace = (): void => {
+      if (sheetSpace === 0 || editor.isDestroyed) return
+      sheetSpace = 0
+      editor.setScrollMargin(DEFAULT_SCROLL_MARGIN)
+      root.style.removeProperty('--ve-sheet-space')
+      root.classList.remove('ve-sheet-open')
+    }
+
     const place = (): void => {
       if (!open) {
         panel.hidden = true
         root.classList.remove('ve-review-wide')
+        clearSheetSpace()
         return
       }
       const dock = root.querySelector<HTMLElement>(':scope > .ve-dock')
       const wide = !dock || root.getBoundingClientRect().width >= WIDE_WIDTH
       const parent = wide ? root : dock
       if (panel.parentElement !== parent) parent.append(panel)
-      panel.dataset.mode = wide ? 'side' : 'sheet'
+      const mode = wide ? 'side' : 'sheet'
+      if (panel.dataset.mode !== mode) panel.dataset.mode = mode
       root.classList.toggle('ve-review-wide', wide)
-      if (wide) panel.style.removeProperty('max-height')
-      else {
+      if (wide) {
+        panel.style.removeProperty('max-height')
+        clearSheetSpace()
+      } else {
         const height = window.visualViewport?.height ?? window.innerHeight
-        panel.style.maxHeight = `${Math.floor(height * SHEET_SHARE)}px`
+        const limit = `${Math.floor(height * SHEET_SHARE)}px`
+        if (panel.style.maxHeight !== limit) panel.style.maxHeight = limit
       }
-      panel.hidden = false
+      if (panel.hidden) panel.hidden = false
+      if (!wide) {
+        const height = window.visualViewport?.height ?? window.innerHeight
+        for (let pass = 0; pass < 2; pass++) {
+          const covered = Math.ceil(height - panel.getBoundingClientRect().top)
+          setSheetSpace(Math.max(0, covered) + SHEET_GAP)
+        }
+      }
     }
 
     const focusEditor = (): void => {
@@ -945,6 +978,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       if (open) markActive(true)
     }
 
+    let settle = 0
     const viewport = window.visualViewport ?? window
     const relayout = (): void => {
       if (open) place()
@@ -990,14 +1024,23 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
         if (withComments) syncActive(focused)
         suggestions?.syncActive(focused)
         if (open) place()
-        render(false)
+        window.clearTimeout(settle)
+        if (threads.threads.length + (suggestions?.size() ?? 0) < DEFER_FROM) {
+          render(false)
+          return
+        }
+        settle = window.setTimeout(() => {
+          if (!editor.isDestroyed) render(false)
+        }, SETTLE_MS)
       },
       isOpen: () => panel.contains(document.activeElement),
       destroy: () => {
+        window.clearTimeout(settle)
         unsubscribe()
         stopRejects?.()
         viewport.removeEventListener('resize', relayout)
         root.classList.remove('ve-review-wide')
+        clearSheetSpace()
         panel.remove()
       },
     }

@@ -532,9 +532,21 @@ importers:
 
   packages/emoji-data:
     devDependencies:
+      '@size-limit/preset-small-lib':
+        specifier: ^14.3.0
+        version: 14.3.0(size-limit@14.3.0)
+      cldr-annotations-derived-full:
+        specifier: 49.0.0
+        version: 49.0.0
+      cldr-annotations-full:
+        specifier: 49.0.0
+        version: 49.0.0
       emojibase-data:
         specifier: 18.0.0
         version: 18.0.0(emojibase@18.0.0)
+      size-limit:
+        specifier: ^14.3.0
+        version: 14.3.0
 
   packages/ext-basic:
     dependencies:
@@ -3583,6 +3595,12 @@ packages:
 
   cjs-module-lexer@1.4.3:
     resolution: {integrity: sha512-9z8TZaGM1pfswYeXrUpzPrkx8UnWYdhJclsiYMm6x/w5+nN+8Tf/LnAgfLGQCm59qAOxU8WwHEq2vNwF6i4j+Q==}
+
+  cldr-annotations-derived-full@49.0.0:
+    resolution: {integrity: sha512-dao837mPbiEytwUeJSEBs6lE/83mWf6v5fE/9SUMLDttkHMr0M8TPjsixkTeKSHA0u5nDGeoHOBoGzlEHAG7Aw==}
+
+  cldr-annotations-full@49.0.0:
+    resolution: {integrity: sha512-AYFll+64o58nWlCq+EEmQE1G+zyw6avVdYlsr4edLEQ3tTb7tVldu2ICD4bbCyx62cchP4j5lUtXLbFqajqgbg==}
 
   cli-cursor@5.0.0:
     resolution: {integrity: sha512-aCj4O5wKyszjMmDT4tZj93kxyydN/K5zPWSCe6/0AV/AA1pqe5ZBIw0a2ZfPQV7lL5/yb5HsUreJ6UFAF1tEQw==}
@@ -6956,7 +6974,7 @@ snapshots:
 
   '@size-limit/rolldown@14.3.0(size-limit@14.3.0)':
     dependencies:
-      rolldown: 1.2.15
+      rolldown: 1.3.3
       size-limit: 14.3.0
 
   '@standard-schema/spec@1.1.0': {}
@@ -7482,6 +7500,10 @@ snapshots:
   ci-info@4.5.0: {}
 
   cjs-module-lexer@1.4.3: {}
+
+  cldr-annotations-derived-full@49.0.0: {}
+
+  cldr-annotations-full@49.0.0: {}
 
   cli-cursor@5.0.0:
     dependencies:

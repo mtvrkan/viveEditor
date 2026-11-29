@@ -9,6 +9,7 @@ import {
   type ClientOwner,
   RoomAwareness,
 } from './awareness.js'
+import { contentHolds } from './content-rules.js'
 import type { CollabGrant } from './grant.js'
 import { Bucket, Buckets, burstBucket, burstBuckets, type CollabServerLimits } from './limits.js'
 import { type HostedRoom, RoomSession, type SessionOuter } from './room-session.js'
@@ -35,12 +36,15 @@ export interface RoomHooks {
   store(document: string, stored: StoredDocument): Promise<void>
   storeThreads: ((document: string, threads: Thread[]) => Promise<void>) | null
   canResolve: CanResolve | undefined
-  failed(document: string, stage: 'store' | 'check' | 'resolve' | 'threads'): void
+  failed(document: string, stage: 'store' | 'check' | 'resolve' | 'threads', userId?: string): void
 }
 
 export type Fit = 'ok' | 'full' | 'busy'
 
 const FRAGMENT = 'default'
+const REPORT_INTERVAL = 10_000
+const REPORT_WALK = 4096
+const REPORTED_USERS = 1024
 const LOAD = Symbol('load')
 
 const isEmptyVector = (vector: Uint8Array): boolean => vector.length === 1 && vector[0] === 0
@@ -50,6 +54,9 @@ export class Room implements HostedRoom {
   readonly peers: Set<Peer> = new Set()
   readonly bytes: Bucket
   readonly userBytes: Buckets
+  private readonly shares: Buckets
+  private readonly overflow: Bucket
+  private readonly reported = new Map<string, number>()
   readonly awareness: RoomAwareness = new RoomAwareness()
   readonly presence: Bucket
   readonly userPresence: Buckets
@@ -82,6 +89,11 @@ export class Room implements HostedRoom {
   ) {
     this.bytes = burstBucket(limits.roomBytesBurst, limits.roomBytesPerSecond)
     this.userBytes = burstBuckets(limits.bytesBurst, limits.bytesPerSecond)
+    this.overflow = burstBucket(limits.roomBytesBurst, limits.roomBytesPerSecond)
+    this.shares = burstBuckets(
+      limits.roomBytesBurst,
+      limits.roomBytesPerSecond / limits.connectionsPerDocument,
+    )
     this.presence = new Bucket(limits.roomAwarenessPerSecond, 1000)
     this.userPresence = new Buckets(limits.awarenessPerSecond, 1000)
     if (stored) Y.applyUpdate(this.doc, stored, LOAD)
@@ -133,6 +145,40 @@ export class Room implements HostedRoom {
     return this.checker.check(this.doc, update, writer)
   }
 
+  reportBrokenContent(
+    parents: readonly (Y.XmlElement | Y.XmlFragment)[],
+    userId: string,
+    now: number = Date.now(),
+  ): void {
+    if ((this.reported.get(userId) ?? -Infinity) > now - REPORT_INTERVAL) return
+    const budget = { left: REPORT_WALK }
+    for (const parent of parents) {
+      if (parent instanceof Y.XmlElement && parent._item?.deleted) continue
+      const holds = contentHolds(this.checker, parent, budget)
+      if (holds === null) return
+      if (!holds) {
+        if (this.reported.size >= REPORTED_USERS) this.reported.clear()
+        this.reported.set(userId, now)
+        this.hooks.failed(this.name, 'check', userId)
+        return
+      }
+    }
+  }
+
+  takeBytes(userId: string, size: number, now: number = Date.now()): boolean {
+    const share = this.shares.get(userId)
+    if (!this.bytes.take(size, now)) {
+      const writers = new Set<string>()
+      for (const peer of this.peers) {
+        if (peer.access === 'write' && peer.userId !== null) writers.add(peer.userId)
+      }
+      if (share.used(now) + size > this.bytes.capacity / Math.max(1, writers.size)) return false
+      if (!this.overflow.take(size, now)) return false
+    }
+    share.drain(size, now)
+    return true
+  }
+
   fits(extra: number, structs: number, now: number = Date.now()): Fit {
     const max = this.limits.documentSize
     if (structs === 0) return 'ok'
@@ -177,6 +223,7 @@ export class Room implements HostedRoom {
     this.peers.delete(peer)
     this.dropSeed(peer)
     this.userBytes.sweep()
+    this.shares.sweep()
     this.userPresence.sweep()
     this.shareAwareness(this.awareness.remove(peer), peer)
   }

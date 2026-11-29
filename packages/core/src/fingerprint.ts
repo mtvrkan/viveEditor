@@ -1,19 +1,38 @@
 import type { Schema } from 'prosemirror-model'
+import { validatorLabel } from './attributes.js'
 import { SCHEMA_VERSION } from './content.js'
 
-export const FINGERPRINT_VERSION = 2
+export const FINGERPRINT_VERSION = 3
 export const SCHEMA_OPTIONS = 'viveSchemaOptions'
 
 type Spec = Record<string, unknown>
 
-function attributesOf(spec: Spec): [string, boolean, unknown][] {
-  const attrs = (spec.attrs ?? {}) as Record<string, { default?: unknown }>
+interface AttributeShape {
+  default?: unknown
+  validate?: unknown
+  clean?: unknown
+}
+
+const ruleOf = (validate: unknown): string | null => {
+  if (typeof validate === 'string') return validate
+  if (typeof validate !== 'function') return null
+  return validatorLabel(validate) ?? 'fn'
+}
+
+function attributesOf(spec: Spec): [string, boolean, unknown, string | null, boolean][] {
+  const attrs = (spec.attrs ?? {}) as Record<string, AttributeShape>
   return Object.keys(attrs)
     .sort()
     .map((name) => {
       const attribute = attrs[name] ?? {}
       const optional = Object.hasOwn(attribute, 'default')
-      return [name, optional, optional ? (attribute.default ?? null) : null]
+      return [
+        name,
+        optional,
+        optional ? (attribute.default ?? null) : null,
+        ruleOf(attribute.validate),
+        typeof attribute.clean === 'function',
+      ]
     })
 }
 
@@ -38,6 +57,7 @@ export function schemaDescription(schema: Schema): string {
     type.name,
     ...pick(type.spec as Spec, NODE_KEYS),
     attributesOf(type.spec as Spec),
+    typeof (type.spec as Spec).cleanAttrs === 'function',
   ])
   const marks = Object.values(schema.marks).map((type) => [
     type.name,

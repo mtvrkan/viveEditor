@@ -293,6 +293,58 @@ describe('extras menus', () => {
     await vi.waitFor(() => expect(onError).toHaveBeenCalledWith(expect.any(TypeError)))
   })
 
+  const emojiData = {
+    load: () => import('../../emoji-data/data/en.js'),
+    locales: { tr: () => import('../../emoji-data/data/tr.js') },
+  }
+
+  it('emojiMenu finds Turkish CLDR keywords when the locale is tr', async () => {
+    const { editor, ui } = await mount({ plugins: [emojiMenu(emojiData)] })
+
+    type(editor, ui, ':kalp')
+    await vi.waitFor(() => expect(options(ui)[0]).toBe('kalp'))
+    press(editor, 'Escape')
+    type(editor, ui, ' :kirmizi')
+    await vi.waitFor(() => expect(options(ui)[0]).toBe('kırmızı kalp'))
+    press(editor, 'Enter')
+
+    expect(editor.getHTML()).toBe('<p>:kalp ❤️</p>')
+  })
+
+  it('emojiMenu matches Turkish words without diacritics', async () => {
+    const { editor, ui } = await mount({ plugins: [emojiMenu(emojiData)] })
+
+    type(editor, ui, ':gulen')
+
+    await vi.waitFor(() => expect(options(ui)).toContain('sırıtan yüz'))
+  })
+
+  it('emojiMenu folds Turkish İ and ı in queries and keywords', async () => {
+    const load = async () => [['🕌', 'mosque', ['islam']] as const]
+    const tr = async () => [['🕌', 'cami', ['İstanbul', 'ışık']] as const]
+    const { editor, ui } = await mount({ plugins: [emojiMenu({ load, locales: { tr } })] })
+
+    type(editor, ui, ':ISTANB')
+    await vi.waitFor(() => expect(options(ui)).toEqual(['cami']))
+    press(editor, 'Escape')
+    type(editor, ui, ' :IŞIK')
+
+    await vi.waitFor(() => expect(options(ui)).toEqual(['cami']))
+  })
+
+  it('emojiMenu keeps English names and never loads the tr list for en', async () => {
+    const tr = vi.fn(emojiData.locales.tr)
+    const { editor, ui } = await mount({
+      locale: 'en',
+      plugins: [emojiMenu({ load: emojiData.load, locales: { tr } })],
+    })
+
+    type(editor, ui, ':grinning')
+
+    await vi.waitFor(() => expect(options(ui)[0]).toBe('grinning face'))
+    expect(tr).not.toHaveBeenCalled()
+  })
+
   it('templateMenu inserts the template through the schema', async () => {
     const { editor, ui } = await mount({
       plugins: [

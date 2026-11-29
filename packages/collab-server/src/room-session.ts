@@ -177,7 +177,7 @@ export class RoomSession implements Peer, SessionLink {
       this.tooLarge(CLOSE_REASON.update)
       return
     }
-    if (!userBytes.take(size, now) || !room.bytes.take(size, now)) {
+    if (!userBytes.take(size, now) || !room.takeBytes(grant.user.id, size, now)) {
       this.close(CLOSE.tooMany)
       return
     }
@@ -206,6 +206,7 @@ export class RoomSession implements Peer, SessionLink {
     room.accept(trimmed.byteLength)
     Y.applyUpdate(room.doc, trimmed, this)
     room.awareness.wrote(verdict.clients, grant.user.id)
+    room.reportBrokenContent(verdict.parents, grant.user.id)
     if (room.pending) {
       room.dropPending()
       this.close(CLOSE.invalidUpdate)

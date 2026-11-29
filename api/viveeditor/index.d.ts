@@ -1,4 +1,5 @@
 import { Editor, EditorOptions, Extension, ViveEditorError } from "@viveeditor/core";
+import { ImageUploader } from "@viveeditor/ext-image";
 import { EditorUI, UiOptions } from "@viveeditor/ui";
 import { ChangeAuthor } from "@viveeditor/ext-track-changes";
 import { MarkdownConverter } from "@viveeditor/markdown/paste";
@@ -45,9 +46,14 @@ interface ClassicSuggestions {
   suggesting?: boolean;
   locked?: boolean;
 }
+interface ClassicUpload {
+  upload: ImageUploader;
+  mimeTypes?: readonly string[];
+}
 interface ClassicPresetOptions {
   markdown?: () => Promise<MarkdownConverter>;
   suggestions?: ClassicSuggestions;
+  upload?: ClassicUpload;
 }
 export declare function classicPreset(locale?: string, options?: ClassicPresetOptions): readonly Extension[];
 export declare const classicExtensions: readonly Extension[];
@@ -64,4 +70,4 @@ interface TextareaEditor {
 }
 export declare function upgradeTextarea(textarea: HTMLTextAreaElement, options?: TextareaEditorOptions): Promise<TextareaEditor>;
 export declare function upgradeAll(root?: ParentNode, options?: TextareaEditorOptions): Promise<TextareaEditor[]>;
-export type { ClassicPresetOptions, ClassicSuggestions, EditorMount, MountOptions, TextareaEditor, TextareaEditorOptions };
+export type { ClassicPresetOptions, ClassicSuggestions, ClassicUpload, EditorMount, MountOptions, TextareaEditor, TextareaEditorOptions };

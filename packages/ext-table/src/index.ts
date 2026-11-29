@@ -3,6 +3,7 @@ import {
   cleanAttribute,
   defineExtension,
   type Extension,
+  limitDepth,
   normalizeColor,
   nullOr,
 } from '@viveeditor/core'
@@ -1182,7 +1183,7 @@ export const Table: Extension<TableOptions> = defineExtension({
   nodes: (options) => tableSpecs(options.cellMinWidth),
   commands: ({ schema, options }) => ({
     insertTable: (insert?: InsertTableOptions) =>
-      insertTable(schema, insert ?? {}, options.maxSize),
+      limitDepth(insertTable(schema, insert ?? {}, options.maxSize)),
     deleteTable: () => deleteTable,
     addRowBefore: () => addRowBefore,
     addRowAfter: () => addRowAfter,

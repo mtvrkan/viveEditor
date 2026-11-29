@@ -9,6 +9,7 @@ export type PresenceStatus =
   | 'offline'
   | 'too-large'
   | 'refused'
+  | 'diverged'
   | 'denied'
   | 'reset'
 
@@ -152,6 +153,7 @@ export function collabPresence(options: CollabPresenceOptions): UiPlugin {
             connected: messages.connected,
             offline: messages.offlineDetail,
             refused: messages.refusedDetail,
+            diverged: messages.divergedDetail,
             denied: messages.deniedDetail,
             reset: messages.resetDetail,
             read: messages.readOnlyDetail,

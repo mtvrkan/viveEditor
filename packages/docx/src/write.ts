@@ -60,6 +60,8 @@ const STEP_HALF_POINTS: Readonly<Record<string, number>> = {
   huge: 33,
 }
 const POINT_SIZE = /^([0-9]{1,2})(?:\.([05]))?pt$/
+const INDENT_TWIPS = 720
+const MAX_INDENT = 8
 
 function halfPoints(size: unknown): number | null {
   if (typeof size !== 'string') return null
@@ -529,6 +531,10 @@ class Writer {
     const lineHeight = String(node.attrs.lineHeight)
     const line = Object.hasOwn(LINE_TWIPS, lineHeight) ? LINE_TWIPS[lineHeight] : undefined
     if (line) properties += `<w:spacing w:line="${line}" w:lineRule="auto"/>`
+    const indent = node.attrs.indent
+    if (!list && Number.isInteger(indent) && indent >= 1) {
+      properties += `<w:ind w:left="${Math.min(MAX_INDENT, indent) * INDENT_TWIPS}"/>`
+    }
     const textAlign = String(node.attrs.textAlign)
     const align = Object.hasOwn(ALIGNMENTS, textAlign) ? ALIGNMENTS[textAlign] : this.cellAlign
     if (align) properties += `<w:jc w:val="${align}"/>`
@@ -651,7 +657,7 @@ class Writer {
     const color = hexColor(marks.find((mark) => mark.type.name === 'textColor')?.attrs.color)
     if (color) properties += `<w:color w:val="${color}"/>`
     const size = halfPoints(marks.find((mark) => mark.type.name === 'fontSize')?.attrs.size)
-    if (size !== null) properties += `<w:sz w:val="${size}"/>`
+    if (size !== null) properties += `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>`
     if (names.has('underline')) properties += '<w:u w:val="single"/>'
     const fill = hexColor(marks.find((mark) => mark.type.name === 'highlight')?.attrs.color)
     if (names.has('highlight')) {

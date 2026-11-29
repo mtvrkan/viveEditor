@@ -4,6 +4,7 @@ import {
   defineExtension,
   type Extension,
   getNodeType,
+  limitDepth,
   nullOr,
 } from '@viveeditor/core'
 import { wrappingInputRule } from 'prosemirror-inputrules'
@@ -149,7 +150,7 @@ export const ListItem: Extension<NoOptions> = defineExtension({
     },
   }),
   commands: ({ schema }) => ({
-    sinkListItem: () => sinkListItem(getNodeType(schema, 'listItem')),
+    sinkListItem: () => limitDepth(sinkListItem(getNodeType(schema, 'listItem'))),
     liftListItem: () => liftListItem(getNodeType(schema, 'listItem')),
   }),
   queries: () => ({
@@ -157,9 +158,11 @@ export const ListItem: Extension<NoOptions> = defineExtension({
   }),
   keymap: ({ schema }) => {
     const itemType = getNodeType(schema, 'listItem')
+    const sink = sinkListItem(itemType)
+    const limited = limitDepth(sink)
     return {
       Enter: splitListItem(itemType),
-      Tab: sinkListItem(itemType),
+      Tab: (state, dispatch, view) => limited(state, dispatch, view) || sink(state),
       'Shift-Tab': liftListItem(itemType),
     }
   },

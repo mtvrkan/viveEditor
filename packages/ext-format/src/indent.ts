@@ -33,7 +33,7 @@ function parseLevel(element: HTMLElement, options: IndentOptions): number | null
   const match = /^(\d{1,2})em$/.exec(element.style.marginInlineStart.trim())
   const em = match ? Number(match[1]) : 0
   const level = em % STEP_EM === 0 ? em / STEP_EM : 0
-  return level >= 1 && level <= limitOf(options) ? level : null
+  return (level <= LIMIT && levelOf(level, options)) || null
 }
 
 function eachBlock(

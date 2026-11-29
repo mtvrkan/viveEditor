@@ -30,23 +30,28 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./extras": {
       "types": "./dist/extras/index.d.ts",
-      "import": "./dist/extras/index.js"
+      "import": "./dist/extras/index.js",
+      "default": "./dist/extras/index.js"
     },
     "./review": {
       "types": "./dist/review/index.d.ts",
-      "import": "./dist/review/index.js"
+      "import": "./dist/review/index.js",
+      "default": "./dist/review/index.js"
     },
     "./collab": {
       "types": "./dist/collab/index.d.ts",
-      "import": "./dist/collab/index.js"
+      "import": "./dist/collab/index.js",
+      "default": "./dist/collab/index.js"
     },
     "./panels": {
       "types": "./dist/panel-kit.d.ts",
-      "import": "./dist/panel-kit.js"
+      "import": "./dist/panel-kit.js",
+      "default": "./dist/panel-kit.js"
     },
     "./style.css": "./style.css"
   },
@@ -108,7 +113,7 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "19.7 KB"
+      "limit": "20.6 KB"
     },
     {
       "name": "@viveeditor/ui/extras",
@@ -124,7 +129,7 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "9.92 KB"
+      "limit": "11.1 KB"
     },
     {
       "name": "@viveeditor/ui/collab",
@@ -132,7 +137,7 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "3.34 KB"
+      "limit": "3.5 KB"
     }
   ],
   "engines": {

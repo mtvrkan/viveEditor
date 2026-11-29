@@ -4,7 +4,7 @@ import { CodeBlock } from '@viveeditor/ext-code-block'
 import { Comments } from '@viveeditor/ext-comments'
 import { Embed } from '@viveeditor/ext-embed'
 import { formatExtensions } from '@viveeditor/ext-format'
-import { Image } from '@viveeditor/ext-image'
+import { Image, type ImageUploader } from '@viveeditor/ext-image'
 import { listExtensions } from '@viveeditor/ext-list'
 import { OfficePaste } from '@viveeditor/ext-office-paste'
 import { Search } from '@viveeditor/ext-search'
@@ -60,9 +60,15 @@ export interface ClassicSuggestions {
   locked?: boolean
 }
 
+export interface ClassicUpload {
+  upload: ImageUploader
+  mimeTypes?: readonly string[]
+}
+
 export interface ClassicPresetOptions {
   markdown?: () => Promise<MarkdownConverter>
   suggestions?: ClassicSuggestions
+  upload?: ClassicUpload
 }
 
 export function classicPreset(
@@ -90,6 +96,7 @@ export function classicPreset(
         failed: labels.failed,
         missingAlt: labels.missingAlt,
       },
+      ...options.upload,
     }),
     Embed.configure({ labels: { play: labels.play, invalid: labels.invalid } }),
     OfficePaste,

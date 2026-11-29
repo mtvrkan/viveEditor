@@ -8,6 +8,7 @@ import type { ResolveRequest } from './threads.js'
 export interface CollabWorkers {
   module: URL | string
   count?: number
+  memory?: number
 }
 
 export type StoreStage = 'store' | 'check' | 'resolve' | 'threads'
@@ -51,4 +52,4 @@ export type FromWorker =
   | { type: 'store'; call: number; document: string; stored: StoredDocument }
   | { type: 'storeThreads'; call: number; document: string; threads: Thread[] }
   | { type: 'resolve'; call: number; request: ResolveRequest }
-  | { type: 'failed'; document: string; stage: StoreStage }
+  | { type: 'failed'; document: string; stage: StoreStage; userId?: string }

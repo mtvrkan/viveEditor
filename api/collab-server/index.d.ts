@@ -102,6 +102,7 @@ type CollabServerEvent = {
   type: "failed";
   stage: "authenticate" | "load" | "store" | "check" | "message" | "resolve" | "threads" | "worker";
   document: string | null;
+  userId?: string;
 };
 interface CollabTarget {
   document?: string;
@@ -110,6 +111,7 @@ interface CollabTarget {
 interface CollabWorkers {
   module: URL | string;
   count?: number;
+  memory?: number;
 }
 interface CollabServerOptions {
   authenticate(request: AuthenticateRequest): Promise<CollabGrant | null | undefined> | CollabGrant | null | undefined;

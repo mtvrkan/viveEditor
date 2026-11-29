@@ -31,11 +31,13 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./activate": {
       "types": "./dist/activate.d.ts",
-      "import": "./dist/activate.js"
+      "import": "./dist/activate.js",
+      "default": "./dist/activate.js"
     },
     "./style.css": "./style.css"
   },

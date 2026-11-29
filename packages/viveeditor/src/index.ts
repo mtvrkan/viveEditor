@@ -14,6 +14,7 @@ export { type EditorMount, MountDestroyedError, type MountOptions, mountEditor }
 export {
   type ClassicPresetOptions,
   type ClassicSuggestions,
+  type ClassicUpload,
   classicExtensions,
   classicPreset,
 } from './presets.js'

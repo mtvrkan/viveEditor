@@ -341,6 +341,28 @@ describe('collab presence', () => {
     expect(root.querySelector('.ve-presence-panel .ve-hint')?.textContent).toBe(status.textContent)
   })
 
+  it('tells the writer the copy is out of sync and to copy the text, in both languages', async () => {
+    const english = fakeProvider()
+    english.set('connected', 'write')
+    const turkish = fakeProvider()
+    turkish.set('connected', 'write')
+    const en = await mount(english, {}, 'en')
+    const tr = await mount(turkish)
+
+    english.set('diverged')
+    turkish.set('diverged')
+
+    expect(en.button.dataset.state).toBe('diverged')
+    expect(en.button.querySelector('.ve-presence-state')?.textContent).toBe(
+      'Out of sync — copy your text',
+    )
+    expect(en.status.textContent).toContain('copy it before you reload the page')
+    expect(tr.button.querySelector('.ve-presence-state')?.textContent).toBe(
+      'Eşitlenemedi — metninizi kopyalayın',
+    )
+    expect(tr.status.textContent).toContain('sayfayı yenilemeden önce kopyalayın')
+  })
+
   it('closes on Escape, outside clicks and focus leaving', async () => {
     const provider = fakeProvider()
     provider.set('connected', 'write')

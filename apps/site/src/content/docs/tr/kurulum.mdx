@@ -88,6 +88,7 @@ Formüller için KaTeX'in kendi stil dosyası `katex/dist/katex.min.css` de gere
 ## Gereksinimler
 
 - Derleme araçlarınız için Node.js 22.12 veya üstü. npm paketleri bunu `engines` alanında belirtir.
+- npm paketleri ES modülüdür. Node.js 22.12 veya üstündeki CommonJS kodu da onları `require()` ile yükleyebilir; tarayıcı ya da kendi çerçevesinin derleyicisini isteyen `@viveeditor/element`, `@viveeditor/svelte` ve `@viveeditor/angular` bunun dışındadır.
 - Bileşen paketleri için React 18 ya da 19, Vue 3.5, Svelte 5 veya Angular 21 ya da 22.
 - Formül kullanıyorsanız KaTeX 0.18.2 veya üstü. Daha eski sürümler reddedilir.
 - `viveeditor/sanitizer` için PHP 8.4 veya üstü, `viveeditor/laravel` için Laravel 12 veya üstü.

@@ -83,7 +83,8 @@ function hooksFor(storesThreads: boolean, resolves: boolean): RoomHooks {
     canResolve: resolves
       ? async (request) => (await ask((call) => ({ type: 'resolve', call, request }))) === true
       : undefined,
-    failed: (document, stage) => post({ type: 'failed', document, stage }),
+    failed: (document, stage, userId) =>
+      post({ type: 'failed', document, stage, ...(userId === undefined ? {} : { userId }) }),
   }
 }
 

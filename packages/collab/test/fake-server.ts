@@ -143,3 +143,5 @@ export function createFakeServer(grant: FakeServer['grant']): FakeServer {
   })
   return server
 }
+
+export { Y }

@@ -78,6 +78,7 @@ function opensTag(input: string, index: number): boolean {
 export function hasCrowdedTag(input: string, maxAttributes: number): boolean {
   let counts = new Int32Array(STATES).fill(END)
   let next = new Int32Array(STATES)
+  const ahead = new Int32Array(3).fill(-1)
   let active = false
   for (let index = 0; index < input.length; index++) {
     if (!active) {
@@ -103,8 +104,48 @@ export function hasCrowdedTag(input: string, maxAttributes: number): boolean {
       counts.some((count) => count !== END) ||
       code === 0x3c ||
       (code === 0x2f && input.charCodeAt(index - 1) === 0x3c)
+    const skip = quotedSkip(input, index, code, counts, ahead)
+    if (skip === null) return false
+    index = skip
   }
   return false
+}
+
+function nextAt(
+  input: string,
+  char: string,
+  from: number,
+  ahead: Int32Array,
+  slot: number,
+): number {
+  if ((ahead[slot] ?? -1) < from) {
+    const found = input.indexOf(char, from)
+    ahead[slot] = found === -1 ? input.length : found
+  }
+  return ahead[slot] ?? input.length
+}
+
+function quotedSkip(
+  input: string,
+  index: number,
+  code: number,
+  counts: Int32Array,
+  ahead: Int32Array,
+): number | null {
+  if (code === 0x3c || code === 0x2f) return index
+  let quote: string | null = null
+  for (let state = 0; state < STATES; state++) {
+    if ((counts[state] ?? END) === END) continue
+    if (quote !== null || (state !== State.DoubleQuoted && state !== State.SingleQuoted)) {
+      return index
+    }
+    quote = state === State.DoubleQuoted ? '"' : "'"
+  }
+  if (quote === null) return index
+  const close = nextAt(input, quote, index + 1, ahead, quote === '"' ? 0 : 1)
+  const open = nextAt(input, '<', index + 1, ahead, 2)
+  if (close === input.length && open === input.length) return null
+  return Math.min(close, open) - 1
 }
 
 export function guardedTreeAdapter(
@@ -124,6 +165,16 @@ export function guardedTreeAdapter(
       current = ('parentNode' in current ? current.parentNode : null) ?? owners.get(current) ?? null
     }
   }
+  const insertBefore = (
+    parentNode: ParentNode,
+    newNode: ChildNode,
+    referenceNode: ChildNode,
+  ): void => {
+    const children = parentNode.childNodes
+    children.splice(children.lastIndexOf(referenceNode), 0, newNode)
+    newNode.parentNode = parentNode
+    checkDepth(newNode)
+  }
   return {
     ...tree,
     createElement(tagName, namespaceURI, attrs) {
@@ -135,9 +186,17 @@ export function guardedTreeAdapter(
       tree.appendChild(parentNode, newNode)
       checkDepth(newNode)
     },
-    insertBefore(parentNode, newNode, referenceNode) {
-      tree.insertBefore(parentNode, newNode, referenceNode)
-      checkDepth(newNode)
+    insertBefore,
+    insertTextBefore(parentNode, text, referenceNode) {
+      const children = parentNode.childNodes
+      const previous = children[children.lastIndexOf(referenceNode) - 1]
+      if (previous && tree.isTextNode(previous)) previous.value += text
+      else
+        insertBefore(
+          parentNode,
+          { nodeName: '#text', value: text, parentNode: null },
+          referenceNode,
+        )
     },
     setTemplateContent(templateElement, contentElement) {
       tree.setTemplateContent(templateElement, contentElement)

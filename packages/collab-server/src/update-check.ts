@@ -1,6 +1,7 @@
 import type { ContentMatch, NodeType, Schema } from 'prosemirror-model'
 import type * as Y from 'yjs'
-import { Inspection, Refused, refuse } from './inspection.js'
+import { Inspection } from './inspection.js'
+import { Refused, refuse } from './refusal.js'
 
 export { fragmentFits } from './fragment-fits.js'
 export { markName } from './struct-values.js'
@@ -20,10 +21,20 @@ export interface UpdateWriter {
 }
 
 export type UpdateVerdict =
-  | { ok: true; structs: number; clients: readonly number[] }
+  | {
+      ok: true
+      structs: number
+      clients: readonly number[]
+      parents: readonly (Y.XmlElement | Y.XmlFragment)[]
+    }
   | { ok: false; tooLarge: boolean }
 
-const SIZE_REASONS: ReadonlySet<string> = new Set(['structs', 'delete-ranges', 'string'])
+const SIZE_REASONS: ReadonlySet<string> = new Set([
+  'structs',
+  'delete-ranges',
+  'string',
+  'inspection',
+])
 
 export class UpdateChecker {
   private readonly children = new Map<NodeType, Set<NodeType>>()

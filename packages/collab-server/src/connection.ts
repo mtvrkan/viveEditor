@@ -1,32 +1,27 @@
 import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import {
-  type AuthRequest,
   CLOSE,
   CLOSE_REASON,
   type CollabAccess,
-  DOCUMENT_NAME,
-  decodeAuth,
   encodeMessage,
-  FINGERPRINT,
   MESSAGE,
-  PROTOCOL_VERSION,
 } from '@viveeditor/collab/protocol'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import type { WebSocket } from 'ws'
-import { type CollabGrant, checkGrant } from './grant.js'
+import type { CollabGrant } from './grant.js'
 import {
   Bucket,
   burstBucket,
   type CollabServerLimits,
   type Counter,
   type UserRooms,
-  withTimeout,
 } from './limits.js'
 import type { HostedRoom, SessionLink, SessionOuter } from './room-session.js'
+import { type AccessState, Reauth, type SignInPort, signIn } from './sign-in.js'
 
-export const SERVER_ERROR = 1011
+export type { AccessState } from './sign-in.js'
 export const GOING_AWAY = 1001
 const FRAME_OVERHEAD = 14
 const CHUNK = 65_536
@@ -55,6 +50,7 @@ export type CollabServerEvent =
         | 'threads'
         | 'worker'
       document: string | null
+      userId?: string
     }
 
 export interface Slot {
@@ -83,22 +79,10 @@ export interface ServerContext {
   report(event: CollabServerEvent): void
 }
 
-export interface AccessState {
-  access: CollabAccess
-  moderator: boolean
-}
-
-const stateOf = (grant: CollabGrant): AccessState => ({
-  access: grant.access,
-  moderator: grant.moderator === true,
-})
-
 export interface CollabTarget {
   document?: string
   userId?: string
 }
-
-type Asked = CollabGrant | 'denied' | 'error' | 'busy'
 
 export class Connection implements SessionOuter {
   document: string | null = null
@@ -114,13 +98,13 @@ export class Connection implements SessionOuter {
   private readonly authTimer: ReturnType<typeof setTimeout>
   private readonly countBytes: (chunk: Buffer) => void
   private expiryTimer: ReturnType<typeof setTimeout> | null = null
-  private lastReauth = 0
-  private reauthing = false
+  private readonly reauth = new Reauth()
+  private readonly port: SignInPort
 
   constructor(
     private readonly socket: WebSocket,
     private readonly raw: Duplex,
-    private readonly request: IncomingMessage,
+    request: IncomingMessage,
     private readonly slot: Slot,
     private readonly context: ServerContext,
   ) {
@@ -140,6 +124,24 @@ export class Connection implements SessionOuter {
     })
     socket.on('error', () => undefined)
     socket.on('close', (code) => this.closed(code))
+    this.port = {
+      context,
+      request,
+      address: slot.address,
+      isGone: () => this.gone,
+      isOpen: () => this.state === 'open',
+      document: () => this.document,
+      grant: () => this.grant,
+      refuse: (code, document) => this.refuse(code, document),
+      close: (code) => this.close(code),
+      start: (room, document, grant) => this.start(room, document, grant),
+      regrant: (next, asked) => {
+        this.setAccess(next.access, next.moderator)
+        this.grant = { ...asked, ...next }
+        this.session?.setAccess(this.grant)
+        this.scheduleExpiry()
+      },
+    }
   }
 
   get access(): CollabAccess {
@@ -265,84 +267,10 @@ export class Connection implements SessionOuter {
     }
   }
 
-  private readAuth(data: Buffer): AuthRequest | null {
-    try {
-      const decoder = decoding.createDecoder(data)
-      if (decoding.readVarUint(decoder) !== MESSAGE.auth) return null
-      const request = decodeAuth(decoder)
-      const valid =
-        request.protocol === PROTOCOL_VERSION &&
-        FINGERPRINT.test(request.fingerprint) &&
-        request.token !== ''
-      return valid ? request : null
-    } catch {
-      return null
-    }
-  }
-
   private async authenticate(data: Buffer): Promise<void> {
     clearTimeout(this.authTimer)
     this.state = 'authenticating'
-    const { limits, users } = this.context
-    const { address } = this.slot
-    if (data.byteLength > limits.authMessage) return this.refuse(CLOSE.tooLarge)
-    const request = this.readAuth(data)
-    if (!request) return this.refuse(CLOSE.badMessage)
-    if (!DOCUMENT_NAME.test(request.document)) return this.refuse(CLOSE.forbidden)
-    if (!this.context.attempt(address)) return this.refuse(CLOSE.tooMany)
-    const since = Date.now()
-    const asked = await this.ask(request.token, request.document, false)
-    if (this.gone) return
-    if (asked === 'busy') {
-      this.context.succeeded(address)
-      return this.refuse(CLOSE.tooMany, request.document)
-    }
-    if (asked === 'error') return this.refuse(SERVER_ERROR, request.document)
-    const state =
-      asked === 'denied'
-        ? null
-        : this.context.adjust(request.document, asked.user.id, stateOf(asked), since)
-    if (asked === 'denied' || state === null) return this.refuse(CLOSE.forbidden, request.document)
-    this.context.succeeded(address)
-    const grant = { ...asked, ...state }
-    if (request.fingerprint !== (await this.context.fingerprint)) {
-      return this.refuse(CLOSE.schemaMismatch, request.document)
-    }
-    if (!this.context.connects(grant.user.id)) return this.refuse(CLOSE.tooMany, request.document)
-    const room = await this.enter(request.document)
-    if (!room) return
-    if (
-      users.get(grant.user.id) >= limits.connectionsPerUser ||
-      !this.context.userRooms.fits(grant.user.id, request.document, limits.roomsPerUser) ||
-      room.peerCount >= limits.connectionsPerDocument
-    ) {
-      this.context.release(room)
-      return this.refuse(CLOSE.tooMany, request.document)
-    }
-    const final = this.context.adjust(request.document, grant.user.id, stateOf(grant), since)
-    if (final === null) {
-      this.context.release(room)
-      return this.refuse(CLOSE.forbidden, request.document)
-    }
-    this.start(room, request.document, { ...grant, ...final })
-  }
-
-  private async enter(document: string): Promise<HostedRoom | null> {
-    let room: HostedRoom
-    try {
-      room = await this.context.join(document)
-    } catch (error) {
-      const full = error instanceof RangeError
-      if (!full) this.context.report({ type: 'failed', stage: 'load', document })
-      this.refuse(full ? CLOSE.tooMany : SERVER_ERROR, document)
-      return null
-    }
-    if (this.gone || room.destroyed) {
-      this.context.release(room)
-      this.refuse(SERVER_ERROR, document)
-      return null
-    }
-    return room
+    await signIn(this.port, data)
   }
 
   private start(room: HostedRoom, document: string, grant: CollabGrant): void {
@@ -362,39 +290,6 @@ export class Connection implements SessionOuter {
       userId: grant.user.id,
       access: grant.access,
     })
-  }
-
-  private async ask(token: string, document: string, reauth: boolean): Promise<Asked> {
-    const { auth, limits } = this.context
-    if (auth.running >= limits.authConcurrency) return 'busy'
-    auth.running += 1
-    let held = true
-    const free = (): void => {
-      if (!held) return
-      held = false
-      auth.running -= 1
-    }
-    const ceiling = setTimeout(free, limits.hookTimeout)
-    const call = Promise.resolve().then(() =>
-      this.context.authenticate({ token, document, request: this.request, reauth }),
-    )
-    call
-      .finally(() => {
-        clearTimeout(ceiling)
-        free()
-      })
-      .catch(() => undefined)
-    try {
-      const result = await withTimeout(call, limits.authTimeout)
-      if (result === null || result === undefined || result === false) return 'denied'
-      const grant = checkGrant(result, Date.now(), limits.longestGrant)
-      if (grant) return grant
-      this.context.report({ type: 'failed', stage: 'authenticate', document })
-      return 'denied'
-    } catch {
-      this.context.report({ type: 'failed', stage: 'authenticate', document })
-      return 'error'
-    }
   }
 
   private scheduleExpiry(): void {
@@ -419,50 +314,10 @@ export class Connection implements SessionOuter {
     }
     const decoder = decoding.createDecoder(data)
     if (decoding.readVarUint(decoder) === MESSAGE.reauth) {
-      this.reauth(decoding.readVarString(decoder), now).catch(() => this.crash())
+      this.reauth.run(this.port, decoding.readVarString(decoder), now).catch(() => this.crash())
       return
     }
     this.session?.receive(data, now)
-  }
-
-  private async reauth(token: string, now: number): Promise<void> {
-    const { limits } = this.context
-    if (this.reauthing || now - this.lastReauth < limits.reauthInterval) {
-      this.close(CLOSE.tooMany)
-      return
-    }
-    const document = this.document
-    if (token === '' || token.length > limits.authMessage || !document) {
-      this.close(CLOSE.badMessage)
-      return
-    }
-    this.reauthing = true
-    this.lastReauth = now
-    const asked = await this.ask(token, document, true)
-    this.reauthing = false
-    const current = this.grant
-    if (this.state !== 'open' || !current || asked === 'busy') return
-    if (asked === 'error') {
-      this.context.fail(this.slot.address)
-      return
-    }
-    const state =
-      asked === 'denied' || asked.user.id !== current.user.id
-        ? null
-        : this.context.adjust(document, asked.user.id, stateOf(asked), now)
-    if (asked === 'denied' || state === null) {
-      this.context.fail(this.slot.address)
-      this.refuse(CLOSE.forbidden, document)
-      return
-    }
-    const next: AccessState = {
-      access: current.access === 'read' ? 'read' : state.access,
-      moderator: current.moderator === true && state.moderator,
-    }
-    this.setAccess(next.access, next.moderator)
-    this.grant = { ...asked, ...next }
-    this.session?.setAccess(this.grant)
-    this.scheduleExpiry()
   }
 
   private finish(): void {

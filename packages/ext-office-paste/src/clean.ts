@@ -11,6 +11,10 @@ export interface OfficeCleanResult {
 const WORD = /urn:schemas-microsoft-com:office|class=["']?Mso|mso-list:/i
 const DOCS = /id=["']?docs-internal-guid/i
 const LIBREOFFICE = /<meta[^>]{0,200}content=["']?LibreOffice/i
+const INDENT_STEP_POINTS = 36
+const MAX_INDENT = 8
+const LENGTH = /^(\d{1,5}(?:\.\d{1,4})?)(pt|px|in|cm)$/i
+const POINTS: Readonly<Record<string, number>> = { pt: 1, px: 0.75, in: 72, cm: 72 / 2.54 }
 
 export function detectOffice(html: string): OfficeSource | null {
   if (DOCS.test(html)) return 'docs'
@@ -32,6 +36,22 @@ function convertWordStyles(body: HTMLElement): void {
     const block = quote.ownerDocument.createElement('blockquote')
     quote.before(block)
     block.append(rename(quote, 'p'))
+  }
+}
+
+function pointsOf(value: string): number {
+  const match = LENGTH.exec(value.trim())
+  return match ? Number(match[1]) * (POINTS[match[2]?.toLowerCase() ?? ''] ?? 0) : 0
+}
+
+function convertIndents(body: HTMLElement): void {
+  for (const block of body.querySelectorAll<HTMLElement>(':is(p, h1, h2, h3, h4, h5, h6)[style]')) {
+    if (block.closest('li') || /mso-list:/i.test(block.getAttribute('style') ?? '')) continue
+    const points = pointsOf(block.style.marginInlineStart || block.style.marginLeft)
+    const level = Math.min(MAX_INDENT, Math.round(points / INDENT_STEP_POINTS))
+    if (level < 1) continue
+    block.style.removeProperty('margin-left')
+    block.style.setProperty('margin-inline-start', `${level * 2}em`)
   }
 }
 
@@ -90,6 +110,7 @@ export function cleanOffice(html: string): OfficeCleanResult {
     convertWordStyles(doc.body)
     takeMarker(doc.body)
   }
+  if (source !== 'libreoffice') convertIndents(doc.body)
   removeOfficeLeftovers(doc.body)
   nestStrayLists(doc.body)
   splitDecorations(doc.body)

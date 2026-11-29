@@ -448,3 +448,77 @@ describe('suggest tool', () => {
     expect(announce).not.toHaveBeenCalled()
   })
 })
+
+describe('suggestions list with many changes', () => {
+  const MANY = 200
+  const manyChanges = `<p>${Array.from(
+    { length: MANY },
+    (_, index) => `w <ins ${attrs(`n${index}`, ADA)}>x${index}</ins>`,
+  ).join(' ')}</p>`
+
+  const scrollTo = async (root: HTMLElement, top: number): Promise<void> => {
+    const track = root.querySelector<HTMLElement>('.ve-review-track') as HTMLElement
+    track.getBoundingClientRect = () => new DOMRect(0, -top, 300, 0)
+    root.querySelector('.ve-review')?.dispatchEvent(new Event('scroll'))
+    await new Promise((done) => requestAnimationFrame(() => done(undefined)))
+  }
+
+  it('renders only a window of cards as a list with set size and position', async () => {
+    const { root } = await mount(manyChanges)
+
+    tab(root, 'suggestions').click()
+
+    const cards = changeCards(root)
+    const track = root.querySelector('.ve-review-track')
+    expect(track?.getAttribute('role')).toBe('list')
+    expect(cards.length).toBeGreaterThan(0)
+    expect(cards.length).toBeLessThan(40)
+    expect(cards[0]?.getAttribute('role')).toBe('listitem')
+    expect(cards[0]?.getAttribute('aria-setsize')).toBe(String(MANY))
+    expect(cards[1]?.getAttribute('aria-posinset')).toBe('2')
+    expect(track?.lastElementChild?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('mounts the cards under the scroll position and keeps the focused card focused', async () => {
+    const { root } = await mount(manyChanges)
+    tab(root, 'suggestions').click()
+    const focused = byKey(root, 'accept-n2')
+    focused.focus()
+
+    await scrollTo(root, 128 * 100)
+
+    const ids = changeCards(root).map((card) => card.dataset.change)
+    expect(ids).toContain('n100')
+    expect(ids).toEqual(expect.arrayContaining(['n1', 'n2', 'n3']))
+    expect(ids).not.toContain('n50')
+    expect(document.activeElement).toBe(focused)
+  })
+
+  it('keeps the window and set size right after accepting a card far down', async () => {
+    const { editor, root } = await mount(manyChanges)
+    tab(root, 'suggestions').click()
+    await scrollTo(root, 128 * 150)
+
+    byKey(root, 'accept-n150').click()
+
+    expect(editor.getHTML()).not.toContain('data-vive-change="n150"')
+    expect(changeCards(root).map((card) => card.dataset.change)).toContain('n151')
+    expect(changeCards(root)[0]?.getAttribute('aria-setsize')).toBe(String(MANY - 1))
+  })
+
+  it('updates the count and the list once typing pauses in a large document', async () => {
+    const { editor, root } = await mount(manyChanges, { track: { user: ADA, suggesting: true } })
+    tab(root, 'suggestions').click()
+    editor.commands.setTextSelection(1)
+
+    editor.commands.insertText('Yeni ')
+
+    expect(tab(root, 'suggestions').textContent).toBe(`Öneriler ${MANY}`)
+    await vi.waitFor(() =>
+      expect(tab(root, 'suggestions').textContent).toBe(`Öneriler ${MANY + 1}`),
+    )
+    expect(changeCards(root)[0]?.querySelector('.ve-review-change')?.textContent).toBe(
+      'Ekledi: «Yeni »',
+    )
+  })
+})

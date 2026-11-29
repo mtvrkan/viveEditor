@@ -13,15 +13,16 @@ import {
   readJson,
 } from '@viveeditor/collab/protocol'
 import { createSharedThreads } from '@viveeditor/collab/threads'
-import { createSchema, defineExtension, schemaFingerprint } from '@viveeditor/core'
+import { createSchema, defineExtension, MAX_EDIT_DEPTH, schemaFingerprint } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
+import { Comments } from '@viveeditor/ext-comments'
 import { createChangeId, TrackChanges } from '@viveeditor/ext-track-changes'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
-import type { MarkType } from 'prosemirror-model'
+import { Fragment, type MarkType, type Node as ProseMirrorNode } from 'prosemirror-model'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
-import { prosemirrorToYXmlFragment } from 'y-prosemirror'
+import { initProseMirrorDoc, prosemirrorToYXmlFragment, updateYFragment } from 'y-prosemirror'
 import { writeSyncStep1, writeUpdate } from 'y-protocols/sync'
 import * as Y from 'yjs'
 import { type AwarenessEntry, encodeAwareness, readAwareness } from '../src/awareness.js'
@@ -36,6 +37,8 @@ import {
   type StoredDocument,
 } from '../src/index.js'
 import { addressKey } from '../src/limits.js'
+import { Refused, WorkBudget } from '../src/refusal.js'
+import { UpdateChecker } from '../src/update-check.js'
 
 const WORKERS = process.env.COLLAB_WORKERS === '1'
 const BUILT = '../dist/index.js'
@@ -876,6 +879,60 @@ describe('after the security review', () => {
     expect(polite.socket.readyState).toBe(1)
   })
 
+  it('keeps a light writer when someone else used up the room budget', async () => {
+    const { url } = await start({
+      limits: {
+        bytesPerSecond: 6000,
+        bytesBurst: 6000,
+        roomBytesPerSecond: 3000,
+        roomBytesBurst: 3000,
+      },
+    })
+    const heavy = client(url)
+    const light = client(url)
+    await heavy.signIn('writer')
+    await light.signIn('other')
+    heavy.write(1, 'a'.repeat(2700))
+    await new Promise((resolve) => setTimeout(resolve, 30))
+
+    light.write(2, 'b'.repeat(400))
+    heavy.write(1, 'c'.repeat(1000))
+
+    expect(await heavy.closed).toBe(CLOSE.tooMany)
+    expect(await outcome(light)).toBe('open')
+  })
+
+  it('caps what writers taking turns may add past the room budget', async () => {
+    const { url } = await start({
+      authenticate: ({ token }) => ({
+        access: 'write',
+        user: { id: token, name: token, color: '#1d4ed8' },
+        expiresAt: Date.now() + HOUR,
+      }),
+      limits: {
+        bytesPerSecond: 6000,
+        bytesBurst: 6000,
+        roomBytesPerSecond: 50,
+        roomBytesBurst: 3000,
+      },
+    })
+    const heavy = client(url)
+    await heavy.signIn('heavy')
+    heavy.write(1, 'a'.repeat(2900))
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    const outcomes: (number | 'open')[] = []
+
+    for (const name of ['t1', 't2', 't3', 't4']) {
+      const turn = client(url)
+      await turn.signIn(name)
+      turn.write(1, 'b'.repeat(900))
+      outcomes.push(await outcome(turn))
+      turn.close()
+    }
+
+    expect(outcomes).toEqual(['open', 'open', 'open', CLOSE.tooMany])
+  })
+
   it('closes a message larger than the payload limit', async () => {
     const { url } = await start({ limits: { message: 4096 } })
     const socket = client(url)
@@ -1207,6 +1264,18 @@ describe('presence', () => {
 
 const TRACKED = [...basicExtensions, TrackChanges]
 const SCHEMA = createSchema(TRACKED)
+const Note = defineExtension({
+  name: 'note',
+  defaultOptions: {},
+  marks: () => ({
+    note: {
+      attrs: { id: {}, author: {}, name: {}, time: {} },
+      excludes: '',
+      toDOM: () => ['span', 0],
+    },
+  }),
+})
+const NOTED = createSchema([...TRACKED, Note])
 
 function push(socket: Client, change: (fragment: Y.XmlFragment, doc: Y.Doc) => void): void {
   const updates: Uint8Array[] = []
@@ -1279,6 +1348,52 @@ describe('checking changes against the schema', () => {
     expect(await outcome(socket)).toBe('open')
     await vi.waitFor(() => expect(stored.size).toBe(1))
     expect(events.filter((event) => event.type === 'failed')).toEqual([])
+  })
+
+  it('reports who emptied an element its content rule needs filled, without closing them', async () => {
+    const { url, events } = await start()
+    const socket = client(url)
+    await socket.signIn('writer')
+    push(socket, (fragment) => {
+      const quote = new Y.XmlElement('blockquote')
+      quote.insert(0, [paragraph('quoted')])
+      fragment.push([quote, paragraph('after')])
+    })
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    const before = events.filter((event) => event.type === 'failed')
+
+    push(socket, (fragment) => (fragment.get(0) as Y.XmlElement).delete(0, 1))
+
+    await vi.waitFor(() =>
+      expect(events).toContainEqual({
+        type: 'failed',
+        stage: 'check',
+        document: 'doc-1',
+        userId: WRITER.id,
+      }),
+    )
+    expect(before).toEqual([])
+    expect(await outcome(socket)).toBe('open')
+  })
+
+  it('does not report a whole nested quote someone deleted', async () => {
+    const { url, events } = await start()
+    const socket = client(url)
+    await socket.signIn('writer')
+    push(socket, (fragment) => {
+      const inner = new Y.XmlElement('blockquote')
+      inner.insert(0, [paragraph('inner')])
+      const outer = new Y.XmlElement('blockquote')
+      outer.insert(0, [inner])
+      fragment.push([outer, paragraph('after')])
+    })
+    await new Promise((resolve) => setTimeout(resolve, 30))
+
+    push(socket, (fragment) => fragment.delete(0, 1))
+    await new Promise((resolve) => setTimeout(resolve, 60))
+
+    expect(events.filter((event) => event.type === 'failed')).toEqual([])
+    expect(await outcome(socket)).toBe('open')
   })
 
   it('accepts edits that build on content already on the server', async () => {
@@ -1371,13 +1486,15 @@ describe('checking changes against the schema', () => {
   })
 
   it('accepts a known mark under the suffix the editor adds to overlapping marks', async () => {
-    const { url } = await start()
+    const extensions = [...basicExtensions, Comments]
+    const { url } = await start({ extensions })
     const socket = client(url)
-    await socket.signIn('writer')
+    await socket.auth('writer', 'doc-1', await schemaFingerprint(createSchema(extensions)))
+    await socket.take(MESSAGE.auth)
     push(socket, (fragment) => {
       const heading = new Y.XmlElement('heading')
       heading.setAttribute('level', 2 as unknown as string)
-      fragment.push([heading, paragraph('x', { 'bold--Ab3d+9/h': {} })])
+      fragment.push([heading, paragraph('x', { 'comment--Ab3d+9/h': { id: 'thread-1' } })])
     })
 
     expect(await outcome(socket)).toBe('open')
@@ -1404,6 +1521,33 @@ describe('checking changes against the schema', () => {
 
     expect(await outcome(shallow)).toBe('open')
     expect(await deep.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('defaults the depth limit to the editing depth limit of the editor', () => {
+    expect(DEFAULT_LIMITS.depth).toBe(MAX_EDIT_DEPTH)
+  })
+
+  it('accepts the deepest content the editor makes and refuses one level more', async () => {
+    const { url } = await start()
+    const nest = (levels: number): Y.XmlElement => {
+      let inner = paragraph('deep')
+      for (let level = 0; level < levels; level++) {
+        const quote = new Y.XmlElement('blockquote')
+        quote.insert(0, [inner])
+        inner = quote
+      }
+      return inner
+    }
+    const limit = client(url)
+    const deeper = client(url)
+    await limit.signIn('writer')
+    await deeper.signIn('writer')
+
+    push(limit, (fragment) => fragment.push([nest(MAX_EDIT_DEPTH - 2)]))
+    push(deeper, (fragment) => fragment.push([nest(MAX_EDIT_DEPTH - 1)]))
+
+    expect(await outcome(limit)).toBe('open')
+    expect(await deeper.closed).toBe(CLOSE.invalidUpdate)
   })
 
   it('checks a long chain of separately formatted pieces without running out of stack', async () => {
@@ -1666,7 +1810,7 @@ describe('checking changes against the schema', () => {
     expect(await outcome(splitter)).toBe('open')
   })
 
-  it('refuses to turn a suggestion around by keeping only part of it', async () => {
+  it('keeps only part of someone else’s suggestion like an in-place delete', async () => {
     const { url } = await start({ extensions: TRACKED })
     const first = client(url)
     const second = client(url)
@@ -1681,7 +1825,328 @@ describe('checking changes against the schema', () => {
       fragment.push([paragraph('pay', { insertion: known })])
     })
 
+    expect(await outcome(second)).toBe('open')
+  })
+
+  it('lets a writer delete part of someone else’s suggestion while splitting it', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    const second = client(url)
+    await tracked(first, 'writer')
+    await tracked(second, 'other')
+    const known = change(WRITER)
+    push(first, (fragment) => fragment.push([paragraph('hello world', { insertion: known })]))
+    await catchUp(second)
+
+    push(second, (fragment) => {
+      ;((fragment.get(0) as Y.XmlElement).get(0) as Y.XmlText).delete(3, 8)
+      fragment.push([paragraph('rld', { insertion: known })])
+    })
+
+    expect(await outcome(second)).toBe('open')
+  })
+
+  it('lets a writer move two paragraphs of one suggestion in reverse order', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    const second = client(url)
+    await tracked(first, 'writer')
+    await tracked(second, 'other')
+    const known = change(WRITER)
+    push(first, (fragment) =>
+      fragment.push([
+        paragraph('abc', { insertion: known }),
+        paragraph('def', { insertion: known }),
+      ]),
+    )
+    await catchUp(second)
+
+    push(second, (fragment) => {
+      fragment.delete(0, 2)
+      fragment.push([
+        paragraph('def', { insertion: known }),
+        paragraph('abc', { insertion: known }),
+      ])
+    })
+
+    expect(await outcome(second)).toBe('open')
+  })
+
+  it('refuses moved suggestion text that was not deleted from under it', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    await tracked(first, 'writer')
+    const known = change(WRITER)
+    const another = change(WRITER)
+    push(first, (fragment) =>
+      fragment.push([
+        paragraph('pay', { insertion: known }),
+        paragraph('pay', { insertion: another }),
+      ]),
+    )
+    const text = (fragment: Y.XmlFragment, index: number) =>
+      (fragment.get(index) as Y.XmlElement).get(0) as Y.XmlText
+    const attacks: ((fragment: Y.XmlFragment) => void)[] = [
+      (fragment) => {
+        text(fragment, 0).delete(0, 3)
+        fragment.push([
+          paragraph('pay', { insertion: known }),
+          paragraph('pay', { insertion: known }),
+        ])
+      },
+      (fragment) => {
+        text(fragment, 0).delete(0, 3)
+        fragment.push([paragraph('pay!', { insertion: known })])
+      },
+      (fragment) => {
+        text(fragment, 0).delete(0, 3)
+        fragment.push([paragraph('p a y', { insertion: known })])
+      },
+      (fragment) => {
+        text(fragment, 1).delete(0, 3)
+        fragment.push([paragraph('pay', { insertion: known })])
+      },
+      (fragment) => {
+        text(fragment, 0).delete(0, 3)
+        fragment.push([paragraph('pay', { insertion: change(WRITER) })])
+      },
+    ]
+
+    for (const attack of attacks) {
+      const socket = client(url)
+      await tracked(socket, 'other')
+      await catchUp(socket)
+      push(socket, attack)
+      expect(await socket.closed).toBe(CLOSE.invalidUpdate)
+    }
+    const mover = client(url)
+    await tracked(mover, 'other')
+    await catchUp(mover)
+    push(mover, (fragment) => {
+      text(fragment, 0).delete(0, 3)
+      fragment.push([paragraph('pay', { insertion: known })])
+    })
+    expect(await outcome(mover)).toBe('open')
+  })
+
+  it('refuses scrambling moved suggestion text inside one paragraph', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    const second = client(url)
+    await tracked(first, 'writer')
+    await tracked(second, 'other')
+    const known = change(WRITER)
+    push(first, (fragment) => fragment.push([paragraph('abcdef', { insertion: known })]))
+    await catchUp(second)
+
+    push(second, (fragment) => {
+      ;((fragment.get(0) as Y.XmlElement).get(0) as Y.XmlText).delete(0, 6)
+      const content = new Y.XmlText()
+      content.insert(0, 'def', { insertion: known })
+      content.insert(3, ' ', {})
+      content.insert(4, 'abc', { insertion: known })
+      const element = new Y.XmlElement('paragraph')
+      element.insert(0, [content])
+      fragment.push([element])
+    })
+
     expect(await second.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('refuses moved suggestion text whose changes run in another order than the text', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    const second = client(url)
+    await tracked(first, 'writer')
+    await tracked(second, 'other')
+    const known = change(WRITER)
+    push(first, (fragment) => fragment.push([paragraph('ab', { insertion: known })]))
+    await catchUp(second)
+
+    push(second, (fragment) => {
+      ;((fragment.get(0) as Y.XmlElement).get(0) as Y.XmlText).delete(0, 2)
+      const content = new Y.XmlText()
+      content.insert(0, 'a', { insertion: known })
+      content.insert(0, 'b', { insertion: known })
+      const element = new Y.XmlElement('paragraph')
+      element.insert(0, [content])
+      fragment.push([element])
+    })
+
+    expect(await second.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('refuses interleaving two moved paragraphs of a suggestion', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    await tracked(first, 'writer')
+    const known = change(WRITER)
+    push(first, (fragment) =>
+      fragment.push([
+        paragraph('abc', { insertion: known }),
+        paragraph('def', { insertion: known }),
+      ]),
+    )
+    const moveInto = (pieces: string[]) => (fragment: Y.XmlFragment) => {
+      for (const index of [0, 1]) {
+        ;((fragment.get(index) as Y.XmlElement).get(0) as Y.XmlText).delete(0, 3)
+      }
+      const content = new Y.XmlText()
+      let at = 0
+      for (const [index, piece] of pieces.entries()) {
+        content.insert(at, piece, index % 2 === 0 ? { insertion: known } : {})
+        at += piece.length
+      }
+      const element = new Y.XmlElement('paragraph')
+      element.insert(0, [content])
+      fragment.push([element])
+    }
+    const interleaved = client(url)
+    await tracked(interleaved, 'other')
+    await catchUp(interleaved)
+
+    push(interleaved, moveInto(['ab', 'x', 'de', 'y', 'c']))
+    expect(await interleaved.closed).toBe(CLOSE.invalidUpdate)
+
+    const grouped = client(url)
+    await tracked(grouped, 'other')
+    await catchUp(grouped)
+    push(grouped, moveInto(['de', 'x', 'ab', 'y', 'c']))
+    expect(await outcome(grouped)).toBe('open')
+  })
+
+  it('refuses an empty new block carrying someone else’s block change', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    const second = client(url)
+    await tracked(first, 'writer')
+    await tracked(second, 'other')
+    const block = { kind: 'insert', ...change(WRITER) }
+    push(first, (fragment) => {
+      const element = paragraph('first')
+      element.setAttribute('change', block as unknown as string)
+      fragment.push([element])
+    })
+    await catchUp(second)
+
+    push(second, (fragment) => {
+      const element = paragraph('')
+      element.setAttribute('change', block as unknown as string)
+      fragment.insert(0, [element])
+    })
+
+    expect(await second.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('refuses two empty blocks or another change for one deleted changed block', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    await tracked(first, 'writer')
+    const block = { kind: 'insert', ...change(WRITER) }
+    const changed = (value: unknown) => {
+      const element = paragraph('')
+      element.setAttribute('change', value as string)
+      return element
+    }
+    push(first, (fragment) => fragment.push([changed(block), paragraph('plain')]))
+    const attacks: ((fragment: Y.XmlFragment) => void)[] = [
+      (fragment) => {
+        fragment.delete(0, 1)
+        fragment.insert(0, [changed(block), changed(block)])
+      },
+      (fragment) => {
+        fragment.delete(0, 1)
+        fragment.insert(0, [changed({ kind: 'insert', ...change(WRITER) })])
+      },
+    ]
+
+    for (const attack of attacks) {
+      const socket = client(url)
+      await tracked(socket, 'other')
+      await catchUp(socket)
+      push(socket, attack)
+      expect(await socket.closed).toBe(CLOSE.invalidUpdate)
+    }
+  })
+
+  it('accepts Enter at the start of someone else’s changed block as the editor writes it', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    await tracked(first, 'writer')
+    const block = { kind: 'insert', ...change(WRITER) }
+    push(first, (fragment) => {
+      const element = paragraph('cd')
+      element.setAttribute('change', block as unknown as string)
+      fragment.push([paragraph('ab'), element])
+    })
+    const split = (empty: unknown) => (fragment: Y.XmlFragment, doc: Y.Doc) => {
+      const { doc: before, meta } = initProseMirrorDoc(fragment, SCHEMA)
+      const blank = SCHEMA.nodes.paragraph?.create({ change: empty }) as ProseMirrorNode
+      const after = before.copy(Fragment.from([before.child(0), blank, before.child(1)]))
+      updateYFragment(doc, fragment, after, meta)
+    }
+    const kept = client(url)
+    await tracked(kept, 'other')
+    await catchUp(kept)
+
+    push(kept, split(block))
+    expect(await kept.closed).toBe(CLOSE.invalidUpdate)
+
+    for (const empty of [null, { kind: 'insert', ...change(OTHER) }]) {
+      const socket = client(url)
+      await tracked(socket, 'other')
+      await catchUp(socket)
+      push(socket, split(empty))
+      expect(await outcome(socket)).toBe('open')
+    }
+  })
+
+  it('takes back your own changes after the server lost them', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const socket = client(url)
+    await tracked(socket, 'other')
+    socket.doc
+      .getXmlFragment('default')
+      .push([paragraph('kept offline'), paragraph('mine', { insertion: change(OTHER) })])
+
+    socket.send(MESSAGE.sync, (encoder) => writeUpdate(encoder, Y.encodeStateAsUpdate(socket.doc)))
+
+    expect(await outcome(socket)).toBe('open')
+  })
+
+  it('refuses someone else’s suggestions resent after the server lost them', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const socket = client(url)
+    await tracked(socket, 'other')
+    socket.doc.getXmlFragment('default').push([paragraph('theirs', { insertion: change(WRITER) })])
+
+    socket.send(MESSAGE.sync, (encoder) => writeUpdate(encoder, Y.encodeStateAsUpdate(socket.doc)))
+
+    expect(await socket.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('lets a writer recreate someone else’s empty changed block', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    const second = client(url)
+    await tracked(first, 'writer')
+    await tracked(second, 'other')
+    const block = { kind: 'insert', ...change(WRITER) }
+    push(first, (fragment) => {
+      const element = paragraph('')
+      element.setAttribute('change', block as unknown as string)
+      fragment.push([element, paragraph('plain')])
+    })
+    await catchUp(second)
+
+    push(second, (fragment) => {
+      fragment.delete(0, 1)
+      const element = paragraph('')
+      element.setAttribute('change', block as unknown as string)
+      fragment.insert(1, [element])
+    })
+
+    expect(await outcome(second)).toBe('open')
   })
 
   it('refuses an item that points ahead to a later change of its own client', async () => {
@@ -1960,6 +2425,40 @@ describe('shared comments', () => {
     await late.signIn('other')
     const snapshot = await threadsMessage(late)
     expect(snapshot.threads).toEqual([expect.objectContaining({ id: 't1' })])
+  })
+
+  it('charges every reader join for the comment snapshot against the outgoing limit', async () => {
+    const threads = Array.from({ length: 20 }, (_, index) => ({
+      ...ownThread(`t${index}`),
+      comments: [
+        {
+          id: 'c1',
+          author: { id: OTHER.id, name: OTHER.name },
+          body: 'x'.repeat(400),
+          created: T0,
+        },
+      ],
+    }))
+    const budget = 40_000
+    const { url } = await startThreads(threads, {
+      limits: { documentSize: budget, outgoingBytes: budget },
+    })
+    const first = client(url)
+    await first.signIn('reader')
+    const snapshot = (await first.take(MESSAGE.threads)).arr.byteLength
+    first.close()
+    const outcomes: (number | 'open')[] = []
+
+    for (let attempt = 1; attempt <= Math.floor(budget / snapshot) + 1; attempt += 1) {
+      const reader = client(url)
+      await reader.signIn('reader')
+      outcomes.push(await outcome(reader))
+      reader.close()
+    }
+
+    expect(snapshot).toBeGreaterThan(8_000)
+    expect(outcomes.slice(0, -2).every((result) => result === 'open')).toBe(true)
+    expect(outcomes.slice(-1)).toEqual([CLOSE.tooMany])
   })
 
   it('refuses a reader, a repeated id and a reply to a missing thread out loud', async () => {
@@ -2571,5 +3070,892 @@ describe('large changes', () => {
 
     expect(writer.status).toBe('too-large')
     expect(signIns(events, WRITER.id)).toBeLessThanOrEqual(2)
+  })
+})
+
+describe('after the third review', () => {
+  const sendUpdate = (socket: Client, update: Uint8Array): void =>
+    socket.send(MESSAGE.sync, (encoder) => writeUpdate(encoder, update))
+  const textAt = (doc: Y.Doc, index = 0): Y.XmlText =>
+    (doc.getXmlFragment('default').get(index) as Y.XmlElement).get(0) as Y.XmlText
+  const itemsOf = (text: Y.XmlText): Y.Item[] => {
+    const items: Y.Item[] = []
+    for (let node = text._start; node; node = node.right) items.push(node)
+    return items
+  }
+  const writeDeletes = (
+    encoder: encoding.Encoder,
+    deletes: Map<number, { clock: number; len: number }[]>,
+  ): void => {
+    encoding.writeVarUint(encoder, deletes.size)
+    for (const [client, ranges] of deletes) {
+      encoding.writeVarUint(encoder, client)
+      encoding.writeVarUint(encoder, ranges.length)
+      for (const { clock, len } of ranges) {
+        encoding.writeVarUint(encoder, clock)
+        encoding.writeVarUint(encoder, len)
+      }
+    }
+  }
+
+  async function pair(stored: Y.XmlElement): Promise<{ first: Client; second: Client }> {
+    const { url } = await start({ extensions: TRACKED })
+    const first = client(url)
+    const second = client(url)
+    await tracked(first, 'writer')
+    await tracked(second, 'other')
+    push(first, (fragment) => fragment.push([stored]))
+    await catchUp(second)
+    return { first, second }
+  }
+
+  it('refuses text whose right origin makes Yjs place it inside someone else’s suggestion', async () => {
+    const { second } = await pair(paragraph('xyz', { insertion: change(WRITER) }))
+    const target = itemsOf(textAt(second.doc)).find(
+      (item) => item.content instanceof Y.ContentString,
+    ) as Y.Item
+    const encoder = encoding.createEncoder()
+    encoding.writeVarUint(encoder, 1)
+    encoding.writeVarUint(encoder, 1)
+    encoding.writeVarUint(encoder, 4_294_967_295)
+    encoding.writeVarUint(encoder, 0)
+    encoding.writeUint8(encoder, 0x40 | 4)
+    encoding.writeVarUint(encoder, target.id.client)
+    encoding.writeVarUint(encoder, target.id.clock + 1)
+    encoding.writeVarString(encoder, 'EVIL')
+    writeDeletes(encoder, new Map())
+
+    sendUpdate(second, encoding.toUint8Array(encoder))
+
+    expect(await second.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('refuses deleting the end of someone else’s suggestion so later text reads as theirs', async () => {
+    const content = new Y.XmlText()
+    content.insert(0, 'abc', { insertion: change(WRITER) })
+    content.insert(3, ' attacker text', {})
+    const stored = new Y.XmlElement('paragraph')
+    stored.insert(0, [content])
+    const { second } = await pair(stored)
+    const closing = itemsOf(textAt(second.doc))
+      .filter((item) => item.content instanceof Y.ContentFormat)
+      .pop() as Y.Item
+    const encoder = encoding.createEncoder()
+    encoding.writeVarUint(encoder, 0)
+    writeDeletes(encoder, new Map([[closing.id.client, [{ clock: closing.id.clock, len: 1 }]]]))
+
+    sendUpdate(second, encoding.toUint8Array(encoder))
+
+    expect(await second.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('refuses scrambling through an origin inside a longer new piece', async () => {
+    const known = change(WRITER)
+    const { second } = await pair(paragraph('do not pay ', { insertion: known }))
+    const before = Y.encodeStateVector(second.doc)
+    second.doc.transact(() => {
+      textAt(second.doc).delete(0, 11)
+      const content = new Y.XmlText()
+      content.insert(0, 'do not ', { insertion: known })
+      content.insert(3, 'pay ', { insertion: known })
+      const element = new Y.XmlElement('paragraph')
+      element.insert(0, [content])
+      second.doc.getXmlFragment('default').push([element])
+    })
+    const { structs, ds } = Y.decodeUpdate(Y.encodeStateAsUpdate(second.doc, before))
+    const own = structs.filter((struct) => struct.id.client === second.doc.clientID) as Y.Item[]
+    const index = own.findIndex(
+      (item) => item.content instanceof Y.ContentString && item.content.str === 'do ',
+    )
+    const head = own[index] as Y.Item
+    const tail = own[index + 1] as Y.Item
+    own.splice(
+      index,
+      2,
+      new Y.Item(
+        head.id,
+        null,
+        head.origin,
+        null,
+        tail.rightOrigin,
+        head.parent,
+        head.parentSub,
+        new Y.ContentString('do not '),
+      ),
+    )
+    const encoder = new Y.UpdateEncoderV1()
+    encoding.writeVarUint(encoder.restEncoder, 1)
+    encoding.writeVarUint(encoder.restEncoder, own.length)
+    encoder.writeClient(second.doc.clientID)
+    encoding.writeVarUint(encoder.restEncoder, (own[0] as Y.Item).id.clock)
+    for (const item of own) item.write(encoder, 0)
+    writeDeletes(encoder.restEncoder, ds.clients)
+
+    sendUpdate(second, encoder.toUint8Array())
+
+    expect(await second.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('accepts two people typing at the same spot at once', async () => {
+    const { first, second } = await pair(paragraph('ab'))
+
+    push(first, () => textAt(first.doc).insert(1, 'X'))
+    push(second, () => textAt(second.doc).insert(1, 'Y'))
+
+    expect(await outcome(first)).toBe('open')
+    expect(await outcome(second)).toBe('open')
+  })
+
+  it('reports running out of inspection work as a change too large', () => {
+    expect(() => new WorkBudget(2).spend(3)).toThrow(Refused)
+    expect(() => new WorkBudget(2).spend(3)).toThrow('inspection')
+  })
+
+  it.skipIf(!process.env.PERF)('checks 40 000 moved empty changed blocks within budget', () => {
+    const checker = new UpdateChecker(SCHEMA, { ...DEFAULT_LIMITS, updateStructs: 500_000 })
+    const value = { ...change(WRITER), kind: 'insert' }
+    const blocks = (count: number): Y.XmlElement[] =>
+      Array.from({ length: count }, () => {
+        const element = new Y.XmlElement('paragraph')
+        element.setAttribute('change', value as never)
+        element.insert(0, [new Y.XmlText()])
+        return element
+      })
+    const stored = new Y.Doc()
+    stored.getXmlFragment('default').push(blocks(40_000))
+    const moving = new Y.Doc()
+    Y.applyUpdate(moving, Y.encodeStateAsUpdate(stored))
+    const before = Y.encodeStateVector(moving)
+    moving.transact(() => {
+      const fragment = moving.getXmlFragment('default')
+      fragment.delete(0, 40_000)
+      fragment.push(blocks(40_000))
+    })
+    const update = Y.encodeStateAsUpdate(moving, before)
+    const writer = { id: OTHER.id, name: OTHER.name, heldBy: () => undefined }
+
+    const started = performance.now()
+    const verdict = checker.check(stored, update, writer)
+
+    expect(verdict.ok).toBe(true)
+    expect(performance.now() - started).toBeLessThan(500)
+  })
+})
+
+describe('after the fourth review', () => {
+  const checker = new UpdateChecker(SCHEMA, DEFAULT_LIMITS)
+  const noted = new UpdateChecker(NOTED, DEFAULT_LIMITS)
+  const writerOf = (user: { id: string; name: string }) => ({
+    id: user.id,
+    name: user.name,
+    heldBy: () => undefined,
+  })
+  const textAt = (doc: Y.Doc, index = 0): Y.XmlText =>
+    (doc.getXmlFragment('default').get(index) as Y.XmlElement).get(0) as Y.XmlText
+  const lastId = (text: Y.XmlText): Y.ID => {
+    let node = text._start as Y.Item
+    while (node.right) node = node.right
+    return Y.createID(node.id.client, node.id.clock + node.length - 1)
+  }
+  const crafted = (
+    client: number,
+    clock: number,
+    origin: Y.ID | null,
+    content: Y.ContentString | Y.ContentFormat,
+    rightOrigin: Y.ID | null = null,
+  ) => new Y.Item(Y.createID(client, clock), null, origin, null, rightOrigin, null, null, content)
+  const encodeSections = (sections: [number, Y.Item[]][]): Uint8Array => {
+    const encoder = new Y.UpdateEncoderV1()
+    encoding.writeVarUint(encoder.restEncoder, sections.length)
+    for (const [client, items] of sections) {
+      encoding.writeVarUint(encoder.restEncoder, items.length)
+      encoder.writeClient(client)
+      encoding.writeVarUint(encoder.restEncoder, (items[0] as Y.Item).id.clock)
+      for (const item of items) item.write(encoder, 0)
+    }
+    encoding.writeVarUint(encoder.restEncoder, 0)
+    return encoder.toUint8Array()
+  }
+  const storedDoc = (build: (fragment: Y.XmlFragment) => void): Y.Doc => {
+    const doc = new Y.Doc()
+    doc.clientID = 10
+    doc.transact(() => build(doc.getXmlFragment('default')))
+    return doc
+  }
+  const copyOf = (doc: Y.Doc, clientID: number): Y.Doc => {
+    const copy = new Y.Doc()
+    copy.clientID = clientID
+    Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc))
+    return copy
+  }
+
+  it('refuses a client that appears in two sections of one update', () => {
+    const known = change(WRITER)
+    const doc = storedDoc((fragment) => {
+      fragment.push([paragraph('ab'), paragraph('plain'), paragraph('other')])
+    })
+    doc.transact(() => {
+      textAt(doc).insert(2, 'cd', { insertion: known })
+      textAt(doc).insert(4, 'ef')
+    })
+    let node = textAt(doc)._start
+    while (node && !(node.content instanceof Y.ContentString && node.content.str === 'cd')) {
+      node = node.right
+    }
+    const c = (node as Y.Item).id
+    const d = Y.createID(c.client, c.clock + 1)
+    const update = encodeSections([
+      [20, [crafted(20, 0, lastId(textAt(doc, 1)), new Y.ContentString('z'))]],
+      [21, [crafted(21, 0, lastId(textAt(doc, 2)), new Y.ContentString('k'))]],
+      [
+        20,
+        [
+          crafted(20, 0, c, new Y.ContentFormat('insertion', known), d),
+          crafted(20, 1, Y.createID(20, 0), new Y.ContentString('EVIL')),
+        ],
+      ],
+    ])
+    const trimmed = Y.diffUpdate(update, Y.encodeStateVector(doc))
+
+    expect(checker.check(doc, trimmed, writerOf(OTHER)).ok).toBe(false)
+  })
+
+  it('refuses one writer split into two sections even when the clocks follow on', () => {
+    const doc = storedDoc((fragment) => fragment.push([paragraph('ab'), paragraph('cd')]))
+    const update = encodeSections([
+      [20, [crafted(20, 0, lastId(textAt(doc)), new Y.ContentString('z'))]],
+      [21, [crafted(21, 0, lastId(textAt(doc, 1)), new Y.ContentString('k'))]],
+      [20, [crafted(20, 1, Y.createID(20, 0), new Y.ContentString('y'))]],
+    ])
+
+    expect(checker.check(doc, update, writerOf(OTHER)).ok).toBe(false)
+  })
+
+  it('refuses a section that starts before what the server already has', () => {
+    const doc = storedDoc((fragment) => fragment.push([paragraph('ab')]))
+    const state = Y.getState(doc.store, 10)
+    const update = encodeSections([
+      [10, [crafted(10, state - 1, Y.createID(10, state - 2), new Y.ContentString('again'))]],
+    ])
+
+    expect(checker.check(doc, update, writerOf(OTHER)).ok).toBe(false)
+  })
+
+  it('refuses text that hangs on a later piece of the same writer', () => {
+    const doc = storedDoc((fragment) => fragment.push([paragraph('ab')]))
+    const update = encodeSections([
+      [
+        20,
+        [
+          crafted(20, 0, Y.createID(20, 1), new Y.ContentString('a')),
+          crafted(20, 1, lastId(textAt(doc)), new Y.ContentString('b')),
+        ],
+      ],
+    ])
+
+    expect(checker.check(doc, update, writerOf(OTHER)).ok).toBe(false)
+  })
+
+  it('accepts real updates merged from several writers and offline edits', () => {
+    const doc = storedDoc((fragment) => fragment.push([paragraph('ab'), paragraph('cd')]))
+    const writers = [copyOf(doc, 30), copyOf(doc, 40), copyOf(doc, 50)]
+    const state = Y.encodeStateVector(doc)
+    const updates: Uint8Array[] = []
+    for (const [index, writer] of writers.entries()) {
+      writer.on('update', (update: Uint8Array) => updates.push(update))
+      textAt(writer, index % 2).insert(1, `w${index}`)
+      textAt(writer, index % 2).insert(0, 'x')
+      writer.getXmlFragment('default').push([paragraph(`more ${index}`)])
+    }
+    const merged = Y.mergeUpdates(updates)
+    const offline = Y.mergeUpdates(writers.map((writer) => Y.encodeStateAsUpdate(writer, state)))
+
+    expect(checker.check(doc, Y.diffUpdate(merged, state), null).ok).toBe(true)
+    expect(checker.check(doc, Y.diffUpdate(offline, state), null).ok).toBe(true)
+  })
+
+  for (const [first, second] of [
+    [50, 60],
+    [60, 50],
+  ] as const) {
+    it(`accepts two people typing at one spot inside a suggestion (clients ${first}, ${second})`, () => {
+      const own = change(WRITER)
+      const doc = storedDoc((fragment) => fragment.push([paragraph('ab')]))
+      doc.transact(() => {
+        textAt(doc).insert(2, 'cd', { insertion: own })
+        textAt(doc).insert(4, 'ef', {})
+      })
+      const writer = copyOf(doc, first)
+      const other = copyOf(doc, second)
+      const writerState = Y.encodeStateVector(writer)
+      const otherState = Y.encodeStateVector(other)
+      textAt(writer).insert(3, 'X', { insertion: own })
+      textAt(other).insert(3, 'Q', { insertion: change(OTHER) })
+      const fromWriter = Y.encodeStateAsUpdate(writer, writerState)
+      const fromOther = Y.encodeStateAsUpdate(other, otherState)
+
+      expect(checker.check(doc, fromWriter, writerOf(WRITER)).ok).toBe(true)
+      Y.applyUpdate(doc, fromWriter)
+      const trimmed = Y.diffUpdate(fromOther, Y.encodeStateVector(doc))
+      expect(checker.check(doc, trimmed, writerOf(OTHER)).ok).toBe(true)
+    })
+  }
+
+  const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+  const keyOf = (index: number): string => {
+    let suffix = ''
+    for (let digit = 0, rest = index; digit < 8; digit++, rest = Math.floor(rest / 64)) {
+      suffix += DIGITS[rest % 64]
+    }
+    return `note--${suffix}`
+  }
+  it('still refuses text whose right origin lands it inside someone else’s suggestion', () => {
+    const doc = storedDoc((fragment) =>
+      fragment.push([paragraph('xyz', { insertion: change(WRITER) })]),
+    )
+    let node = textAt(doc)._start
+    while (node && !(node.content instanceof Y.ContentString)) node = node.right
+    const { client, clock } = (node as Y.Item).id
+    const update = encodeSections([
+      [
+        4_000_000_000,
+        [
+          crafted(
+            4_000_000_000,
+            0,
+            null,
+            new Y.ContentString('EVIL'),
+            Y.createID(client, clock + 1),
+          ),
+        ],
+      ],
+    ])
+
+    expect(checker.check(doc, update, writerOf(OTHER)).ok).toBe(false)
+  })
+
+  const keyed = (count: number) => {
+    const doc = storedDoc((fragment) => fragment.push([paragraph('z')]))
+    const writer = copyOf(doc, 20)
+    const state = Y.encodeStateVector(writer)
+    const own = change(OTHER)
+    writer.transact(() => {
+      textAt(writer).insert(1, 'a'.repeat(count))
+      for (let index = 0; index < count; index++) {
+        textAt(writer).format(1 + index, count - index, { [keyOf(index)]: own })
+      }
+    })
+    return { doc, update: Y.encodeStateAsUpdate(writer, state) }
+  }
+
+  it('refuses a change that keeps too many suggestions open at once', () => {
+    const { doc, update } = keyed(300)
+
+    expect(noted.check(doc, update, writerOf(OTHER))).toEqual({ ok: false, tooLarge: true })
+  })
+
+  it('accepts a change with a few suggestions open at once', () => {
+    const { doc, update } = keyed(20)
+
+    expect(noted.check(doc, update, writerOf(OTHER)).ok).toBe(true)
+  })
+
+  it('never raises a work budget that was restricted', () => {
+    const budget = new WorkBudget(10)
+    budget.restrict(2)
+    budget.restrict(50)
+
+    expect(() => budget.spend(3)).toThrow('inspection')
+  })
+
+  it('refuses workers with a memory limit out of range', () => {
+    const options = {
+      authenticate: () => null,
+      load: () => null,
+      store: () => undefined,
+      origins: [ORIGIN],
+      extensions: basicExtensions,
+    }
+
+    expect(() =>
+      createCollabServer({ ...options, workers: { module: WORKER_MODULE, memory: 10 } }),
+    ).toThrow(/memory/)
+  })
+
+  it.skipIf(!process.env.PERF)(
+    'checks 16 000 distinct suggestion keys within budget',
+    () => {
+      const checker = new UpdateChecker(NOTED, { ...DEFAULT_LIMITS, updateStructs: 500_000 })
+      const { doc, update } = keyed(16_000)
+
+      const started = performance.now()
+      checker.check(doc, update, writerOf(OTHER))
+
+      expect(performance.now() - started).toBeLessThan(500)
+    },
+    120_000,
+  )
+
+  it.skipIf(!process.env.PERF)(
+    'checks many conflicts in a long stored paragraph quickly',
+    () => {
+      const doc = new Y.Doc()
+      doc.clientID = 10
+      const text = new Y.XmlText()
+      doc.transact(() => {
+        const element = new Y.XmlElement('paragraph')
+        element.insert(0, [text])
+        doc.getXmlFragment('default').push([element])
+      })
+      doc.transact(() => {
+        for (let index = 0; index < 200_000; index++) text.insert(0, 'a')
+      })
+      const first = (text._start as Y.Item).id
+      const last = lastId(text)
+      const items = Array.from({ length: 240 }, (_, index) =>
+        crafted(20, index, first, new Y.ContentString('x'), last),
+      )
+      const update = encodeSections([[20, items]])
+
+      const started = performance.now()
+      checker.check(doc, update, writerOf(OTHER))
+
+      expect(performance.now() - started).toBeLessThan(20)
+    },
+    120_000,
+  )
+})
+
+describe('after the fifth review', () => {
+  const checker = new UpdateChecker(SCHEMA, DEFAULT_LIMITS)
+  const writerOf = (user: { id: string; name: string }) => ({
+    id: user.id,
+    name: user.name,
+    heldBy: () => undefined,
+  })
+  const textAt = (doc: Y.Doc, index = 0): Y.XmlText =>
+    (doc.getXmlFragment('default').get(index) as Y.XmlElement).get(0) as Y.XmlText
+  const storedDoc = (build: (text: Y.XmlText) => void): Y.Doc => {
+    const doc = new Y.Doc()
+    doc.clientID = 10
+    doc.transact(() => {
+      const element = new Y.XmlElement('paragraph')
+      const text = new Y.XmlText()
+      element.insert(0, [text])
+      doc.getXmlFragment('default').push([element])
+      build(text)
+    })
+    return doc
+  }
+  const copyOf = (doc: Y.Doc, clientID: number): Y.Doc => {
+    const copy = new Y.Doc()
+    copy.clientID = clientID
+    Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc))
+    return copy
+  }
+  const edit = (doc: Y.Doc, clientID: number, change: (copy: Y.Doc) => void): Uint8Array => {
+    const copy = copyOf(doc, clientID)
+    const state = Y.encodeStateVector(copy)
+    copy.transact(() => change(copy))
+    return Y.encodeStateAsUpdate(copy, state)
+  }
+  const withDeletes = (update: Uint8Array, deletes: [number, Range[]][]): Uint8Array => {
+    const byClient = new Map<number, Y.Item[]>()
+    for (const struct of Y.decodeUpdate(update).structs) {
+      const list = byClient.get(struct.id.client) ?? []
+      list.push(struct as Y.Item)
+      byClient.set(struct.id.client, list)
+    }
+    const encoder = new Y.UpdateEncoderV1()
+    encoding.writeVarUint(encoder.restEncoder, byClient.size)
+    for (const [client, items] of byClient) {
+      encoding.writeVarUint(encoder.restEncoder, items.length)
+      encoder.writeClient(client)
+      encoding.writeVarUint(encoder.restEncoder, (items[0] as Y.Item).id.clock)
+      for (const item of items) item.write(encoder, 0)
+    }
+    encoding.writeVarUint(encoder.restEncoder, deletes.length)
+    for (const [client, ranges] of deletes) {
+      encoding.writeVarUint(encoder.restEncoder, client)
+      encoding.writeVarUint(encoder.restEncoder, ranges.length)
+      for (const { clock, len } of ranges) {
+        encoding.writeVarUint(encoder.restEncoder, clock)
+        encoding.writeVarUint(encoder.restEncoder, len)
+      }
+    }
+    return encoder.toUint8Array()
+  }
+  type Range = { clock: number; len: number }
+  const EMPTY = new Uint8Array([0, 0])
+  const closingOf = (text: Y.XmlText): { closing: Y.Item; after: Y.Item } => {
+    let closing: Y.Item | null = null
+    for (let node = text._start; node; node = node.right) {
+      if (node.content instanceof Y.ContentFormat) closing = node
+    }
+    return { closing: closing as Y.Item, after: (closing as Y.Item).right as Y.Item }
+  }
+  const suggested = () =>
+    storedDoc((text) => {
+      text.insert(0, 'abc', { insertion: change(WRITER) })
+      text.insert(3, ' attacker text', {})
+    })
+
+  it('refuses an unsorted delete set that hides the deleted end of someone else’s suggestion', () => {
+    const doc = suggested()
+    const { closing, after } = closingOf(textAt(doc))
+    const update = withDeletes(EMPTY, [
+      [
+        closing.id.client,
+        [
+          { clock: after.id.clock, len: 1 },
+          { clock: closing.id.clock, len: 1 },
+        ],
+      ],
+    ])
+
+    expect(checker.check(doc, update, writerOf(OTHER)).ok).toBe(false)
+  })
+
+  it('refuses a delete range of length zero', () => {
+    const doc = suggested()
+    const { closing } = closingOf(textAt(doc))
+    const update = withDeletes(EMPTY, [
+      [
+        closing.id.client,
+        [
+          { clock: closing.id.clock + 1, len: 0 },
+          { clock: closing.id.clock, len: 1 },
+        ],
+      ],
+    ])
+
+    expect(checker.check(doc, update, writerOf(OTHER)).ok).toBe(false)
+  })
+
+  it('refuses a repeated delete range that multiplies moved suggestion text', () => {
+    const own = change(WRITER)
+    const doc = storedDoc((text) => text.insert(0, 'do not pay ', { insertion: own }))
+    const update = edit(doc, 20, (copy) => {
+      textAt(copy).delete(0, 11)
+      copy.getXmlFragment('default').push([paragraph('pay do not pay do not ', { insertion: own })])
+    })
+    const ranges = [...Y.decodeUpdate(update).ds.clients]
+    const repeated = withDeletes(
+      update,
+      ranges.map(([client, list]) => [client, [...list, ...list, ...list]]),
+    )
+
+    expect(
+      checker.check(doc, Y.diffUpdate(repeated, Y.encodeStateVector(doc)), writerOf(OTHER)).ok,
+    ).toBe(false)
+  })
+
+  const deleting = (own: ReturnType<typeof change>) =>
+    storedDoc((text) => {
+      text.insert(0, 'do ')
+      text.insert(3, 'not ', { deletion: own })
+      text.insert(7, 'pay')
+    })
+
+  it('refuses retyping someone else’s suggested deletion as their insertion', () => {
+    const own = change(WRITER)
+    const doc = deleting(own)
+    const update = edit(doc, 20, (copy) => {
+      textAt(copy).delete(3, 4)
+      textAt(copy).insert(3, 'not ', { insertion: own })
+    })
+
+    expect(checker.check(doc, update, writerOf(OTHER)).ok).toBe(false)
+  })
+
+  it('refuses moving someone else’s suggested deletion into a new paragraph as their insertion', () => {
+    const own = change(WRITER)
+    const doc = deleting(own)
+    const update = edit(doc, 20, (copy) => {
+      textAt(copy).delete(3, 4)
+      copy.getXmlFragment('default').push([paragraph('not ', { insertion: own })])
+    })
+
+    expect(checker.check(doc, update, writerOf(OTHER)).ok).toBe(false)
+  })
+
+  it('accepts moving a replacement suggestion with its deletion and insertion kept apart', () => {
+    const own = change(WRITER)
+    const doc = storedDoc((text) => {
+      text.insert(0, 'do ')
+      text.insert(3, 'not ', { deletion: own })
+      text.insert(7, 'never ', { insertion: own })
+      text.insert(13, 'pay')
+    })
+    const moved = (copy: Y.Doc) => {
+      textAt(copy).delete(3, 10)
+      const element = new Y.XmlElement('paragraph')
+      const text = new Y.XmlText()
+      element.insert(0, [text])
+      copy.getXmlFragment('default').push([element])
+      text.insert(0, 'not ', { deletion: own })
+      text.insert(4, 'never ', { insertion: own })
+    }
+
+    expect(checker.check(doc, edit(doc, 20, moved), writerOf(WRITER)).ok).toBe(true)
+    expect(checker.check(doc, edit(doc, 21, moved), writerOf(OTHER)).ok).toBe(true)
+  })
+
+  it('accepts merged real updates that delete next to and across each other', () => {
+    const doc = storedDoc((text) => text.insert(0, 'abcdefghijklmnop'))
+    const copy = copyOf(doc, 20)
+    const state = Y.encodeStateVector(copy)
+    const updates: Uint8Array[] = []
+    copy.on('update', (update: Uint8Array) => updates.push(update))
+    textAt(copy).delete(2, 2)
+    textAt(copy).delete(2, 2)
+    textAt(copy).insert(1, 'xyz')
+    textAt(copy).delete(0, 3)
+    textAt(copy).delete(5, 1)
+    const other = copyOf(doc, 30)
+    const otherState = Y.encodeStateVector(other)
+    textAt(other).delete(10, 3)
+    updates.push(Y.encodeStateAsUpdate(other, otherState))
+
+    expect(checker.check(doc, Y.mergeUpdates(updates), writerOf(WRITER)).ok).toBe(true)
+    expect(checker.check(doc, Y.encodeStateAsUpdate(copy, state), writerOf(WRITER)).ok).toBe(true)
+  })
+
+  const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+  const keyOf = (index: number): string => {
+    let suffix = ''
+    for (let digit = 0, rest = index; digit < 8; digit++, rest = Math.floor(rest / 64)) {
+      suffix += DIGITS[rest % 64]
+    }
+    return `insertion--${suffix}`
+  }
+  const noteOf = (index: number): string => keyOf(index).replace('insertion', 'note')
+
+  it('refuses opening too many of your own suggestions over stored text without typing', () => {
+    const doc = storedDoc((text) => text.insert(0, 'hello'))
+    const own = change(OTHER)
+    const update = edit(doc, 20, (copy) => {
+      const attributes: Record<string, unknown> = {}
+      for (let index = 0; index < 300; index++) attributes[noteOf(index)] = own
+      textAt(copy).format(0, 5, attributes)
+    })
+
+    expect(new UpdateChecker(NOTED, DEFAULT_LIMITS).check(doc, update, writerOf(OTHER))).toEqual({
+      ok: false,
+      tooLarge: true,
+    })
+  })
+
+  it('refuses removing the ends of many of your own suggestions so too many stay open', () => {
+    const own = change(OTHER)
+    const doc = storedDoc((text) => {
+      for (let index = 0; index < 300; index++) text.insert(index, 'a', { [keyOf(index)]: own })
+    })
+    const closings: Range[] = []
+    for (let node = textAt(doc)._start; node; node = node.right) {
+      if (node.content instanceof Y.ContentFormat && node.content.value === null) {
+        closings.push({ clock: node.id.clock, len: 1 })
+      }
+    }
+    closings.sort((first, second) => first.clock - second.clock)
+    const update = withDeletes(EMPTY, [[10, closings]])
+
+    expect(closings.length).toBeGreaterThan(256)
+    expect(checker.check(doc, update, writerOf(OTHER)).ok).toBe(false)
+  })
+})
+
+describe('after the sixth review', () => {
+  const writerOf = (user: { id: string; name: string }) => ({
+    id: user.id,
+    name: user.name,
+    heldBy: () => undefined,
+  })
+  const Figure = defineExtension({
+    name: 'figure',
+    defaultOptions: {},
+    nodes: () => ({
+      figure: { group: 'block', atom: true, attrs: { src: {} }, toDOM: () => ['figure'] },
+    }),
+  })
+  const FIGURES = [...basicExtensions, Figure]
+  const figures = new UpdateChecker(createSchema(FIGURES), DEFAULT_LIMITS)
+  const figureOf = (doc: Y.Doc): Y.XmlElement =>
+    doc.getXmlFragment('default').get(0) as Y.XmlElement
+  const storedFigure = (): Y.Doc => {
+    const doc = new Y.Doc()
+    doc.clientID = 10
+    doc.transact(() => {
+      const figure = new Y.XmlElement('figure')
+      figure.setAttribute('src', 'a.png')
+      doc.getXmlFragment('default').push([figure])
+    })
+    return doc
+  }
+  const srcOf = (doc: Y.Doc): Y.ID =>
+    ((figureOf(doc) as unknown as { _map: Map<string, Y.Item> })._map.get('src') as Y.Item).id
+  const crafted = (
+    clock: number,
+    origin: Y.ID,
+    content: Y.ContentAny | Y.ContentDeleted,
+    client = 20,
+  ) => new Y.Item(Y.createID(client, clock), null, origin, null, null, null, null, content)
+  const encode = (items: Y.Item[], deletes: [number, number][] = [], client = 20): Uint8Array => {
+    const encoder = new Y.UpdateEncoderV1()
+    encoding.writeVarUint(encoder.restEncoder, items.length > 0 ? 1 : 0)
+    if (items.length > 0) {
+      encoding.writeVarUint(encoder.restEncoder, items.length)
+      encoder.writeClient(client)
+      encoding.writeVarUint(encoder.restEncoder, (items[0] as Y.Item).id.clock)
+      for (const item of items) item.write(encoder, 0)
+    }
+    encoding.writeVarUint(encoder.restEncoder, deletes.length > 0 ? 1 : 0)
+    if (deletes.length > 0) {
+      encoding.writeVarUint(encoder.restEncoder, client)
+      encoding.writeVarUint(encoder.restEncoder, deletes.length)
+      for (const [clock, len] of deletes) {
+        encoding.writeVarUint(encoder.restEncoder, clock)
+        encoding.writeVarUint(encoder.restEncoder, len)
+      }
+    }
+    return encoder.toUint8Array()
+  }
+  const suffixed = (count: number): Record<string, unknown> => {
+    const own = change(WRITER)
+    const attributes: Record<string, unknown> = {}
+    for (let index = 0; index < count; index++) {
+      attributes[`insertion--${index.toString(36).padStart(8, '0')}`] = own
+    }
+    return attributes
+  }
+
+  it('refuses suggestions under the suffix the editor only adds to overlapping marks', async () => {
+    const { url } = await start({ extensions: TRACKED })
+    const socket = client(url)
+    await tracked(socket, 'writer')
+
+    push(socket, (fragment) => fragment.push([paragraph('hello world', suffixed(256))]))
+
+    expect(await socket.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('refuses a single suggestion under a suffix', () => {
+    const doc = new Y.Doc()
+    const copy = new Y.Doc()
+    copy.getXmlFragment('default').push([paragraph('x', suffixed(1))])
+
+    const verdict = new UpdateChecker(SCHEMA, DEFAULT_LIMITS).check(
+      doc,
+      Y.encodeStateAsUpdate(copy),
+      writerOf(WRITER),
+    )
+
+    expect(verdict).toEqual({ ok: false, tooLarge: false })
+  })
+
+  it('accepts a real suggestion written through the editor binding next to overlapping comments', () => {
+    const schema = createSchema([...TRACKED, Comments])
+    const { comment, insertion } = schema.marks as Record<string, MarkType>
+    const first = (comment as MarkType).create({ id: 'thread-1' })
+    const second = (comment as MarkType).create({ id: 'thread-2' })
+    const suggestion = (insertion as MarkType).create(change(WRITER))
+    const page = schema.node('doc', null, [
+      schema.node('paragraph', null, [
+        schema.text('ab', [first]),
+        schema.text('cd', [first, second]),
+        schema.text('ef', [second, suggestion]),
+        schema.text('gh', [suggestion]),
+      ]),
+    ])
+    const doc = new Y.Doc()
+    const copy = new Y.Doc()
+    const fragment = copy.getXmlFragment('default')
+    const { meta } = initProseMirrorDoc(fragment, schema)
+    copy.transact(() => updateYFragment(copy, fragment, page, meta))
+    const keys = new Set<string>()
+    for (const struct of Y.decodeUpdate(Y.encodeStateAsUpdate(copy)).structs) {
+      if (struct instanceof Y.Item && struct.content instanceof Y.ContentFormat) {
+        keys.add(struct.content.key.replace(/--.*/, '--'))
+      }
+    }
+
+    expect(keys).toEqual(new Set(['comment--', 'insertion']))
+    expect(
+      new UpdateChecker(schema, DEFAULT_LIMITS).check(
+        doc,
+        Y.encodeStateAsUpdate(copy),
+        writerOf(WRITER),
+      ).ok,
+    ).toBe(true)
+  })
+
+  it('refuses removing a required attribute with a deleted replacement', async () => {
+    const { url } = await start({ extensions: FIGURES })
+    const socket = client(url)
+    await socket.auth('writer', 'doc-1', await schemaFingerprint(createSchema(FIGURES)))
+    await socket.take(MESSAGE.auth)
+    push(socket, (fragment) => {
+      const figure = new Y.XmlElement('figure')
+      figure.setAttribute('src', 'a.png')
+      fragment.push([figure])
+    })
+    const update = encode(
+      [crafted(0, srcOf(socket.doc), new Y.ContentDeleted(1), socket.doc.clientID + 1)],
+      [],
+      socket.doc.clientID + 1,
+    )
+
+    socket.send(MESSAGE.sync, (encoder) => writeUpdate(encoder, update))
+
+    expect(await socket.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('refuses removing a required attribute with a replacement deleted in the same change', () => {
+    const doc = storedFigure()
+    const update = encode([crafted(0, srcOf(doc), new Y.ContentAny(['b.png']))], [[0, 1]])
+
+    expect(figures.check(doc, update, writerOf(WRITER)).ok).toBe(false)
+  })
+
+  it('refuses removing a required attribute at the end of a replacement chain', () => {
+    const doc = storedFigure()
+    const update = encode(
+      [
+        crafted(0, srcOf(doc), new Y.ContentAny(['b.png'])),
+        crafted(1, Y.createID(20, 0), new Y.ContentAny(['c.png'])),
+      ],
+      [[1, 1]],
+    )
+
+    expect(figures.check(doc, update, writerOf(WRITER)).ok).toBe(false)
+  })
+
+  it('refuses a new block whose required attribute is set and removed in the same change', () => {
+    const copy = new Y.Doc()
+    copy.clientID = 20
+    copy.transact(() => {
+      const figure = new Y.XmlElement('figure')
+      copy.getXmlFragment('default').push([figure])
+      figure.setAttribute('src', 'a.png')
+    })
+    const clock = Y.getState(copy.store, 20)
+    const update = Y.mergeUpdates([
+      Y.encodeStateAsUpdate(copy),
+      encode([crafted(clock, srcOf(copy), new Y.ContentAny(['b.png']))], [[clock, 1]]),
+    ])
+
+    expect(figures.check(new Y.Doc(), update, writerOf(WRITER)).ok).toBe(false)
+  })
+
+  it('accepts honest changes of a required attribute', () => {
+    const doc = storedFigure()
+    const copy = new Y.Doc()
+    copy.clientID = 21
+    Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc))
+    const state = Y.encodeStateVector(copy)
+    copy.transact(() => figureOf(copy).setAttribute('src', 'b.png'))
+    copy.transact(() => figureOf(copy).setAttribute('src', 'c.png'))
+
+    expect(figures.check(doc, Y.encodeStateAsUpdate(copy, state), writerOf(WRITER)).ok).toBe(true)
   })
 })

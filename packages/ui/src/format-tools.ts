@@ -301,6 +301,7 @@ export function createFormatTools(options: FormatToolsOptions): FormatTools {
     if (!button(id)) continue
     lazy(id, (panels) =>
       panels[factory]({
+        editor,
         commands,
         messages,
         text: panels.documentMessages(options.locale, options.overrides),

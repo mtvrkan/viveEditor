@@ -4,6 +4,7 @@ import { prepareCollab } from './collab.js'
 import { dropInDefaults } from './defaults.js'
 import { type ClassicSuggestions, classicPreset } from './presets.js'
 import { prepareReview } from './review.js'
+import { uploadFor } from './upload-url.js'
 
 export interface TextareaEditorOptions extends Omit<EditorOptions, 'content'> {
   ui?: UiOptions | false
@@ -79,6 +80,7 @@ async function createTextareaEditor(
   const label = options.label ?? labelFor(textarea)
   const defaults = dropInDefaults()
   const locale = uiOptions ? uiOptions.locale : undefined
+  const upload = uploadFor(textarea)
   const setup = await prepareCollab(textarea, defaults.collab)
   const collab = setup === 'failed' ? null : setup
   const reviewing =
@@ -96,6 +98,7 @@ async function createTextareaEditor(
         ...classicPreset(locale, {
           ...(defaults.markdown ? { markdown: defaults.markdown } : {}),
           suggestions: suggestionsFor(textarea),
+          ...(upload ? { upload } : {}),
         }),
         ...(collab ? [collab.extension] : []),
       ],

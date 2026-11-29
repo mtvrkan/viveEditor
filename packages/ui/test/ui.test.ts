@@ -456,6 +456,56 @@ describe('document tools', () => {
     expect(editor.query.selectedText()).toBe('buraya tıklayın')
   })
 
+  it('selects the image itself when Show is used on a missing alt text', async () => {
+    const { editor, root } = await mount(
+      '<p>a</p><img src="https://example.com/a.png">',
+      { locale: 'tr' },
+      [...basicExtensions, Image],
+    )
+
+    tool(root, 'accessibility').click()
+    root.querySelector<HTMLButtonElement>('.ve-check-item button')?.click()
+
+    expect(editor.getSelection()).toEqual({ from: 3, to: 4, empty: false })
+    expect(root.querySelector('.vive-image')?.classList.contains('ProseMirror-selectednode')).toBe(
+      true,
+    )
+  })
+
+  it('measures text colour against the table cell and the highlight behind it', async () => {
+    const { root } = await mount(
+      '<table><tbody><tr><th style="background-color: #eeeeee"><p><span style="color: #767676">gri</span></p></th></tr></tbody></table><p><mark style="background-color: #1f2937"><span style="color: #ffffff">beyaz</span></mark> <span style="color: #767676">açık</span></p>',
+      { locale: 'tr' },
+      [...basicExtensions, ...formatExtensions, Table],
+    )
+
+    tool(root, 'accessibility').click()
+    const texts = [...root.querySelectorAll('.ve-check-text')].map(
+      (item) => item.firstChild?.textContent,
+    )
+    const excerpts = [...root.querySelectorAll('.ve-check-excerpt')].map((item) => item.textContent)
+
+    expect(texts).toContain('Yazı rengi zor okunuyor (3.9:1, en az 4.5:1 olmalı)')
+    expect(excerpts).toContain('gri')
+    expect(excerpts).not.toContain('beyaz')
+    expect(excerpts).not.toContain('açık')
+  })
+
+  it('measures text colour against the dark surface when the dark theme is on', async () => {
+    const content =
+      '<p><span style="color: #1f2937">koyu</span></p><table><tbody><tr><th style="background-color: #fff3bf"><p><span style="color: #1f2937">kutu</span></p></th></tr></tbody></table>'
+    const extensions = [...basicExtensions, ...formatExtensions, Table]
+    const light = await mount(content, { locale: 'tr' }, extensions)
+    const dark = await mount(content, { locale: 'tr', theme: 'dark' }, extensions)
+    const excerpts = (root: HTMLElement): (string | null)[] => {
+      tool(root, 'accessibility').click()
+      return [...root.querySelectorAll('.ve-check-excerpt')].map((item) => item.textContent)
+    }
+
+    expect(excerpts(light.root)).toEqual([])
+    expect(excerpts(dark.root)).toEqual(['kutu'])
+  })
+
   it('says when the document has no accessibility problems', async () => {
     const { root } = await mount(
       '<h2>Başlık</h2><p><a href="https://example.com">Fiyat listesi</a></p>',
@@ -961,6 +1011,65 @@ describe('measure', () => {
 
     expect(root.querySelector('.ve-numeral')).toBeNull()
     expect(root.querySelector('.ve-stats')).not.toBeNull()
+  })
+
+  it('shows a loading state, then opens the panel once the kit has loaded', async () => {
+    const pending: { finish?: (kit: typeof panelKit) => void } = {}
+    const panels = () =>
+      new Promise<typeof panelKit>((resolve) => {
+        pending.finish = resolve
+      })
+    const { root } = await mount('<p>bir iki üç</p>', { locale: 'tr', panels })
+    const count = root.querySelector<HTMLButtonElement>('.ve-count')
+
+    count?.click()
+    const loading = root.querySelector<HTMLElement>('.ve-loading:not([hidden])')
+    await vi.waitFor(() => expect(pending.finish).toBeDefined())
+    pending.finish?.(panelKit)
+    await vi.waitFor(() =>
+      expect(root.querySelector<HTMLElement>('.ve-measure')?.hidden).toBe(false),
+    )
+
+    expect(loading?.getAttribute('role')).toBe('status')
+    expect(loading?.isConnected).toBe(false)
+    expect(count?.getAttribute('aria-expanded')).toBe('true')
+    expect(root.querySelectorAll('.ve-stats dd')[0]?.textContent).toBe('3')
+    expect(document.activeElement).toBe(root.querySelector('.ve-measure'))
+  })
+
+  it('reports a failed load and opens the panel after a retry', async () => {
+    const onError = vi.fn()
+    const panels = vi
+      .fn<() => Promise<typeof panelKit>>()
+      .mockRejectedValueOnce(new Error('ağ yok'))
+      .mockResolvedValue(panelKit)
+    const { root } = await mount('<p>a</p>', { locale: 'tr', panels, onError })
+
+    root.querySelector<HTMLButtonElement>('.ve-count')?.click()
+    await vi.waitFor(() =>
+      expect(root.querySelector('.ve-loading:not([hidden])')?.textContent).toContain('yüklenemedi'),
+    )
+    root.querySelector<HTMLButtonElement>('.ve-loading:not([hidden]) .ve-retry')?.click()
+    await vi.waitFor(() =>
+      expect(root.querySelector<HTMLElement>('.ve-measure')?.hidden).toBe(false),
+    )
+
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'ağ yok' }))
+    expect(panels).toHaveBeenCalledTimes(2)
+  })
+
+  it('closes the panel with Escape and returns focus to the word count', async () => {
+    const { root } = await mount('<p>a</p>', { locale: 'tr' })
+    const count = root.querySelector<HTMLButtonElement>('.ve-count')
+    count?.click()
+
+    root
+      .querySelector('.ve-measure')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+    expect(root.querySelector<HTMLElement>('.ve-measure')?.hidden).toBe(true)
+    expect(count?.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(count)
   })
 })
 

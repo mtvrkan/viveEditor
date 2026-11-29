@@ -1,5 +1,5 @@
 import { InputRule } from "prosemirror-inputrules";
-import { MarkSpec, MarkType, Node as Node$1, NodeSpec, NodeType, Schema } from "prosemirror-model";
+import { Fragment, MarkSpec, MarkType, Node as Node$1, NodeSpec, NodeType, Schema } from "prosemirror-model";
 import { Command, EditorState, Plugin, Transaction } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 type AttributeValidator = (value: unknown) => void;
@@ -72,6 +72,12 @@ interface EditorEventMap {
 }
 type EditorCommands = { [Name in CommandName]: (...args: Parameters<CommandRegistry[Name]>) => boolean; };
 type EditorQueries = { [Name in QueryName]: (...args: Parameters<QueryRegistry[Name]>) => ReturnType<QueryRegistry[Name]>; };
+type ScrollMargin = number | {
+  readonly top?: number;
+  readonly right?: number;
+  readonly bottom?: number;
+  readonly left?: number;
+};
 export declare class Editor {
   readonly schema: Schema;
   readonly commands: EditorCommands;
@@ -84,6 +90,7 @@ export declare class Editor {
   private readonly events;
   private lastDoc;
   private destroyed;
+  private loading;
   private editable;
   static create(element: HTMLElement, options?: EditorOptions): Promise<Editor>;
   private constructor();
@@ -101,6 +108,7 @@ export declare class Editor {
   getHTML(): string;
   setContent(content: EditorContent): void;
   setEditable(editable: boolean): void;
+  setScrollMargin(margin: ScrollMargin): void;
   focus(): void;
   on<Name extends keyof EditorEventMap>(name: Name, listener: (payload: EditorEventMap[Name]) => void): () => void;
   off<Name extends keyof EditorEventMap>(name: Name, listener: (payload: EditorEventMap[Name]) => void): void;
@@ -112,6 +120,7 @@ export declare class Editor {
   private run;
   private dispatch;
   private transform;
+  private keepDepth;
   private assertAlive;
 }
 interface CommandRegistry {
@@ -196,8 +205,10 @@ export declare const SCHEMA_VERSION = 1;
 export declare function holdsAttrRules(node: Node$1): boolean;
 export declare const MAX_CONTENT_DEPTH = 256;
 export declare function repairContent(schema: Schema, node: unknown): unknown;
+export declare const MAX_EDIT_DEPTH = 32;
+export declare function limitDepth(command: Command): Command;
 export declare function readPendingSelection(view: EditorView): void;
-type ViveEditorErrorCode = "INVALID_CONTENT" | "SCHEMA_TOO_NEW" | "DESTROYED" | "DUPLICATE_EXTENSION" | "DUPLICATE_COMMAND" | "DUPLICATE_QUERY" | "SCHEMA_CONFLICT" | "INVALID_SCHEMA" | "MISSING_SCHEMA_ITEM" | "UNKNOWN_COMMAND" | "UNKNOWN_QUERY" | "INVALID_TRANSACTION";
+type ViveEditorErrorCode = "INVALID_CONTENT" | "SCHEMA_TOO_NEW" | "DESTROYED" | "DUPLICATE_EXTENSION" | "DUPLICATE_COMMAND" | "DUPLICATE_QUERY" | "SCHEMA_CONFLICT" | "INVALID_SCHEMA" | "MISSING_SCHEMA_ITEM" | "UNKNOWN_COMMAND" | "UNKNOWN_QUERY" | "INVALID_TRANSACTION" | "TOO_DEEP";
 export declare class ViveEditorError extends Error {
   readonly code: ViveEditorErrorCode;
   constructor(code: ViveEditorErrorCode, message: string, options?: {
@@ -205,7 +216,7 @@ export declare class ViveEditorError extends Error {
   });
 }
 export declare function createSchema(extensions: readonly Extension[]): Schema;
-export declare const FINGERPRINT_VERSION = 2;
+export declare const FINGERPRINT_VERSION = 3;
 export declare function schemaFingerprint(schema: Schema): Promise<string>;
 export declare function markInputRule(pattern: RegExp, markType: MarkType): InputRule;
 export declare function textInputRule(pattern: RegExp, replacement: string): InputRule;
@@ -219,4 +230,4 @@ export declare function isAnnotationMark(type: MarkType): boolean;
 export declare const DEFAULT_ALLOWED_PROTOCOLS: readonly string[];
 export declare function isAllowedUrl(url: string, protocols?: readonly string[]): boolean;
 export declare function cleanUrl(value: unknown, protocols?: readonly string[]): string | null;
-export type { AttributeCleaner, AttributeSpec, AttributeValidator, CleanAttribute, CommandFactories, CommandFactory, CommandName, CommandRegistry, DefaultedCleanAttribute, EditorCommands, EditorContent, EditorEventMap, EditorOptions, EditorQueries, EditorRect, EditorSelection, Extension, ExtensionConfig, ExtensionContext, FoundItem, GlobalAttributes, JSONContent, JSONMark, QueryFactories, QueryFactory, QueryName, QueryRegistry, ViveEditorErrorCode };
+export type { AttributeCleaner, AttributeSpec, AttributeValidator, CleanAttribute, CommandFactories, CommandFactory, CommandName, CommandRegistry, DefaultedCleanAttribute, EditorCommands, EditorContent, EditorEventMap, EditorOptions, EditorQueries, EditorRect, EditorSelection, Extension, ExtensionConfig, ExtensionContext, FoundItem, GlobalAttributes, JSONContent, JSONMark, QueryFactories, QueryFactory, QueryName, QueryRegistry, ScrollMargin, ViveEditorErrorCode };

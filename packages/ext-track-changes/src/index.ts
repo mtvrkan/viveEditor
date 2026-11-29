@@ -14,7 +14,14 @@ import {
 } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { changesAt, indexChanges, resolveChanges, type TrackedChange } from './changes.js'
-import { BREAK_ATTRIBUTE, type ChangeTypes, changeTypes, DELETION, INSERTION } from './structure.js'
+import {
+  BREAK_ATTRIBUTE,
+  type ChangeTypes,
+  changeTypes,
+  clearSplitBreaks,
+  DELETION,
+  INSERTION,
+} from './structure.js'
 import {
   dropInheritedChanges,
   isAnnotationOnly,
@@ -205,6 +212,9 @@ function refuse(state: EditorState): Transaction {
     .setMeta('addToHistory', false)
 }
 
+const isSharedUndo = (plugin: Plugin): boolean =>
+  (plugin as unknown as { key: string }).key === 'y-undo$'
+
 function resolveCommand(
   options: TrackChangesOptions,
   types: ChangeTypes,
@@ -216,6 +226,7 @@ function resolveCommand(
     if (ids !== null && !ids.every(isChangeId)) return false
     const transaction = state.tr
     if (!resolveChanges(transaction, types, ids, accept)) return false
+    if (state.plugins.some(isSharedUndo)) transaction.setMeta('addToHistory', false)
     dispatch?.(
       transaction.setMeta(trackKey, { internal: true } satisfies TrackMeta).scrollIntoView(),
     )
@@ -315,7 +326,11 @@ export const TrackChanges: Extension<TrackChangesOptions> = defineExtension<Trac
       return null
     }
     const types = typesFor(schema, options)
-    if (!tracking && !options.locked) return dropInheritedChanges(transaction, types, track.user)
+    if (!tracking && !options.locked) {
+      const dropped = dropInheritedChanges(transaction, types, track.user)
+      const target = dropped ?? transaction
+      return clearSplitBreaks(target, track.user?.id ?? null, false) || dropped ? target : null
+    }
     if (isAnnotationOnly(transaction, types)) return null
     if (!tracking || !track.user) return refuse(state)
     try {
@@ -323,7 +338,9 @@ export const TrackChanges: Extension<TrackChangesOptions> = defineExtension<Trac
         const pending = compositionRanges(transaction, track.pending)
         if (pending) return transaction.setMeta(trackKey, { pending } satisfies TrackMeta)
       }
-      return suggest(transaction, state, types, track.user) ?? refuse(state)
+      const out = suggest(transaction, state, types, track.user)
+      if (out) clearSplitBreaks(out, track.user.id, true)
+      return out ?? refuse(state)
     } catch {
       return refuse(state)
     }

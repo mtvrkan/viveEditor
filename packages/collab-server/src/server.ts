@@ -195,8 +195,8 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
           Promise.resolve().then(() => storeThreads(document, threads))
       : null,
     canResolve: options.canResolve,
-    failed: (document: string, stage: 'store' | 'check' | 'resolve' | 'threads') =>
-      report({ type: 'failed', stage, document }),
+    failed: (document: string, stage: 'store' | 'check' | 'resolve' | 'threads', userId?: string) =>
+      report({ type: 'failed', stage, document, ...(userId === undefined ? {} : { userId }) }),
   }
 
   const mismatch = (document: string): TypeError => {

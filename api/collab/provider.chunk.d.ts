@@ -1,8 +1,9 @@
 import { S as ServerThreadsMessage, l as CollabAccess, u as CollabUser } from "./protocol.chunk.js";
+import { JSONContent } from "@viveeditor/core";
 import { Awareness } from "y-protocols/awareness";
 import * as Y from "yjs";
 import { Schema } from "prosemirror-model";
-type CollabStatus = "connecting" | "connected" | "offline" | "too-large" | "refused" | "denied" | "reset";
+type CollabStatus = "connecting" | "connected" | "offline" | "too-large" | "refused" | "diverged" | "denied" | "reset";
 interface TooLargeChange {
   reason: "update" | "document";
   size: number;
@@ -51,6 +52,7 @@ interface CollabProvider {
   readonly offline: boolean;
   readonly unsent: boolean;
   readonly tooLarge: TooLargeChange | null;
+  readonly localDocument: JSONContent | null;
   attach(schema: Schema): void;
   reconnect(): void;
   on<Name extends keyof CollabEvents>(name: Name, listener: Listener<Name>): () => void;
