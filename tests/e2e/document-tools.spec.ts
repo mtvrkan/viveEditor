@@ -53,10 +53,13 @@ test('lists accessibility problems and selects the one shown', async ({ page }) 
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('buraya tıklayın')
 })
 
-test('opens the keyboard shortcut list with Alt+0 and returns with Escape', async ({ page }) => {
+test('opens the keyboard shortcut list with its shortcut and returns with Escape', async ({
+  page,
+}) => {
   await load(page, '<p>metin</p>')
+  const apple = await page.evaluate(() => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent))
 
-  await page.keyboard.press('Alt+Digit0')
+  await page.keyboard.press(apple ? 'Control+Alt+Digit0' : 'Alt+Digit0')
   const panel = page.getByRole('dialog', { name: 'Klavye kısayolları' })
   await expect(panel).toBeVisible()
   await expect(panel.getByText('Kalın', { exact: true })).toBeVisible()
