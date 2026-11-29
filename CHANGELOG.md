@@ -4,6 +4,8 @@
 
 ### Added
 
+- Collaboration server workers: `workers: { module, count }` checks and shares changes in worker threads, so a large change in one document no longer holds up the others (about 15 ms instead of 700 ms for another document while a 5.7 MB change is checked); a worker that stops closes only its own documents and is started again. [2026-11-29]
+- Collaboration server: each person may ask for at most `outgoingBytes` (40 MB) of document state a minute, and who wrote under which client id is stored with the document (`owners`), so that rule holds after a reload. [2026-11-29]
 - Performance budgets for a shared 1 MB document in the browser: a second person opening it, typing in it and a keystroke reaching the other page. [2026-11-29]
 - Collaboration: a change too large for the server is kept on the device instead of being sent again and again. The status becomes `too-large` (`provider.tooLarge`, `provider.unsent`, `provider.reconnect()`), the connection stays open, others' changes keep arriving, and the change is sent once it fits again, for example after undoing it. The people button says how large it is, offers Try again and the page asks before closing. [2026-11-29]
 - Docs: a Real-time collaboration page in English and Turkish (one-script setup, npm setup, offline copy, the server, tokens, access and what the server checks), a collaboration section on the Frameworks page with a React example, and the comments, track changes and collaboration packages on the Packages page. [2026-11-29]
@@ -133,6 +135,8 @@
 
 ### Changed
 
+- The schema fingerprint covers the `configure()` options that change what a document may hold, such as link protocols, heading levels and image policies; a browser with other options is refused by the collaboration server. Update the editor and the server together. [2026-11-29]
+- The collaboration server code is split into smaller modules, and workspace tests run two packages at a time. [2026-11-29]
 - Collaboration server defaults: one change may be as large as a whole document (`message` 10 MB + 64 KB), byte limits have a burst (`bytesBurst`, `roomBytesBurst`) on top of the unchanged rates, a slow reader may queue 14 MB, and one change may hold up to 500 000 items or deletions and strings of 1 MB. The server tells the browser its message and document limits when it signs in. [2026-11-29]
 - The CDN add-ons use the main script's ProseMirror instead of their own copy; the Markdown add-on is about 8 KB smaller. [2026-11-27]
 - JSON content with an invalid attribute value now loads with that value repaired (default value, or the link or mention dropped and its text kept) instead of failing or keeping the value; a tracked insertion with invalid attributes is dropped with its text. [2026-11-26]
@@ -176,6 +180,8 @@
 
 ### Fixed
 
+- Suggestions no longer split, and other people's text is no longer marked deleted, when the browser rewrites a letter it already had (Firefox does this while typing accented letters). [2026-11-29]
+- The site end-to-end tests serve the built site with a preview server that stays in the foreground. [2026-11-29]
 - Pressing Bold or another mark shortcut with nothing selected and typing at once kept the new text plain in Chromium: the editor rewrote its read-only state on every update, which made it drop the pending mark. It now writes that state only when it changes. [2026-11-29]
 - Accessibility in shared documents: the people button's name starts with the state you see, focus stays in its panel when Try again goes away, initials keep their contrast while offline, the narrow status dot has a different shape for warnings, long names wrap, the shared-file question is announced as an alert dialog, and a read-only editor tells screen readers it is read-only. [2026-11-29]
 - On narrow screens Bold and Italic move into More tools when the toolbar is full, so the word count is no longer cut off at 320 px. [2026-11-29]

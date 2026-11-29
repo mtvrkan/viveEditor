@@ -1178,6 +1178,7 @@ export const Table: Extension<TableOptions> = defineExtension({
   name: 'table',
   priority: 90,
   defaultOptions: { resizable: true, cellMinWidth: 48, maxSize: 20 },
+  schemaOptions: (options) => ({ cellMinWidth: options.cellMinWidth }),
   nodes: (options) => tableSpecs(options.cellMinWidth),
   commands: ({ schema, options }) => ({
     insertTable: (insert?: InsertTableOptions) =>

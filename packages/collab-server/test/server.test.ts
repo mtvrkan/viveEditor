@@ -29,12 +29,20 @@ import {
   type CollabGrant,
   type CollabServer,
   type CollabServerEvent,
+  type CollabServerLimits,
   type CollabServerOptions,
-  createCollabServer,
+  createCollabServer as createInProcess,
   DEFAULT_LIMITS,
   type StoredDocument,
 } from '../src/index.js'
 import { addressKey } from '../src/limits.js'
+
+const WORKERS = process.env.COLLAB_WORKERS === '1'
+const BUILT = '../dist/index.js'
+const createCollabServer: typeof createInProcess = WORKERS
+  ? ((await import(BUILT)) as { createCollabServer: typeof createInProcess }).createCollabServer
+  : createInProcess
+const WORKER_MODULE = new URL('./fixtures/basic-extensions.mjs', import.meta.url)
 
 const ORIGIN = 'https://app.example.test'
 const WRITER = { id: 'u1', name: 'Ada', color: '#1d4ed8' }
@@ -85,6 +93,9 @@ async function start(overrides: Partial<CollabServerOptions> = {}): Promise<Harn
     origins: [ORIGIN],
     extensions: basicExtensions,
     onEvent: (event) => events.push(event),
+    ...(WORKERS && overrides.extensions === undefined
+      ? { workers: { module: WORKER_MODULE, count: 2 } }
+      : {}),
     ...overrides,
     limits: { storeDelay: 20, seedTimeout: 100, ...overrides.limits },
   })
@@ -230,6 +241,12 @@ describe('createCollabServer', () => {
     expect(() => createCollabServer({ ...options, origins: [] })).toThrow(/origins/)
     expect(() => createCollabServer({ ...options, extensions: [] })).toThrow(/extensions/)
     expect(() => createCollabServer({ ...options, limits: { message: -1 } })).toThrow(/positive/)
+    expect(() =>
+      createCollabServer({
+        ...options,
+        limits: { documentSize: 50_000, outgoingBytes: 49_999 },
+      }),
+    ).toThrow(/outgoingBytes/)
     expect(() => createCollabServer({ ...options, limits: { nope: 1 } as never })).toThrow(
       /Unknown/,
     )
@@ -461,6 +478,83 @@ describe('sharing a document', () => {
     socket.send(MESSAGE.sync, (encoder) => writeSyncStep1(encoder, socket.doc))
 
     expect(await socket.closed).toBe(CLOSE.tooMany)
+  })
+
+  async function askWhole(socket: Client): Promise<number> {
+    socket.send(MESSAGE.sync, (encoder) => writeSyncStep1(encoder, new Y.Doc()))
+    for (;;) {
+      const decoder = await socket.take(MESSAGE.sync)
+      if (decoding.readVarUint(decoder) === 1) return decoding.readVarUint8Array(decoder).byteLength
+    }
+  }
+
+  async function sharedDocument(limits: Partial<CollabServerLimits>): Promise<string> {
+    const { url } = await start({ limits })
+    const writer = client(url)
+    await writer.signIn('writer')
+    writer.write(10, 'x'.repeat(1000))
+    await vi.waitFor(async () => {
+      const probe = client(url)
+      await probe.signIn('writer')
+      expect(await askWhole(probe)).toBeGreaterThan(10_000)
+      probe.close()
+    })
+    return url
+  }
+
+  it('closes a reader who keeps asking for the whole document past the outgoing limit', async () => {
+    const url = await sharedDocument({
+      syncInterval: 1,
+      documentSize: 25_000,
+      outgoingBytes: 25_000,
+    })
+    const reader = client(url)
+    await reader.signIn('reader', 'doc-1')
+
+    const asked = async (): Promise<number | 'open'> => {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      reader.send(MESSAGE.sync, (encoder) => writeSyncStep1(encoder, new Y.Doc()))
+      return outcome(reader)
+    }
+    await askWhole(reader)
+    await askWhole(reader)
+
+    expect(await asked()).toBe(CLOSE.tooMany)
+  })
+
+  it('keeps counting the outgoing limit when a reader reconnects for each request', async () => {
+    const url = await sharedDocument({
+      syncInterval: 1,
+      documentSize: 25_000,
+      outgoingBytes: 25_000,
+    })
+    const outcomes: (number | 'open')[] = []
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const reader = client(url)
+      await reader.signIn('reader')
+      reader.send(MESSAGE.sync, (encoder) => writeSyncStep1(encoder, new Y.Doc()))
+      outcomes.push(await outcome(reader))
+      reader.close()
+    }
+
+    expect(outcomes).toContain(CLOSE.tooMany)
+  })
+
+  it('answers a sign-in and a later resync within the outgoing limit', async () => {
+    const url = await sharedDocument({
+      syncInterval: 1,
+      documentSize: 25_000,
+      outgoingBytes: 25_000,
+    })
+    const reader = client(url)
+    await reader.signIn('reader')
+
+    await askWhole(reader)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await askWhole(reader)
+
+    expect(await outcome(reader)).toBe('open')
   })
 
   it('stores pending changes when the server closes', async () => {
@@ -1319,9 +1413,12 @@ describe('checking changes against the schema', () => {
       const element = paragraph('')
       fragment.push([element])
       const text = element.get(0) as Y.XmlText
-      for (let index = 0; index < 12_000; index++) {
-        text.insert(text.length, 'ab', index % 2 === 0 ? { bold: {} } : { italic: {} })
-      }
+      text.applyDelta(
+        Array.from({ length: 12_000 }, (_, index) => ({
+          insert: 'ab',
+          attributes: index % 2 === 0 ? { bold: {} } : { italic: {} },
+        })),
+      )
     })
 
     expect(await outcome(socket)).toBe('open')
@@ -1395,6 +1492,39 @@ describe('checking changes against the schema', () => {
 
     expect(await second.closed).toBe(CLOSE.invalidUpdate)
     expect(watcher.has(MESSAGE.awareness)).toBe(false)
+  })
+
+  it('keeps who wrote with a client id after the document is stored and loaded again', async () => {
+    const { url, stored } = await start()
+    const first = client(url)
+    await first.signIn('writer')
+    push(first, (fragment) => fragment.push([paragraph('first')]))
+    await vi.waitFor(() =>
+      expect(stored.get('doc-1')?.owners).toEqual([[first.doc.clientID, WRITER.id]]),
+    )
+    first.close()
+    await first.closed
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const second = client(url)
+    await second.signIn('other')
+    await catchUp(second)
+    second.doc.clientID = first.doc.clientID
+
+    push(second, (fragment) => fragment.push([paragraph('taken over')]))
+
+    expect(await second.closed).toBe(CLOSE.invalidUpdate)
+  })
+
+  it('refuses stored owners that are not client id and user id pairs', async () => {
+    const { url, events } = await start({
+      load: () => ({ state: new Uint8Array([0, 0]), epoch: 'e1', owners: [['x', 'u1']] as never }),
+    })
+    const socket = client(url)
+
+    await socket.auth('writer')
+
+    expect(await socket.closed).toBe(1011)
+    expect(events).toContainEqual({ type: 'failed', stage: 'load', document: 'doc-1' })
   })
 
   it('lets anyone move a suggestion of someone else but not copy or forge one', async () => {
@@ -1982,6 +2112,29 @@ describe('shared comments', () => {
 
     expect(await threadsMessage(writer)).toMatchObject({ opId: 'op-1', reason: 'read-only' })
     expect(await threadsMessage(writer)).toMatchObject({ opId: 'op-2', reason: 'read-only' })
+  })
+
+  it('drops a resolve that waited for the host when the person is revoked meanwhile', async () => {
+    let release: (value: boolean) => void = () => undefined
+    const canResolve = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          release = resolve
+        }),
+    )
+    const { url, server, saved } = await startThreads([ownThread('t1')], { canResolve })
+    const writer = await joined(url, 'writer')
+    const other = await joined(url, 'other')
+    op(writer, 'op-1', { type: 'resolve', threadId: 't1', resolved: true })
+    await vi.waitFor(() => expect(canResolve).toHaveBeenCalledTimes(1))
+
+    server.revoke({ userId: WRITER.id })
+    await writer.closed
+    release(true)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(other.inbox.filter((message) => message[0] === MESSAGE.threads)).toEqual([])
+    expect(saved.size).toBe(0)
   })
 
   it('reports stored threads larger than the size limit', async () => {

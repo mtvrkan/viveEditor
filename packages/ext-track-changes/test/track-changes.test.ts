@@ -162,6 +162,46 @@ describe('typing while suggesting', () => {
   })
 })
 
+function rewrite(editor: Editor, from: number, to: number, text: string): void {
+  const view = viewOf(editor)
+  const marks = view.state.doc.resolve(from + 1).marks()
+  view.dispatch(view.state.tr.replaceWith(from, to, view.state.schema.text(text, marks)))
+}
+
+describe('text the browser rewrites from the page', () => {
+  it('keeps one suggestion when the last typed letter comes back with the next one', async () => {
+    const editor = await mount(`<p>a${ins('c1', 'Ek b')}</p>`)
+
+    rewrite(editor, 5, 6, 'bö')
+
+    expect(editor.getText()).toBe('aEk bö')
+    expect(editor.query.changes().map((change) => [change.id, change.inserted])).toEqual([
+      ['c1', 'Ek bö'],
+    ])
+  })
+
+  it('adds only the new letter inside another person’s suggestion', async () => {
+    const editor = await mount(`<p>${ins('b1', 'Ek bölüm', BORA)}</p>`)
+
+    rewrite(editor, 2, 3, 'kY')
+
+    expect(editor.getText()).toBe('EkY bölüm')
+    expect(editor.query.changes().map((change) => [change.author, change.inserted])).toEqual([
+      ['u2', 'Ek bölüm'],
+      ['u1', 'Y'],
+    ])
+  })
+
+  it('still records a real replacement the browser sends as one rewrite', async () => {
+    const editor = await mount('<p>abcd</p>')
+
+    rewrite(editor, 2, 4, 'bX')
+
+    expect(editor.getText()).toBe('abcXd')
+    expect(editor.query.changes()).toMatchObject([{ kind: 'replace', deleted: 'c', inserted: 'X' }])
+  })
+})
+
 describe('deleting while suggesting', () => {
   it('keeps backspaced text as a deletion and moves the cursor before it', async () => {
     const editor = await mount('<p>abc</p>')

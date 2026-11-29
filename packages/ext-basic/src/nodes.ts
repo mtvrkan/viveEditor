@@ -35,6 +35,7 @@ function closestLevel(requested: unknown, levels: readonly HeadingLevel[]): Head
 export const Heading: Extension<HeadingOptions> = defineExtension({
   name: 'heading',
   defaultOptions: { levels: ALL_LEVELS },
+  schemaOptions: (options) => ({ levels: options.levels }),
   nodes: (options) => ({
     heading: {
       attrs: {

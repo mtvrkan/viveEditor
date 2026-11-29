@@ -1,4 +1,4 @@
-import type { CollabUser } from '@viveeditor/collab/protocol'
+import { type CollabUser, encodeMessage, MESSAGE } from '@viveeditor/collab/protocol'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 
@@ -101,11 +101,23 @@ interface Planned {
   cursor: Record<string, unknown> | null
 }
 
+export type ClientOwner = readonly [clientId: number, userId: string]
+
 export class RoomAwareness {
   private readonly entries = new Map<number, Owned>()
   private readonly clocks = new Map<number, number>()
   private readonly reserved = new Map<number, { userId: string | null; until: number }>()
   private readonly writers = new Map<number, string>()
+
+  owners(): [number, string][] {
+    return [...this.writers]
+  }
+
+  restore(owners: readonly ClientOwner[]): void {
+    for (const [clientId, userId] of owners) {
+      if (!this.writers.has(clientId)) this.writers.set(clientId, userId)
+    }
+  }
 
   wrote(clientIds: readonly number[], userId: string): void {
     for (const clientId of clientIds) {
@@ -223,3 +235,8 @@ export class RoomAwareness {
     return count
   }
 }
+
+export const awarenessMessage = (entries: readonly AwarenessEntry[]): Uint8Array =>
+  encodeMessage(MESSAGE.awareness, (encoder) =>
+    encoding.writeVarUint8Array(encoder, encodeAwareness(entries)),
+  )

@@ -40,7 +40,7 @@ async function violations(page: Page): Promise<string[]> {
 }
 
 const documentFor = (info: TestInfo): string =>
-  `e2e-${info.project.name}-${info.testId}`
+  `e2e-${info.project.name}-${info.testId}-${info.retry}`
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, '-')
     .slice(0, 64)

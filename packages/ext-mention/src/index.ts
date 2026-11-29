@@ -98,6 +98,7 @@ function mentionSpec(options: MentionOptions): NodeSpec {
 export const Mention: Extension<MentionOptions> = defineExtension({
   name: 'mention',
   defaultOptions: { maxLabelLength: MAX_MENTION_LABEL },
+  schemaOptions: (options) => ({ maxLabelLength: options.maxLabelLength }),
   nodes: (options) => ({ mention: mentionSpec(options) }),
   commands: ({ schema, options }) => {
     const type = schema.nodes.mention as NodeType

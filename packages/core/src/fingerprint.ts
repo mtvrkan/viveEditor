@@ -1,7 +1,8 @@
 import type { Schema } from 'prosemirror-model'
 import { SCHEMA_VERSION } from './content.js'
 
-export const FINGERPRINT_VERSION = 1
+export const FINGERPRINT_VERSION = 2
+export const SCHEMA_OPTIONS = 'viveSchemaOptions'
 
 type Spec = Record<string, unknown>
 
@@ -14,6 +15,16 @@ function attributesOf(spec: Spec): [string, boolean, unknown][] {
       const optional = Object.hasOwn(attribute, 'default')
       return [name, optional, optional ? (attribute.default ?? null) : null]
     })
+}
+
+function stable(value: unknown, depth = 0): unknown {
+  if (value === undefined || value === null || depth > 8) return null
+  if (typeof value === 'function') return 'fn'
+  if (typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map((item) => stable(item, depth + 1))
+  return Object.keys(value)
+    .sort()
+    .map((key) => [key, stable((value as Record<string, unknown>)[key], depth + 1)])
 }
 
 const pick = (spec: Spec, keys: readonly string[]): unknown[] =>
@@ -39,6 +50,7 @@ export function schemaDescription(schema: Schema): string {
     schema.topNodeType.name,
     nodes,
     marks,
+    stable(schema.cached[SCHEMA_OPTIONS] ?? []),
   ])
 }
 

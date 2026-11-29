@@ -7,21 +7,14 @@ import {
   type CollabAccess,
   DOCUMENT_NAME,
   decodeAuth,
-  ERROR,
-  encodeJson,
   encodeMessage,
   FINGERPRINT,
   MESSAGE,
   PROTOCOL_VERSION,
-  readJson,
 } from '@viveeditor/collab/protocol'
-import { isCommentId } from '@viveeditor/ext-comments/threads'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import type { WebSocket } from 'ws'
-import { writeSyncStep1 } from 'y-protocols/sync'
-import * as Y from 'yjs'
-import { readAwareness } from './awareness.js'
 import { type CollabGrant, checkGrant } from './grant.js'
 import {
   Bucket,
@@ -31,14 +24,13 @@ import {
   type UserRooms,
   withTimeout,
 } from './limits.js'
-import { awarenessMessage, type Peer, type Room } from './room.js'
+import type { HostedRoom, SessionLink, SessionOuter } from './room-session.js'
 
 export const SERVER_ERROR = 1011
 export const GOING_AWAY = 1001
 const FRAME_OVERHEAD = 14
 const CHUNK = 65_536
 const CLOSING_ALLOWANCE = CHUNK + 1024
-const SYNC_STEP2 = 1
 
 export interface AuthenticateRequest {
   token: string
@@ -53,7 +45,15 @@ export type CollabServerEvent =
   | { type: 'closed'; code: number; document: string | null; userId: string | null }
   | {
       type: 'failed'
-      stage: 'authenticate' | 'load' | 'store' | 'check' | 'message' | 'resolve' | 'threads'
+      stage:
+        | 'authenticate'
+        | 'load'
+        | 'store'
+        | 'check'
+        | 'message'
+        | 'resolve'
+        | 'threads'
+        | 'worker'
       document: string | null
     }
 
@@ -74,10 +74,11 @@ export interface ServerContext {
   succeeded(address: string): void
   fail(address: string): void
   connects(userId: string): boolean
+  outgoing(userId: string, bytes: number): boolean
   adjust(document: string, userId: string, state: AccessState, since: number): AccessState | null
-  join(document: string): Promise<Room>
-  release(room: Room): void
-  leave(room: Room, peer: Peer): void
+  join(document: string): Promise<HostedRoom>
+  release(room: HostedRoom): void
+  leave(room: HostedRoom, session: SessionLink): void
   forget(connection: Connection): void
   report(event: CollabServerEvent): void
 }
@@ -99,22 +100,20 @@ export interface CollabTarget {
 
 type Asked = CollabGrant | 'denied' | 'error' | 'busy'
 
-export class Connection implements Peer {
+export class Connection implements SessionOuter {
   document: string | null = null
   grant: CollabGrant | null = null
   private state: 'pending' | 'authenticating' | 'open' | 'closed' = 'pending'
-  private room: Room | null = null
+  private room: HostedRoom | null = null
+  private session: SessionLink | null = null
   private alive = true
   private code = 1005
   private received = 0
   private readonly messages: Bucket
   private readonly bytes: Bucket
-  private readonly presence: Bucket
-  private readonly comments: Bucket
   private readonly authTimer: ReturnType<typeof setTimeout>
   private readonly countBytes: (chunk: Buffer) => void
   private expiryTimer: ReturnType<typeof setTimeout> | null = null
-  private lastStep1: number | null = null
   private lastReauth = 0
   private reauthing = false
 
@@ -128,11 +127,6 @@ export class Connection implements Peer {
     const { limits } = context
     this.messages = new Bucket(limits.messagesPerSecond, 1000)
     this.bytes = burstBucket(limits.bytesBurst, limits.bytesPerSecond)
-    this.presence = new Bucket(limits.awarenessPerSecond, 1000)
-    this.comments = new Bucket(
-      limits.threadsBurst,
-      (limits.threadsBurst / limits.threadsPerSecond) * 1000,
-    )
     this.authTimer = setTimeout(() => this.refuse(CLOSE.timeout), limits.authTimeout)
     this.countBytes = (chunk) => {
       this.received += chunk.byteLength
@@ -181,6 +175,15 @@ export class Connection implements Peer {
     this.socket.send(message)
   }
 
+  sendCounted(message: Uint8Array): void {
+    if (this.state !== 'open') return
+    if (!this.grant || !this.context.outgoing(this.grant.user.id, message.byteLength)) {
+      this.close(CLOSE.tooMany)
+      return
+    }
+    this.send(message)
+  }
+
   heartbeat(): void {
     if (!this.alive) {
       this.finish()
@@ -207,7 +210,7 @@ export class Connection implements Peer {
         encoding.writeVarUint(encoder, nextModerator ? 1 : 0)
       }),
     )
-    if (next === 'read') this.room?.dropSeed(this)
+    this.session?.setAccess(this.grant)
   }
 
   close(code: number, reason?: string): void {
@@ -245,7 +248,7 @@ export class Connection implements Peer {
     this.close(CLOSE.tooLarge, reason)
   }
 
-  private crash(): void {
+  crash(): void {
     this.context.report({ type: 'failed', stage: 'message', document: this.document })
     this.close(CLOSE.badMessage)
   }
@@ -311,7 +314,7 @@ export class Connection implements Peer {
     if (
       users.get(grant.user.id) >= limits.connectionsPerUser ||
       !this.context.userRooms.fits(grant.user.id, request.document, limits.roomsPerUser) ||
-      room.peers.size >= limits.connectionsPerDocument
+      room.peerCount >= limits.connectionsPerDocument
     ) {
       this.context.release(room)
       return this.refuse(CLOSE.tooMany, request.document)
@@ -324,8 +327,8 @@ export class Connection implements Peer {
     this.start(room, request.document, { ...grant, ...final })
   }
 
-  private async enter(document: string): Promise<Room | null> {
-    let room: Room
+  private async enter(document: string): Promise<HostedRoom | null> {
+    let room: HostedRoom
     try {
       room = await this.context.join(document)
     } catch (error) {
@@ -342,37 +345,17 @@ export class Connection implements Peer {
     return room
   }
 
-  private start(room: Room, document: string, grant: CollabGrant): void {
+  private start(room: HostedRoom, document: string, grant: CollabGrant): void {
     this.document = document
     this.grant = grant
     this.room = room
     room.joining -= 1
-    room.peers.add(this)
     this.context.users.add(grant.user.id)
     this.context.userRooms.add(grant.user.id, document)
     this.context.settle(this.slot)
     this.state = 'open'
     this.scheduleExpiry()
-    this.send(
-      encodeJson(MESSAGE.auth, {
-        access: grant.access,
-        user: grant.user,
-        seed: room.offerSeed(this),
-        epoch: room.epoch,
-        expiresAt: grant.expiresAt,
-        moderator: grant.moderator === true,
-        limits: {
-          message: this.context.limits.message,
-          documentSize: this.context.limits.documentSize,
-        },
-      }),
-    )
-    if (grant.access === 'write') {
-      this.send(encodeMessage(MESSAGE.sync, (encoder) => writeSyncStep1(encoder, room.doc)))
-    }
-    const present = room.awareness.snapshot()
-    if (present.length > 0) this.send(awarenessMessage(present))
-    if (room.threads) this.send(room.threads.message())
+    this.session = room.open(this, grant)
     this.context.report({
       type: 'connected',
       document,
@@ -435,153 +418,11 @@ export class Connection implements Peer {
       return
     }
     const decoder = decoding.createDecoder(data)
-    switch (decoding.readVarUint(decoder)) {
-      case MESSAGE.sync:
-        this.sync(decoder, now)
-        return
-      case MESSAGE.reauth:
-        this.reauth(decoding.readVarString(decoder), now).catch(() => this.crash())
-        return
-      case MESSAGE.seed:
-        this.room?.dropSeed(this)
-        return
-      case MESSAGE.awareness:
-        this.awareness(decoding.readVarUint8Array(decoder), now)
-        return
-      case MESSAGE.threads:
-        this.threads(decoder, data.byteLength, now)
-        return
-      default:
-        this.close(CLOSE.badMessage)
-    }
-  }
-
-  private sync(decoder: decoding.Decoder, now: number): void {
-    const room = this.room
-    const grant = this.grant
-    if (!room || !grant) return
-    const kind = decoding.readVarUint(decoder)
-    if (kind === 0) {
-      if (this.lastStep1 !== null && now - this.lastStep1 < this.context.limits.syncInterval) {
-        this.close(CLOSE.tooMany)
-        return
-      }
-      this.lastStep1 = now
-      const state = room.stateFor(decoding.readVarUint8Array(decoder))
-      this.send(
-        encodeMessage(MESSAGE.sync, (encoder) => {
-          encoding.writeVarUint(encoder, SYNC_STEP2)
-          encoding.writeVarUint8Array(encoder, state)
-        }),
-      )
+    if (decoding.readVarUint(decoder) === MESSAGE.reauth) {
+      this.reauth(decoding.readVarString(decoder), now).catch(() => this.crash())
       return
     }
-    if (kind !== 1 && kind !== 2) {
-      this.close(CLOSE.badMessage)
-      return
-    }
-    const update = decoding.readVarUint8Array(decoder)
-    if (grant.access !== 'write') {
-      this.send(
-        encodeMessage(MESSAGE.error, (encoder) => encoding.writeVarString(encoder, ERROR.readOnly)),
-      )
-      return
-    }
-    const size = update.byteLength
-    const userBytes = room.userBytes.get(grant.user.id)
-    if (size > userBytes.capacity || size > room.bytes.capacity) {
-      this.tooLarge(CLOSE_REASON.update)
-      return
-    }
-    if (!userBytes.take(size, now) || !room.bytes.take(size, now)) {
-      this.close(CLOSE.tooMany)
-      return
-    }
-    let trimmed: Uint8Array
-    try {
-      trimmed = Y.diffUpdate(update, Y.encodeStateVector(room.doc))
-    } catch {
-      this.close(CLOSE.invalidUpdate)
-      return
-    }
-    const writer = {
-      id: grant.user.id,
-      name: grant.user.name,
-      heldBy: (client: number) => room.awareness.heldBy(client, now),
-    }
-    const verdict = room.check(trimmed, writer)
-    if (!verdict.ok) {
-      if (verdict.tooLarge) this.tooLarge(CLOSE_REASON.update)
-      else this.close(CLOSE.invalidUpdate)
-      return
-    }
-    const fit = room.fits(trimmed.byteLength, verdict.structs, now)
-    if (fit === 'full') this.tooLarge(CLOSE_REASON.document)
-    else if (fit === 'busy') this.close(CLOSE.tooMany)
-    if (fit !== 'ok') return
-    room.accept(trimmed.byteLength)
-    Y.applyUpdate(room.doc, trimmed, this)
-    room.awareness.wrote(verdict.clients, grant.user.id)
-    if (room.pending) {
-      room.dropPending()
-      this.close(CLOSE.invalidUpdate)
-    }
-  }
-
-  private awareness(update: Uint8Array, now: number): void {
-    const room = this.room
-    const grant = this.grant
-    if (!room || !grant) return
-    const { limits } = this.context
-    if (!this.presence.take(1, now)) {
-      this.close(CLOSE.tooMany)
-      return
-    }
-    if (update.byteLength > limits.awarenessMessage) {
-      this.close(CLOSE.tooLarge)
-      return
-    }
-    const result = room.awareness.apply(
-      this,
-      grant.user,
-      readAwareness(update, limits.clientIds),
-      limits.clientIds,
-    )
-    if ('refused' in result) {
-      this.close(CLOSE.badMessage)
-      return
-    }
-    const removed = result.accepted.filter((entry) => entry.state === null)
-    const states = result.accepted.filter((entry) => entry.state !== null)
-    room.shareAwareness(removed, this)
-    if (
-      states.length > 0 &&
-      room.userPresence.get(grant.user.id).take(1, now) &&
-      room.presence.take(1, now)
-    ) {
-      room.shareAwareness(states, this)
-    }
-  }
-
-  private threads(decoder: decoding.Decoder, size: number, now: number): void {
-    const room = this.room
-    if (!room || !this.grant) return
-    if (size > this.context.limits.threadMessage) {
-      this.close(CLOSE.tooLarge)
-      return
-    }
-    const message = readJson(decoder)
-    const opId = (message as { opId?: unknown } | null)?.opId
-    if (typeof message !== 'object' || message === null || !isCommentId(opId)) {
-      this.close(CLOSE.badMessage)
-      return
-    }
-    const reject = (reason: string): void =>
-      this.send(encodeJson(MESSAGE.threads, { type: 'reject', opId, reason }))
-    if (!room.threads) reject('disabled')
-    else if (this.grant.access !== 'write') reject(ERROR.readOnly)
-    else if (!this.comments.take(1, now)) reject('busy')
-    else room.threads.submit(this, opId, (message as { action?: unknown }).action)
+    this.session?.receive(data, now)
   }
 
   private async reauth(token: string, now: number): Promise<void> {
@@ -620,6 +461,7 @@ export class Connection implements Peer {
     }
     this.setAccess(next.access, next.moderator)
     this.grant = { ...asked, ...next }
+    this.session?.setAccess(this.grant)
     this.scheduleExpiry()
   }
 
@@ -635,8 +477,9 @@ export class Connection implements Peer {
       this.context.users.remove(this.grant.user.id)
       if (this.document) this.context.userRooms.remove(this.grant.user.id, this.document)
     }
-    if (this.room) this.context.leave(this.room, this)
+    if (this.room && this.session) this.context.leave(this.room, this.session)
     this.room = null
+    this.session = null
     this.context.forget(this)
   }
 

@@ -1,7 +1,7 @@
 import { isAnnotationMark } from '@viveeditor/core'
 import {
   Fragment,
-  type Mark,
+  Mark,
   type MarkType,
   type Node as ProseMirrorNode,
   Slice,
@@ -256,6 +256,71 @@ function insertSlice(
   })
 }
 
+interface Letter {
+  char: string
+  marks: readonly Mark[]
+}
+
+function lettersOf(fragment: Fragment, types: ChangeTypes): Letter[] | null {
+  const letters: Letter[] = []
+  let plain = true
+  fragment.forEach((node) => {
+    if (!node.isText || !node.text) {
+      plain = false
+      return
+    }
+    const marks = node.marks.filter((mark) => !isChangeType(mark.type, types))
+    for (const char of node.text) letters.push({ char, marks })
+  })
+  return plain ? letters : null
+}
+
+const sameLetter = (a: Letter | undefined, b: Letter | undefined): boolean =>
+  !!a && !!b && a.char === b.char && Mark.sameSet(a.marks, b.marks)
+
+interface Replacement {
+  from: number
+  to: number
+  slice: Slice
+}
+
+const sizeOf = (letters: readonly Letter[]): number =>
+  letters.reduce((size, letter) => size + letter.char.length, 0)
+
+function trimUnchanged(
+  doc: ProseMirrorNode,
+  replacement: Replacement,
+  types: ChangeTypes,
+): Replacement {
+  const { from, to, slice } = replacement
+  if (to <= from || slice.size === 0 || slice.openStart !== 0 || slice.openEnd !== 0) {
+    return replacement
+  }
+  const $from = doc.resolve(from)
+  if (!$from.parent.isTextblock || !$from.sameParent(doc.resolve(to))) return replacement
+  const before = lettersOf(doc.slice(from, to).content, types)
+  const after = lettersOf(slice.content, types)
+  if (!before || !after || sizeOf(before) !== to - from) return replacement
+  let start = 0
+  while (sameLetter(before[start], after[start])) start += 1
+  let end = 0
+  while (
+    end < before.length - start &&
+    end < after.length - start &&
+    sameLetter(before[before.length - 1 - end], after[after.length - 1 - end])
+  ) {
+    end += 1
+  }
+  if (start === 0 && end === 0) return replacement
+  const head = sizeOf(before.slice(0, start))
+  const kept = sizeOf(after.slice(0, after.length - end))
+  return {
+    from: from + head,
+    to: to - sizeOf(before.slice(before.length - end)),
+    slice: new Slice(slice.content.cut(head, kept), 0, 0),
+  }
+}
+
 function hasInlineLeaf(fragment: Fragment): boolean {
   let found = false
   fragment.descendants((node) => {
@@ -298,11 +363,18 @@ export function suggest(
         const mapped = step.map(toOut)
         if (mapped) out.step(mapped)
       } else if (kind === 'replace') {
-        const from = toOut.map(fields.from, 1)
-        const to = Math.max(from, toOut.map(fields.to, -1))
-        const reopen = fields.slice.openStart > 0 && closesOnly(out.doc, from, to)
+        const mappedFrom = toOut.map(fields.from, 1)
+        const { from, to, slice } = trimUnchanged(
+          out.doc,
+          {
+            from: mappedFrom,
+            to: Math.max(mappedFrom, toOut.map(fields.to, -1)),
+            slice: fields.slice,
+          },
+          types,
+        )
+        const reopen = slice.openStart > 0 && closesOnly(out.doc, from, to)
         const deleted = to > from && !reopen ? markDeleted(out, from, to, context) : null
-        const { slice } = fields
         const onlyEmptyBlocks =
           slice.openStart === 0 &&
           slice.content.textBetween(0, slice.content.size) === '' &&

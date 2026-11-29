@@ -1,3 +1,4 @@
+import { createSchema, schemaFingerprint } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
 import { afterEach, describe, expect, it } from 'vitest'
 import { DEFAULT_FONT_FAMILIES, FontFamily, formatExtensions } from '../src/index.js'
@@ -140,5 +141,33 @@ describe('font family', () => {
     expect(editor.getHTML()).toBe(
       `<p><span style="font-family: 'Courier New', Courier, monospace">kod</span></p>`,
     )
+  })
+})
+
+describe('font family schema fingerprint', () => {
+  const fingerprintOf = (extensions: Parameters<typeof createSchema>[0]) =>
+    schemaFingerprint(createSchema(extensions))
+
+  it('changes the fingerprint when the font families differ', async () => {
+    const wide = FontFamily.configure({ fontFamilies: ['Georgia, serif', 'Arial, sans-serif'] })
+    const narrow = FontFamily.configure({ fontFamilies: ['Georgia, serif'] })
+
+    const [first, second] = await Promise.all([
+      fingerprintOf([...basicExtensions, wide]),
+      fingerprintOf([...basicExtensions, narrow]),
+    ])
+
+    expect(first).not.toBe(second)
+  })
+
+  it('keeps the fingerprint for the same font families', async () => {
+    const families = ['Georgia, serif', 'Arial, sans-serif']
+
+    const [first, second] = await Promise.all([
+      fingerprintOf([...basicExtensions, FontFamily.configure({ fontFamilies: families })]),
+      fingerprintOf([...basicExtensions, FontFamily.configure({ fontFamilies: [...families] })]),
+    ])
+
+    expect(first).toBe(second)
   })
 })

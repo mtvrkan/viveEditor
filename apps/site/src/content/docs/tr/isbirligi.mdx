@@ -130,7 +130,7 @@ const collab = createCollabServer({
     }
   },
   load: (document) => database.loadDocument(document),
-  store: (document, { state, epoch }) => database.saveDocument(document, state, epoch),
+  store: (document, stored) => database.saveDocument(document, stored),
   loadThreads: (document) => database.loadThreads(document),
   storeThreads: (document, threads) => database.saveThreads(document, threads),
 })
@@ -143,10 +143,11 @@ server.listen(1234, '127.0.0.1')
 - `extensions` editörün kullandığı liste olmalıdır. Farklı şemalı bir tarayıcı reddedilir.
 - `origins` bağlanabilecek sayfa kökenlerini listeler; tam eşleşme aranır.
 - `authenticate` tokenı denetler ve bir izin döndürür, reddetmek için `null`. İzin `expiresAt` anında, en fazla bir saat sonra biter; tarayıcı onu yeni bir tokenla yeniler. Yenilenen token izni hiçbir zaman yükseltmez, moderatörlük de vermez.
-- `load` `{ state, epoch }` ya da yeni bir belge için `null` döndürür; `store` aynı biçimi alır. Değişiklikler son düzenlemeden iki saniye sonra, yazma sürerken en fazla 30 saniyede bir, son kişi çıkınca ve `close()` çağrılınca saklanır.
+- `load` `{ state, epoch, owners }` ya da yeni bir belge için `null` döndürür; `store` aynı biçimi alır, olduğu gibi saklayın. Değişiklikler son düzenlemeden iki saniye sonra, yazma sürerken en fazla 30 saniyede bir, son kişi çıkınca ve `close()` çağrılınca saklanır.
 - `loadThreads` ve `storeThreads` yorumları paylaşır. Bunlar olmadan yorumlar paneli paylaşılan belgede kayıt yapamaz.
 - Her belge için tek süreç çalıştırın. Aynı belgeye bakan iki süreç kendi ayrı kopyalarını tutar.
 - Tarayıcıların `wss://` ile bağlanması için sunucuyu bir TLS vekil sunucusunun arkasına koyun. Vekil arkasında `address` verin ki adres başına sınırlar gerçek istemciyi görsün.
+- Değişikliklerin iş parçacıklarında denetlenmesi için `workers: { module: new URL('./schema.js', import.meta.url) }` verin; böylece büyük bir değişiklik diğer belgeleri bekletmez. Modül `extensions` ile aynı listeyi dışa aktarır (`export const extensions = [...]`). Bir iş parçacığı durursa belgelerine bağlı tarayıcılar yeniden bağlanır ve belgeler depodan yeniden yüklenir.
 
 Depoda imzalı tokenlar, erişim iptali ve bellekte saklama içeren çalıştırılabilir bir örnek sunucu var: [`packages/collab-server/example`](https://github.com/mtvrkan/viveeditor/tree/main/packages/collab-server/example). Tüm ayarlar README dosyasında.
 
@@ -173,11 +174,12 @@ Sunucu her yorumu, tarayıcı ne gönderirse göndersin, oturum açmış kişini
 
 - Bir yazarın gönderdiği her değişiklik uygulanmadan önce editör şemasına göre denetlenir: yalnızca şemanın tanıdığı öğeler, öznitelikler ve biçimler, doğrulayıcılarından geçen değerler, şemanın izin verdiği yerde içerik, yeni öğelerin içinde şemanın istediği sırada alt öğeler, sınırlı derinlik ve boyut. Geçemeyen değişiklik uygulanmaz ve yazarın bağlantısı kesilir. Belgenin tamamı her saklamadan önce şemanın içerik kurallarına göre denetlenir; kurallara uymayan belge yine saklanır ve `onEvent` ile bildirilir.
 - Bir öneri yazarın kendi adını taşımalıdır. Başkasının önerisi yalnızca taşınabilir, yeniden yazılamaz; içine yazılan metin yazan kişinin kendi metni olarak kaydedilir.
-- Bir imleç kimliği, belge açıkken onunla ilk yazan kişiye aittir; başka biri o kimlikle yazamaz ve imleç gösteremez.
+- Bir imleç kimliği onunla ilk yazan kişiye aittir; başka biri o kimlikle yazamaz ve imleç gösteremez. Bu kayıt belgeyle birlikte saklanır, belge yeniden yüklendiğinde de geçerlidir.
 - Bağlantıların, mesajların, imleç güncellemelerinin, yorumların, kişi başına açık belge sayısının (5), belge boyutunun ve bir belgedeki öğe sayısının sınırları vardır. Her birinin `DEFAULT_LIMITS` içinde bir varsayılanı vardır ve `limits` ile değiştirilebilir.
 - Tek bir değişiklik bütün bir belge kadar büyük olabilir (varsayılan 10 MB); böylece büyük bir Word dosyası tek seferde açılabilir ya da yapıştırılabilir. Vekil sunucunuz bu boyuttaki WebSocket mesajlarını geçirmelidir.
-- Açık bir belge sunucu belleğinde saklanan boyutunun altı ila dokuz katı yer tutar; sunucunun gönderdiği veri sınırlanmaz. `rooms` ve `documentSize` değerlerini makinenize göre düşürün; rakamlar sunucu paketinin README dosyasında.
-- Şema denetimi öğe, biçim ve öznitelik adlarını karşılaştırır; her eklentinin doğrulayıcılarını ya da `configure()` seçeneklerini karşılaştırmaz. Sunucuya editörle tam olarak aynı eklentileri ve seçenekleri verin.
+- Açık bir belge sunucu belleğinde saklanan boyutunun altı ila dokuz katı yer tutar. `rooms` ve `documentSize` değerlerini makinenize göre düşürün; rakamlar sunucu paketinin README dosyasında.
+- Her kişi dakikada en fazla 40 MB belge durumu isteyebilir (`outgoingBytes`).
+- Şema denetimi öğe, biçim ve öznitelik adlarını ve `configure()` seçeneklerinden belgenin neleri tutabileceğini değiştirenleri karşılaştırır; doğrulayıcı işlevleri karşılaştırmaz. Sunucuya editörle tam olarak aynı eklentileri ve seçenekleri verin.
 - `onEvent` günlükleriniz için oturum açma, ret, kapanma ve hata olaylarını alır; tokenlar ve belge içeriği olmadan.
 
 ## Kaydetme ve yayımlama

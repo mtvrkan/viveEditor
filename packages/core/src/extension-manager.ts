@@ -21,6 +21,7 @@ import type {
   GlobalAttributes,
   QueryFactory,
 } from './extension.js'
+import { SCHEMA_OPTIONS } from './fingerprint.js'
 import { addRemoteCheck } from './remote.js'
 
 export type TransactionTransformer = (
@@ -261,7 +262,15 @@ function schemaOf(all: readonly Extension[]): Schema {
     const groups = extension.config.attributes?.(extension.options)
     if (groups) applyGlobalAttributes(nodes, marks, groups, extension.name)
   }
-  return buildSchema(nodes, marks)
+  const schema = buildSchema(nodes, marks)
+  schema.cached[SCHEMA_OPTIONS] = Object.fromEntries(
+    all.flatMap((extension) =>
+      extension.config.schemaOptions
+        ? [[extension.name, extension.config.schemaOptions(extension.options)]]
+        : [],
+    ),
+  )
+  return schema
 }
 
 function withBase(extensions: readonly Extension[]): Extension[] {

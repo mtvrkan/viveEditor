@@ -1,15 +1,17 @@
 import { type CollabAccess, encodeMessage, MESSAGE } from '@viveeditor/collab/protocol'
 import type { Thread } from '@viveeditor/ext-comments/threads'
-import * as encoding from 'lib0/encoding'
 import { writeUpdate } from 'y-protocols/sync'
 import * as Y from 'yjs'
 import {
   type AwarenessEntry,
   type AwarenessOwner,
-  encodeAwareness,
+  awarenessMessage,
+  type ClientOwner,
   RoomAwareness,
 } from './awareness.js'
+import type { CollabGrant } from './grant.js'
 import { Bucket, Buckets, burstBucket, burstBuckets, type CollabServerLimits } from './limits.js'
+import { type HostedRoom, RoomSession, type SessionOuter } from './room-session.js'
 import { type CanResolve, RoomThreads, type ThreadActor } from './threads.js'
 import {
   fragmentFits,
@@ -21,6 +23,7 @@ import {
 export interface StoredDocument {
   state: Uint8Array
   epoch: string
+  owners?: readonly ClientOwner[]
 }
 
 export interface Peer extends AwarenessOwner, ThreadActor {
@@ -40,14 +43,9 @@ export type Fit = 'ok' | 'full' | 'busy'
 const FRAGMENT = 'default'
 const LOAD = Symbol('load')
 
-export const awarenessMessage = (entries: readonly AwarenessEntry[]): Uint8Array =>
-  encodeMessage(MESSAGE.awareness, (encoder) =>
-    encoding.writeVarUint8Array(encoder, encodeAwareness(entries)),
-  )
-
 const isEmptyVector = (vector: Uint8Array): boolean => vector.length === 1 && vector[0] === 0
 
-export class Room {
+export class Room implements HostedRoom {
   readonly doc: Y.Doc = new Y.Doc({ gc: true })
   readonly peers: Set<Peer> = new Set()
   readonly bytes: Bucket
@@ -76,6 +74,7 @@ export class Room {
     readonly name: string,
     readonly epoch: string,
     stored: Uint8Array | null,
+    owners: readonly ClientOwner[],
     threads: readonly Thread[] | null,
     private readonly limits: CollabServerLimits,
     private readonly hooks: RoomHooks,
@@ -86,6 +85,7 @@ export class Room {
     this.presence = new Bucket(limits.roomAwarenessPerSecond, 1000)
     this.userPresence = new Buckets(limits.awarenessPerSecond, 1000)
     if (stored) Y.applyUpdate(this.doc, stored, LOAD)
+    this.awareness.restore(owners)
     this.size = stored?.byteLength ?? 0
     this.seedOpen = stored === null
     this.doc.on('update', (update: Uint8Array, origin: unknown) => this.changed(update, origin))
@@ -100,6 +100,16 @@ export class Room {
             failed: (stage) => hooks.failed(name, stage),
           })
         : null
+  }
+
+  get peerCount(): number {
+    return this.peers.size
+  }
+
+  open(outer: SessionOuter, grant: CollabGrant): RoomSession {
+    const session = new RoomSession(this, outer, grant, this.limits)
+    session.start()
+    return session
   }
 
   get busy(): boolean {
@@ -219,7 +229,12 @@ export class Room {
       if (!fragmentFits(this.checker.schema, this.doc.getXmlFragment(FRAGMENT))) {
         this.hooks.failed(this.name, 'check')
       }
-      await this.storePart('doc', () => this.hooks.store(this.name, { state, epoch: this.epoch }))
+      const owners = this.awareness
+        .owners()
+        .filter(([clientId]) => this.doc.store.clients.has(clientId))
+      await this.storePart('doc', () =>
+        this.hooks.store(this.name, { state, epoch: this.epoch, owners }),
+      )
     }
     const storeThreads = this.hooks.storeThreads
     if (threads && this.threads && storeThreads) {

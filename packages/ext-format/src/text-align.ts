@@ -64,6 +64,7 @@ export const TextAlign: Extension<TextAlignOptions> = defineExtension({
     alignments: ['left', 'center', 'right', 'justify'],
     defaultAlignment: 'left',
   },
+  schemaOptions: (options) => options,
   attributes: (options) => [
     {
       types: options.types,

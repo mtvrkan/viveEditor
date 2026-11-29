@@ -106,6 +106,7 @@ function familiesOf(options: FontFamilyOptions): FontFamilies {
 export const FontFamily: Extension<FontFamilyOptions> = defineExtension({
   name: 'fontFamily',
   defaultOptions: { fontFamilies: DEFAULT_FONT_FAMILIES },
+  schemaOptions: (options) => options,
   marks: (options) => {
     const families = familiesOf(options)
     return {

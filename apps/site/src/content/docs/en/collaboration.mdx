@@ -129,7 +129,7 @@ const collab = createCollabServer({
     }
   },
   load: (document) => database.loadDocument(document),
-  store: (document, { state, epoch }) => database.saveDocument(document, state, epoch),
+  store: (document, stored) => database.saveDocument(document, stored),
   loadThreads: (document) => database.loadThreads(document),
   storeThreads: (document, threads) => database.saveThreads(document, threads),
 })
@@ -142,10 +142,11 @@ server.listen(1234, '127.0.0.1')
 - `extensions` must be the list the editor uses. A browser with a different schema is refused.
 - `origins` lists the page origins that may connect, matched exactly.
 - `authenticate` checks the token and returns a grant, or `null` to refuse. The grant runs out at `expiresAt`, at most one hour ahead, and the browser renews it with a new token. A renewed token never raises access or gives moderator rights.
-- `load` returns `{ state, epoch }` or `null` for a new document, and `store` receives the same shape. Changes are stored two seconds after the last edit, at most every 30 seconds while people keep typing, when the last person leaves and on `close()`.
+- `load` returns `{ state, epoch, owners }` or `null` for a new document, and `store` receives the same shape; store it as you got it. Changes are stored two seconds after the last edit, at most every 30 seconds while people keep typing, when the last person leaves and on `close()`.
 - `loadThreads` and `storeThreads` share comments. Without them, the comments panel cannot save in a shared document.
 - Run one process per document. Two processes serving the same document would each keep their own copy.
 - Put the server behind a TLS proxy so browsers connect with `wss://`. Behind a proxy, pass `address` so the per-address limits see the real client.
+- Pass `workers: { module: new URL('./schema.js', import.meta.url) }` to check changes in worker threads, so one large change does not hold up other documents. The module exports the same list as `extensions` (`export const extensions = [...]`). If a worker stops, its documents reconnect and load again from storage.
 
 The repository has a runnable example server in [`packages/collab-server/example`](https://github.com/mtvrkan/viveeditor/tree/main/packages/collab-server/example) with signed tokens, revocation and in-memory storage. Its README lists every setting.
 
@@ -172,11 +173,12 @@ The server writes every comment under the signed-in person and its own time, wha
 
 - Every change a writer sends is checked against the editor schema before it is applied: only elements, attributes and marks the schema knows, values that pass its validators, content where the schema allows it, children of new elements in the order the schema asks for, limited depth and size. A change that fails is not applied and the writer is disconnected. A whole document's content rules are checked before each store; a document that breaks them is still stored and reported through `onEvent`.
 - A suggestion must carry the writer's own name. Someone else's suggestion can only be moved, never rewritten, and text typed inside it is written as the typist's own.
-- A cursor id belongs to the first person who writes with it while the document is open; nobody else can write or show a cursor under it.
+- A cursor id belongs to the first person who writes with it; nobody else can write or show a cursor under it. The record is stored with the document, so it holds after a reload.
 - Connections, messages, cursor updates, comments, documents open per person (5), document size and the number of items in a document have limits. Each one has a default in `DEFAULT_LIMITS` and can be changed through `limits`.
 - One change may be as large as a whole document (10 MB by default), so a large Word file can be opened or pasted at once. Your proxy must let WebSocket messages of that size through.
-- An open document takes six to nine times its stored size in server memory, and what the server sends is not limited. Lower `rooms` and `documentSize` to fit your machine; the README of the server package has the figures.
-- The schema check compares element, mark and attribute names, not each extension's validators or `configure()` options. Give the server exactly the same extensions and options as the editor.
+- An open document takes six to nine times its stored size in server memory. Lower `rooms` and `documentSize` to fit your machine; the README of the server package has the figures.
+- Each person may ask for at most 40 MB of document state a minute (`outgoingBytes`).
+- The schema check compares element, mark and attribute names and the `configure()` options that change what a document may hold, not the validator functions. Give the server exactly the same extensions and options as the editor.
 - `onEvent` receives sign-ins, refusals, closes and failures for your logs, without tokens or document content.
 
 ## Saving and publishing

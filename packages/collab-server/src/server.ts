@@ -3,9 +3,10 @@ import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { CLOSE, type CollabAccess } from '@viveeditor/collab/protocol'
 import { createSchema, type Extension, schemaFingerprint } from '@viveeditor/core'
-import type { Thread } from '@viveeditor/ext-comments/threads'
+import { cleanAuthor, type Thread } from '@viveeditor/ext-comments/threads'
 import { WebSocketServer } from 'ws'
 import * as Y from 'yjs'
+import type { ClientOwner } from './awareness.js'
 import {
   type AuthenticateRequest,
   type CollabServerEvent,
@@ -25,9 +26,12 @@ import {
   UserRooms,
   withTimeout,
 } from './limits.js'
-import { type Peer, Room, type StoredDocument } from './room.js'
+import { Room, type StoredDocument } from './room.js'
+import type { HostedRoom, SessionLink } from './room-session.js'
 import { type CanResolve, readStoredThreads } from './threads.js'
 import { UpdateChecker } from './update-check.js'
+import { RoomPool, StoredMismatch } from './worker-host.js'
+import type { CollabWorkers, OpenRequest } from './worker-protocol.js'
 
 export interface CollabServerOptions {
   authenticate(
@@ -44,6 +48,7 @@ export interface CollabServerOptions {
   limits?: Partial<CollabServerLimits>
   address?: (request: IncomingMessage) => string
   onEvent?: (event: CollabServerEvent) => void
+  workers?: CollabWorkers
 }
 
 export interface CollabServer {
@@ -69,13 +74,30 @@ function refuse(socket: Duplex, status: number): void {
   socket.destroy()
 }
 
-function checkStored(value: unknown): StoredDocument | null {
+const MAX_CLIENT = 0xffffffff
+
+function isOwner(value: unknown): value is ClientOwner {
+  if (!Array.isArray(value) || value.length !== 2) return false
+  const [clientId, userId] = value as unknown[]
+  return (
+    Number.isInteger(clientId) &&
+    (clientId as number) >= 0 &&
+    (clientId as number) <= MAX_CLIENT &&
+    typeof userId === 'string' &&
+    cleanAuthor({ id: userId, name: '-' })?.id === userId
+  )
+}
+
+function checkStored(value: unknown, most: number): StoredDocument | null {
   if (value === null || value === undefined) return null
-  const { state, epoch } = value as Partial<StoredDocument>
+  const { state, epoch, owners = [] } = value as Partial<StoredDocument>
   if (!(state instanceof Uint8Array) || typeof epoch !== 'string' || !EPOCH.test(epoch)) {
     throw new TypeError('load() must return { state: Uint8Array, epoch } or null.')
   }
-  return { state, epoch }
+  if (!Array.isArray(owners) || owners.length > most || !owners.every(isOwner)) {
+    throw new TypeError('load() returned owners that are not [clientId, userId] pairs.')
+  }
+  return { state, epoch, owners }
 }
 
 function checkOptions(options: CollabServerOptions): void {
@@ -145,13 +167,14 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
     closeTimeout: 5000,
   })
   const connections = new Set<Connection>()
-  const rooms = new Map<string, Room>()
-  const loading = new Map<string, Promise<Room>>()
+  const rooms = new Map<string, HostedRoom>()
+  const loading = new Map<string, Promise<HostedRoom>>()
   const addresses = new Counter()
   const pendingByAddress = new Counter()
   const failures = new Buckets(limits.failuresPerMinute, 60_000)
   const addressConnects = new Buckets(limits.connectsPerMinute, 60_000)
   const userConnects = new Buckets(limits.connectsPerMinute, 60_000)
+  const userOutgoing = new Buckets(limits.outgoingBytes, 60_000)
   const changes: Change[] = []
   let closed = false
 
@@ -176,7 +199,47 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
       report({ type: 'failed', stage, document }),
   }
 
-  const unload = (room: Room): void => {
+  const mismatch = (document: string): TypeError => {
+    report({ type: 'failed', stage: 'check', document })
+    return new TypeError('The stored document does not match the editor schema.')
+  }
+
+  const openLocal = (request: OpenRequest): HostedRoom => {
+    if (request.state && !checker.check(new Y.Doc(), request.state, null).ok) {
+      throw mismatch(request.document)
+    }
+    return new Room(
+      request.document,
+      request.epoch,
+      request.state,
+      request.owners,
+      request.threads,
+      limits,
+      hooks,
+      checker,
+    )
+  }
+
+  const pool = options.workers
+    ? new RoomPool(options.workers, limits, fingerprint, {
+        store: hooks.store,
+        storeThreads: hooks.storeThreads,
+        canResolve: options.canResolve,
+        report,
+      })
+    : null
+
+  const openRemote = async (request: OpenRequest): Promise<HostedRoom> => {
+    if (!pool) throw new Error('No room workers.')
+    try {
+      return await pool.open(request)
+    } catch (error) {
+      if (error instanceof StoredMismatch) throw mismatch(request.document)
+      throw error
+    }
+  }
+
+  const unload = (room: HostedRoom): void => {
     if (room.busy) return
     void room.flush().then(() => {
       if (room.busy || rooms.get(room.name) !== room) return
@@ -189,12 +252,12 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
     })
   }
 
-  const reserve = (room: Room): Room => {
+  const reserve = (room: HostedRoom): HostedRoom => {
     room.joining += 1
     return room
   }
 
-  const join = (document: string): Promise<Room> => {
+  const join = (document: string): Promise<HostedRoom> => {
     const existing = rooms.get(document)
     if (existing && !existing.destroyed) return Promise.resolve(reserve(existing))
     const running = loading.get(document)
@@ -209,23 +272,18 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
       ]),
       limits.hookTimeout,
     )
-      .then(([value, threadValue]) => {
-        const stored = checkStored(value)
+      .then(async ([value, threadValue]) => {
+        const stored = checkStored(value, limits.documentItems)
         const threads = loadThreads ? readStoredThreads(threadValue) : null
         if (closed) throw new RangeError('The server is closing.')
-        if (stored && !checker.check(new Y.Doc(), stored.state, null).ok) {
-          report({ type: 'failed', stage: 'check', document })
-          throw new TypeError('The stored document does not match the editor schema.')
-        }
-        const room = new Room(
+        const request = {
           document,
-          stored?.epoch ?? randomUUID(),
-          stored?.state ?? null,
+          epoch: stored?.epoch ?? randomUUID(),
+          state: stored?.state ?? null,
+          owners: stored?.owners ?? [],
           threads,
-          limits,
-          hooks,
-          checker,
-        )
+        }
+        const room = pool ? await openRemote(request) : openLocal(request)
         rooms.set(document, room)
         return room
       })
@@ -267,6 +325,7 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
       failures.get(address).take(1)
     },
     connects: (userId: string) => userConnects.get(userId).take(1),
+    outgoing: (userId: string, bytes: number) => userOutgoing.get(userId).take(bytes),
     adjust(document, userId, state, since) {
       const next = { ...state }
       for (const change of changes) {
@@ -278,12 +337,12 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
       return next
     },
     join,
-    release(room: Room) {
+    release(room: HostedRoom) {
       room.joining -= 1
       unload(room)
     },
-    leave(room: Room, peer: Peer) {
-      room.leave(peer)
+    leave(room: HostedRoom, session: SessionLink) {
+      session.leave()
       unload(room)
     },
     forget: (connection: Connection) => connections.delete(connection),
@@ -296,6 +355,7 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
     failures.sweep(now)
     addressConnects.sweep(now)
     userConnects.sweep(now)
+    userOutgoing.sweep(now)
     prune(now)
   }, limits.pingInterval)
   heartbeat.unref()
@@ -379,6 +439,7 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
       )
       for (const room of rooms.values()) room.destroy()
       rooms.clear()
+      await pool?.close()
       sockets.close()
     },
   }

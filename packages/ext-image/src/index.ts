@@ -381,6 +381,7 @@ export const Image: Extension<ImageOptions> = defineExtension({
     },
     onError: null,
   },
+  schemaOptions: (options) => policyOf(options),
   nodes: (options) => ({ image: imageSpec(policyOf(options)) }),
   commands: ({ schema, options }) => {
     const type = schema.nodes.image as NodeType

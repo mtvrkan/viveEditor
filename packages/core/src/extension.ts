@@ -73,6 +73,7 @@ export interface ExtensionConfig<Options> {
   nodes?(options: Options): Record<string, NodeSpec>
   marks?(options: Options): Record<string, MarkSpec>
   attributes?(options: Options): GlobalAttributes[]
+  schemaOptions?(options: Options): unknown
   commands?(context: ExtensionContext<Options>): CommandFactories
   queries?(context: ExtensionContext<Options>): QueryFactories
   keymap?(context: ExtensionContext<Options>): Record<string, Command>

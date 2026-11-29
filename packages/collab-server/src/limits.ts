@@ -30,6 +30,7 @@ export interface CollabServerLimits {
   reauthInterval: number
   documentSize: number
   documentItems: number
+  outgoingBytes: number
   updateStructs: number
   deleteRanges: number
   stringLength: number
@@ -81,6 +82,7 @@ export const DEFAULT_LIMITS: Readonly<CollabServerLimits> = Object.freeze({
   reauthInterval: 10_000,
   documentSize: 10_485_760,
   documentItems: 600_000,
+  outgoingBytes: 41_943_040,
   updateStructs: 500_000,
   deleteRanges: 500_000,
   stringLength: 1_048_576,
@@ -108,6 +110,9 @@ export function mergeLimits(overrides: Partial<CollabServerLimits> = {}): Collab
       throw new TypeError(`The limit "${key}" must be a positive number.`)
     }
     limits[key as keyof CollabServerLimits] = value
+  }
+  if (limits.outgoingBytes < limits.documentSize) {
+    throw new TypeError('The limit "outgoingBytes" must be at least "documentSize".')
   }
   return limits
 }

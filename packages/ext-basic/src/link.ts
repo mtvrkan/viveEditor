@@ -120,6 +120,7 @@ export const Link: Extension<LinkOptions> = defineExtension({
     rel: 'noopener noreferrer nofollow',
     openInNewTab: false,
   },
+  schemaOptions: (options) => ({ protocols: options.protocols }),
   marks: (options) => ({
     link: {
       attrs: {

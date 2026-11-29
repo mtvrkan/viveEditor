@@ -26,7 +26,7 @@ export default defineConfig({
     },
     {
       command:
-        'pnpm --filter "@viveeditor/site..." build && pnpm --filter @viveeditor/site preview --port 4174',
+        'pnpm --filter "@viveeditor/site..." build && pnpm --filter @viveeditor/playground exec vite preview ../site --port 4174 --strictPort',
       url: 'http://localhost:4174',
       reuseExistingServer: !process.env.CI,
       timeout: 240_000,

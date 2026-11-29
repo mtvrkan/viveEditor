@@ -75,6 +75,7 @@ export const Indent: Extension<IndentOptions> = defineExtension({
     skipParents: ['listItem', 'taskItem'],
     max: LIMIT,
   },
+  schemaOptions: (options) => options,
   attributes: (options) => [
     {
       types: options.types,

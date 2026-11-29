@@ -169,6 +169,7 @@ interface ExtensionConfig<Options> {
   nodes?(options: Options): Record<string, NodeSpec>;
   marks?(options: Options): Record<string, MarkSpec>;
   attributes?(options: Options): GlobalAttributes[];
+  schemaOptions?(options: Options): unknown;
   commands?(context: ExtensionContext<Options>): CommandFactories;
   queries?(context: ExtensionContext<Options>): QueryFactories;
   keymap?(context: ExtensionContext<Options>): Record<string, Command>;
@@ -200,7 +201,7 @@ export declare class ViveEditorError extends Error {
   });
 }
 export declare function createSchema(extensions: readonly Extension[]): Schema;
-export declare const FINGERPRINT_VERSION = 1;
+export declare const FINGERPRINT_VERSION = 2;
 export declare function schemaFingerprint(schema: Schema): Promise<string>;
 export declare function markInputRule(pattern: RegExp, markType: MarkType): InputRule;
 export declare function textInputRule(pattern: RegExp, replacement: string): InputRule;

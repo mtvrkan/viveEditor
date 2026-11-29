@@ -206,6 +206,7 @@ export const Embed: Extension<EmbedOptions> = defineExtension({
     maxEmbeds: 50,
     labels: { play: 'Play', invalid: 'This embed is not supported' },
   },
+  schemaOptions: (options) => ({ providers: options.providers }),
   nodes: (options) => ({ embed: embedSpec(options) }),
   commands: ({ schema, options }) => {
     const type = schema.nodes.embed as NodeType

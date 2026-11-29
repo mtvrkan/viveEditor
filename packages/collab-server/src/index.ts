@@ -10,3 +10,4 @@ export {
   createCollabServer,
 } from './server.js'
 export type { CanResolve, ResolveRequest } from './threads.js'
+export type { CollabWorkers } from './worker-protocol.js'

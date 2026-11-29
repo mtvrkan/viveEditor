@@ -90,9 +90,14 @@ test.describe('site demo', () => {
 
     await expect(demo.locator('.katex').first()).toBeVisible()
     await expect(demo.locator('table')).toBeVisible()
+    const typed = 'Bold from the test'
     await demo.getByRole('heading', { name: 'Weekly newsletter' }).click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(typed)
+    for (const _ of typed) await page.keyboard.press('Shift+ArrowLeft')
+    await expect.poll(() => page.evaluate(() => String(getSelection()))).toBe(typed)
+    await page.evaluate(() => document.dispatchEvent(new Event('selectionchange')))
     await page.keyboard.press('ControlOrMeta+b')
-    await page.keyboard.type('Bold from the test')
     await demo.getByRole('button', { name: 'Show HTML' }).click()
 
     const html = demo.locator('[data-demo-output]')

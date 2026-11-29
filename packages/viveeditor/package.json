@@ -82,7 +82,7 @@
     {
       "name": "viveeditor (CDN script, everything included)",
       "path": "dist/viveeditor.classic.iife.js",
-      "limit": "141.3 KB",
+      "limit": "141.8 KB",
       "rolldown": false
     },
     {

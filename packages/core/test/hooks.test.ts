@@ -186,6 +186,44 @@ describe('createSchema', () => {
   })
 })
 
+describe('schema fingerprint and extension options', () => {
+  const Limited = defineExtension<{ allowed: Record<string, readonly string[]>; label: string }>({
+    name: 'limited',
+    defaultOptions: { allowed: { kinds: ['a'], sizes: ['s'] }, label: 'Limited' },
+    schemaOptions: (options) => ({ allowed: options.allowed }),
+  })
+
+  it('changes when an option that decides what the schema accepts changes', async () => {
+    const first = await schemaFingerprint(createSchema([Limited]))
+
+    const widened = await schemaFingerprint(
+      createSchema([Limited.configure({ allowed: { kinds: ['a', 'b'], sizes: ['s'] } })]),
+    )
+
+    expect(widened).not.toBe(first)
+  })
+
+  it('stays the same for the same options in another key order', async () => {
+    const first = await schemaFingerprint(createSchema([Limited]))
+
+    const reordered = await schemaFingerprint(
+      createSchema([Limited.configure({ allowed: { sizes: ['s'], kinds: ['a'] } })]),
+    )
+
+    expect(reordered).toBe(first)
+  })
+
+  it('ignores options an extension does not declare for the schema', async () => {
+    const first = await schemaFingerprint(createSchema([Limited]))
+
+    const relabelled = await schemaFingerprint(
+      createSchema([Limited.configure({ label: 'Other' })]),
+    )
+
+    expect(relabelled).toBe(first)
+  })
+})
+
 describe('transformTransaction', () => {
   const upperCase = defineExtension({
     name: 'upperCase',

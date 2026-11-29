@@ -1,8 +1,8 @@
 import { CLOSE, CollabAccess, CollabUser, ERROR, PROTOCOL_VERSION } from "@viveeditor/collab/protocol";
 import { Extension } from "@viveeditor/core";
+import { Thread } from "@viveeditor/ext-comments/threads";
 import "ws";
 import "yjs";
-import { Thread } from "@viveeditor/ext-comments/threads";
 import { IncomingMessage } from "node:http";
 import { Duplex } from "node:stream";
 import "prosemirror-model";
@@ -44,6 +44,7 @@ interface CollabServerLimits {
   reauthInterval: number;
   documentSize: number;
   documentItems: number;
+  outgoingBytes: number;
   updateStructs: number;
   deleteRanges: number;
   stringLength: number;
@@ -63,6 +64,7 @@ interface CollabServerLimits {
   resolveTimeout: number;
 }
 export declare const DEFAULT_LIMITS: Readonly<CollabServerLimits>;
+type ClientOwner = readonly [clientId: number, userId: string];
 interface ResolveRequest {
   document: string;
   user: CollabUser;
@@ -74,6 +76,7 @@ type CanResolve = (request: ResolveRequest) => boolean | Promise<boolean>;
 interface StoredDocument {
   state: Uint8Array;
   epoch: string;
+  owners?: readonly ClientOwner[];
 }
 interface AuthenticateRequest {
   token: string;
@@ -97,12 +100,16 @@ type CollabServerEvent = {
   userId: string | null;
 } | {
   type: "failed";
-  stage: "authenticate" | "load" | "store" | "check" | "message" | "resolve" | "threads";
+  stage: "authenticate" | "load" | "store" | "check" | "message" | "resolve" | "threads" | "worker";
   document: string | null;
 };
 interface CollabTarget {
   document?: string;
   userId?: string;
+}
+interface CollabWorkers {
+  module: URL | string;
+  count?: number;
 }
 interface CollabServerOptions {
   authenticate(request: AuthenticateRequest): Promise<CollabGrant | null | undefined> | CollabGrant | null | undefined;
@@ -117,6 +124,7 @@ interface CollabServerOptions {
   limits?: Partial<CollabServerLimits>;
   address?: (request: IncomingMessage) => string;
   onEvent?: (event: CollabServerEvent) => void;
+  workers?: CollabWorkers;
 }
 interface CollabServer {
   handleUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer): void;
@@ -128,4 +136,4 @@ interface AccessOptions {
   moderator?: boolean;
 }
 export declare function createCollabServer(options: CollabServerOptions): CollabServer;
-export { type AccessOptions, type AuthenticateRequest, CLOSE, type CanResolve, type CollabGrant, type CollabServer, type CollabServerEvent, type CollabServerLimits, type CollabServerOptions, type CollabTarget, ERROR, PROTOCOL_VERSION, type ResolveRequest, type StoredDocument };
+export { type AccessOptions, type AuthenticateRequest, CLOSE, type CanResolve, type CollabGrant, type CollabServer, type CollabServerEvent, type CollabServerLimits, type CollabServerOptions, type CollabTarget, type CollabWorkers, ERROR, PROTOCOL_VERSION, type ResolveRequest, type StoredDocument };
