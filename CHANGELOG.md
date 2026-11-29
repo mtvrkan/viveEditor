@@ -243,6 +243,7 @@
 
 ### Security
 
+- Documentation site: Astro is upgraded to 7.4.13, which fixes two advisories that did not reach the static site (dynamic tag names and the Node adapter's image endpoint); the type check now loads the right WebAssembly runtime [2026-11-29]
 - Collaboration server: text typed inside someone else's suggestion can no longer be written under their name, and the editor now writes it as the typist's own (before, the server refused honest typing there). A client id belongs to the first person who writes with it while the document is open, so nobody can take over another person's cursor and changes after they leave. New elements must hold their children in the order the schema asks for, and a suggestion may not be dated more than `clockSkew` (ten minutes) ahead of the server clock. [2026-11-29]
 - Collaboration server memory: one person may keep at most `roomsPerUser` (5) documents open, a document may hold at most `documentItems` (600 000) items, and the items of a change are counted before the change is decoded. [2026-11-29]
 - Collaboration: the offline copy is wiped when the token address refuses access, and the playground's demo token address is served by `vite preview` only during the end-to-end tests. [2026-11-29]
