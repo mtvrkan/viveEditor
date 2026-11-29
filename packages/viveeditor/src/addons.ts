@@ -117,6 +117,20 @@ let policy: ScriptUrlPolicy | null = null
 const isAddonName = (name: unknown): name is AddonName =>
   typeof name === 'string' && FILES.has(name)
 
+const isWebUrl = (url: URL): boolean => url.protocol === 'https:' || url.protocol === 'http:'
+
+function chosenFolder(base: string, script: URL): URL | null {
+  let url: URL
+  try {
+    url = new URL(base, script)
+  } catch {
+    return null
+  }
+  if (!isWebUrl(url) || url.username || url.password) return null
+  if (url.search || url.hash || !url.pathname.endsWith('/')) return null
+  return url
+}
+
 function addonFolder(script: unknown): URL | null {
   if (!(script instanceof HTMLScriptElement)) return null
   let url: URL
@@ -125,7 +139,9 @@ function addonFolder(script: unknown): URL | null {
   } catch {
     return null
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+  if (!isWebUrl(url)) return null
+  const base = script.getAttribute('data-addon-base')
+  if (base !== null) return chosenFolder(base, url)
   if (!url.pathname.endsWith(`/${MAIN_FILE}`)) return null
   return new URL('./', url)
 }

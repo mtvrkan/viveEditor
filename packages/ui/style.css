@@ -2521,13 +2521,15 @@ div.ve-review-quote {
   color: var(--ve-warn);
 }
 
-.ve-presence:is([data-state="denied"], [data-state="reset"]) .ve-presence-state {
+.ve-presence:is([data-state="refused"], [data-state="denied"], [data-state="reset"])
+  .ve-presence-state {
   color: var(--ve-danger);
 }
 
 .ve-presence:is(
     [data-state="offline"],
     [data-state="too-large"],
+    [data-state="refused"],
     [data-state="denied"],
     [data-state="reset"]
   )
@@ -2600,6 +2602,7 @@ div.ve-review-quote {
   background: transparent;
 }
 
-.ve-root[data-size="narrow"] .ve-presence:is([data-state="denied"], [data-state="reset"])::after {
+.ve-root[data-size="narrow"]
+  .ve-presence:is([data-state="refused"], [data-state="denied"], [data-state="reset"])::after {
   background: var(--ve-danger);
 }

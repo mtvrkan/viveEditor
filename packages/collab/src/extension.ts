@@ -1,4 +1,4 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
+import { defineExtension, type Extension, readPendingSelection } from '@viveeditor/core'
 import type { Node as ProseMirrorNode } from 'prosemirror-model'
 import {
   type Command,
@@ -88,7 +88,11 @@ function collabPlugin(provider: CollabProvider): Plugin<ProseMirrorNode> {
         })
       }
       const refresh = (): void => {
-        if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(collabKey, true))
+        queueMicrotask(() => {
+          if (view.isDestroyed) return
+          readPendingSelection(view)
+          view.dispatch(view.state.tr.setMeta(collabKey, true))
+        })
       }
       const stops = [
         provider.on('access', refresh),

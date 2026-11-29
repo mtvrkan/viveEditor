@@ -102,10 +102,10 @@ try {
 ## Neler korunur
 
 - **Bağlantılar** `http`, `https`, `mailto`, `tel` ve göreli adresleri tutar ve her zaman `rel="noopener noreferrer nofollow"` alır.
-- **Görseller** `https` adresi ister. `allowBase64` ve `allowRelativeImages` bunu genişletir.
+- **Görseller** `https` adresi ister. `allowBase64` ve `allowRelativeImages` bunu genişletir. `width` ve `height` editörün sakladığı en büyük boyut olan 10 000'e kadar geçer; böylece fotoğraf doğal boyutunu korur.
 - **Yerleştirmeler** `embeds: true` verilmedikçe kaldırılır.
 - **Şekiller** `figure` ve `figcaption` olarak kalır; `data-align` yalnızca `left`, `center` ya da `right` ise korunur.
-- **Tablolar** `data-width="full"`, `data-align="center"`, `data-border` (`rows` ya da `none`) ve `data-striped="true"` özelliklerini tutar. Tam genişlikteki tablonun sabit genişliği atılır.
+- **Tablolar** `data-width="full"`, `data-align="center"`, `data-border` (`rows` ya da `none`) ve `data-striped="true"` özelliklerini tutar. Tam genişlikteki tablonun sabit genişliği atılır. Tablo ve sütun genişlikleri 99 999 px'e kadar geçer, çünkü 100 sütunlu bir tablo haklı olarak geniştir. Kaydedilen içeriği, editörün kendi `style.css` dosyasındaki gibi görsellerde `max-width: 100%` ve tabloların çevresinde `overflow-x: auto` olan bir kapta gösterin; böylece büyük bir boyut sayfanızı germek yerine kaydırılır.
 - **Numaralı listeler** `start` ile `a`, `A`, `i` ya da `I` değerli `type` özelliğini tutar.
 - **`style`** yalnızca metin hizalamasını, paragraf girintisini (paragraf ve başlıklarda 2 em adımlarla en çok 16 em), satır aralığını (paragraf ve başlıklarda 1, 1.15, 1.5 ya da 2), `span` üzerindeki yazı boyutunu (editörün adımları ya da yarım punto hassasiyetle 6–96 pt), `fontFamilies` listesindeki yazı tiplerini, metin ve vurgu rengini, tablo genişliğiyle kenarlık rengini, `tr` üzerindeki satır yüksekliğini (piksel olarak `height`, en çok 2000), listenin madde biçimini (dolu daire, boş daire ya da kare) ve tablo hücrelerinin arka plan rengiyle yatay ve dikey hizasını (orta ya da alt) tutar. Başka bir yazı boyutunun içindeki yazı boyutu ve üst ya da alt simgenin içindeki üst ya da alt simge atılır; böylece iç içe yazarak metin büyütülemez ya da gizlenemez.
 - **`id`, `name`, `form` ve olay işleyicileri** hiçbir zaman geçmez.

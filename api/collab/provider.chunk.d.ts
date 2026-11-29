@@ -2,7 +2,7 @@ import { S as ServerThreadsMessage, l as CollabAccess, u as CollabUser } from ".
 import { Awareness } from "y-protocols/awareness";
 import * as Y from "yjs";
 import { Schema } from "prosemirror-model";
-type CollabStatus = "connecting" | "connected" | "offline" | "too-large" | "denied" | "reset";
+type CollabStatus = "connecting" | "connected" | "offline" | "too-large" | "refused" | "denied" | "reset";
 interface TooLargeChange {
   reason: "update" | "document";
   size: number;

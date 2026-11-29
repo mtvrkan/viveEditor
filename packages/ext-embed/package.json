@@ -15,7 +15,7 @@
     "spotify",
     "privacy"
   ],
-  "homepage": "https://github.com/mtvrkan/viveeditor/tree/main/packages/ext-embed#readme",
+  "homepage": "https://editor.vivepdf.com/en/docs/video-embeds/",
   "bugs": {
     "url": "https://github.com/mtvrkan/viveeditor/issues"
   },
@@ -80,7 +80,7 @@
         "prosemirror-transform",
         "prosemirror-view"
       ],
-      "limit": "4.1 KB"
+      "limit": "4.13 KB"
     },
     {
       "name": "@viveeditor/ext-embed/activate",

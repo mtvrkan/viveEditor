@@ -145,6 +145,22 @@ describe('createCollabProvider', () => {
     expect(collab.access).toBe('write')
   })
 
+  it('reports a change the server refuses apart from a lost access and stops sending', async () => {
+    const server = createFakeServer(grants(() => server))
+    const writer = provider(server, 'writer')
+    await mount(writer)
+    await vi.waitFor(() => expect(writer.status).toBe('connected'))
+    const codes: Array<number | null> = []
+    writer.on('status', ({ code }) => codes.push(code))
+
+    server.sockets.find((socket) => socket.access === 'write')?.close(4422)
+
+    await vi.waitFor(() => expect(writer.status).toBe('refused'))
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(codes).toEqual([4422])
+    expect(server.auths.filter((auth) => auth.token === 'writer')).toHaveLength(1)
+  })
+
   it('stops for good when the server refuses access and retries after a dropped line', async () => {
     const server = createFakeServer(grants(() => server))
     const refused = provider(server, 'stranger')

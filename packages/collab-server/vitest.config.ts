@@ -8,6 +8,7 @@ const config: ViteUserConfig = defineConfig({
     },
   },
   test: {
+    fsModuleCachePath: 'node_modules/.vitest-cache',
     environment: 'node',
     projects: [
       {

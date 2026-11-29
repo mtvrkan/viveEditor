@@ -74,6 +74,60 @@ function repairAttrs(type: NodeType | MarkType, attrs: unknown): unknown {
   return repaired ?? attrs
 }
 
+type AttrsCleaner = (attrs: Readonly<Record<string, unknown>>) => unknown
+
+const attrsCleaner = (type: NodeType): AttrsCleaner | null => {
+  const { cleanAttrs } = type.spec as { cleanAttrs?: unknown }
+  return typeof cleanAttrs === 'function' ? (cleanAttrs as AttrsCleaner) : null
+}
+
+function cleanWhole(type: NodeType, given: Readonly<Record<string, unknown>>): JSONObject | null {
+  const clean = attrsCleaner(type)
+  if (!clean) return null
+  const specs = (type.spec.attrs ?? {}) as Record<string, AttributeSpec>
+  const filled: JSONObject = Object.create(null)
+  for (const [name, spec] of Object.entries(specs)) {
+    filled[name] = Object.hasOwn(given, name) ? given[name] : spec.default
+  }
+  let next: unknown
+  try {
+    next = clean(Object.freeze(filled))
+  } catch {
+    next = null
+  }
+  if (!isObject(next)) return null
+  const result: JSONObject = Object.create(null)
+  for (const name of Object.keys(specs)) {
+    if (Object.hasOwn(next, name) && passes(specs[name] as AttributeSpec, next[name])) {
+      result[name] = next[name]
+    } else return null
+  }
+  return result
+}
+
+function repairWhole(type: NodeType, attrs: unknown): unknown {
+  if (!attrsCleaner(type)) return attrs
+  const cleaned = cleanWhole(type, isObject(attrs) ? attrs : {})
+  if (!cleaned) return null
+  return { ...cleaned }
+}
+
+export function holdsAttrRules(node: ProseMirrorNode): boolean {
+  let holds = true
+  const check = (child: ProseMirrorNode): boolean => {
+    if (!holds) return false
+    if (attrsCleaner(child.type)) {
+      const cleaned = cleanWhole(child.type, child.attrs)
+      holds =
+        cleaned !== null &&
+        Object.keys(cleaned).every((name) => Object.is(cleaned[name], child.attrs[name]))
+    }
+    return holds
+  }
+  if (check(node)) node.descendants(check)
+  return holds
+}
+
 function repairMarks(schema: Schema, marks: unknown): unknown {
   if (!Array.isArray(marks)) return marks
   const kept: unknown[] = []
@@ -90,14 +144,28 @@ function repairMarks(schema: Schema, marks: unknown): unknown {
   return kept
 }
 
+export const MAX_CONTENT_DEPTH = 256
+
 export function repairContent(schema: Schema, node: unknown): unknown {
+  return repairNode(schema, node, 0)
+}
+
+function repairNode(schema: Schema, node: unknown, depth: number): unknown {
   if (!isObject(node)) return node
+  if (depth > MAX_CONTENT_DEPTH) {
+    throw new ViveEditorError(
+      'INVALID_CONTENT',
+      `Content is nested more than ${MAX_CONTENT_DEPTH} levels deep.`,
+    )
+  }
   const type = typeof node.type === 'string' ? schema.nodes[node.type] : null
   if (!type) return node
-  const attrs = 'attrs' in node ? repairAttrs(type, node.attrs) : node.attrs
+  const own = 'attrs' in node ? repairAttrs(type, node.attrs) : node.attrs
+  if (own === null) return null
+  const attrs = repairWhole(type, own)
   if (attrs === null) return null
   const repaired: JSONObject = { ...node }
-  if ('attrs' in node) repaired.attrs = attrs
+  if ('attrs' in node || attrs !== own) repaired.attrs = attrs
   if ('marks' in node) {
     const marks = repairMarks(schema, node.marks)
     if (marks === null) return null
@@ -105,7 +173,7 @@ export function repairContent(schema: Schema, node: unknown): unknown {
   }
   if (Array.isArray(node.content)) {
     repaired.content = node.content
-      .map((child) => repairContent(schema, child))
+      .map((child) => repairNode(schema, child, depth + 1))
       .filter((child) => child !== null)
   }
   return repaired

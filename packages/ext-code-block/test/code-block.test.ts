@@ -171,6 +171,31 @@ describe('CodeHighlight', () => {
     )
   })
 
+  it('keeps a selection the browser made just before the colours arrive', async () => {
+    let finish: () => void = () => undefined
+    const highlighter: Highlighter = () =>
+      new Promise((resolve) => {
+        finish = () => resolve([{ from: 0, to: 5, style: 'color:#d73a49' }])
+      })
+    const editor = await mount({
+      extensions: [CodeBlock, CodeHighlight.configure({ highlighter, delay: 0 })],
+      content: '<p>kelime seç</p><pre data-language="js"><code>const a</code></pre>',
+    })
+    const view = viewOf(editor)
+    view.focus()
+    placeCursor(editor, 1)
+    await wait(10)
+    const text = editor.dom.querySelector('p')?.firstChild as Text
+    document.getSelection()?.setBaseAndExtent(text, 7, text, 10)
+
+    finish()
+    await wait(10)
+
+    expect(editor.dom.querySelector('code span[style]')?.textContent).toBe('const')
+    expect(String(document.getSelection())).toBe('seç')
+    expect([editor.getSelection().from, editor.getSelection().to]).toEqual([8, 11])
+  })
+
   it('maps Shiki tokens to CSS variables and loads Shiki only once', async () => {
     let loads = 0
     const highlight = shikiHighlighter(async () => {

@@ -1,4 +1,4 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
+import { defineExtension, type Extension, readPendingSelection } from '@viveeditor/core'
 import type { Node as ProseMirrorNode } from 'prosemirror-model'
 import { Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
@@ -162,7 +162,9 @@ export const CodeHighlight: Extension<CodeHighlightOptions> = defineExtension({
             )
               .catch(() => undefined)
               .then(() => {
-                if (!destroyed) view.dispatch(view.state.tr.setMeta(key, true))
+                if (destroyed) return
+                readPendingSelection(view)
+                view.dispatch(view.state.tr.setMeta(key, true))
               })
           }
           const schedule = (): void => {

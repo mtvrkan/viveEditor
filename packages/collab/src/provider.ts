@@ -30,7 +30,14 @@ import {
   type ServerThreadsMessage,
 } from './protocol.js'
 
-export type CollabStatus = 'connecting' | 'connected' | 'offline' | 'too-large' | 'denied' | 'reset'
+export type CollabStatus =
+  | 'connecting'
+  | 'connected'
+  | 'offline'
+  | 'too-large'
+  | 'refused'
+  | 'denied'
+  | 'reset'
 
 export interface TooLargeChange {
   reason: 'update' | 'document'
@@ -496,6 +503,11 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       if (strikes < TOO_LARGE_STRIKES) retry()
       return
     }
+    if (code === CLOSE.invalidUpdate) {
+      clearTimers()
+      setStatus('refused', code)
+      return
+    }
     if (code === CLOSE.forbidden && offline) void wipeOffline()
     if (code >= 4400 && code < 4500 && !RETRY_CLOSE_CODES.has(code)) {
       if (code === CLOSE.unauthorized || code === CLOSE.forbidden) void wipeOffline()
@@ -677,7 +689,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     },
     clearOffline: wipeOffline,
     reconnect() {
-      if (destroyed || status === 'denied' || status === 'reset') return
+      if (destroyed || status === 'denied' || status === 'refused' || status === 'reset') return
       strikes = 0
       attempt = 0
       if (socket && authenticated) {

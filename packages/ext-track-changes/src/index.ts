@@ -15,7 +15,13 @@ import {
 import type { EditorView } from 'prosemirror-view'
 import { changesAt, indexChanges, resolveChanges, type TrackedChange } from './changes.js'
 import { BREAK_ATTRIBUTE, type ChangeTypes, changeTypes, DELETION, INSERTION } from './structure.js'
-import { dropInheritedChanges, isAnnotationOnly, stripChanges, suggest } from './suggest.js'
+import {
+  dropInheritedChanges,
+  isAnnotationOnly,
+  neighbourChange,
+  stripChanges,
+  suggest,
+} from './suggest.js'
 import {
   type ChangeAttrs,
   type ChangeAuthor,
@@ -159,17 +165,25 @@ function commitPending(state: EditorState, types: ChangeTypes): Transaction | nu
   if (pending.length === 0) return null
   const transaction = state.tr.setMeta(trackKey, { clearPending: true } satisfies TrackMeta)
   if (suggesting && user) {
-    const attrs: ChangeAttrs = {
-      id: createChangeId(),
-      author: user.id,
-      name: user.name,
-      time: new Date().toISOString(),
-    }
     const size = state.doc.content.size
+    const clamp = (pos: number): number => Math.max(0, Math.min(pos, size))
+    const own = (pos: number, side: -1 | 1): ChangeAttrs | null =>
+      neighbourChange(state.doc, clamp(pos), types.insertion, user.id, side)
+    const mark = types.insertion.create(
+      pending.reduce<ChangeAttrs | null>(
+        (found, [from, to]) => found ?? own(from, -1) ?? own(to, 1),
+        null,
+      ) ?? {
+        id: createChangeId(),
+        author: user.id,
+        name: user.name,
+        time: new Date().toISOString(),
+      },
+    )
     for (const [from, to] of pending) {
-      const start = Math.max(0, Math.min(from, size))
-      const end = Math.max(start, Math.min(to, size))
-      if (end > start) transaction.addMark(start, end, types.insertion.create(attrs))
+      const start = clamp(from)
+      const end = Math.max(start, clamp(to))
+      if (end > start) transaction.addMark(start, end, mark)
     }
   }
   return transaction

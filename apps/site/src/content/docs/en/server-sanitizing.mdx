@@ -102,10 +102,10 @@ try {
 ## What is kept
 
 - **Links** keep `http`, `https`, `mailto`, `tel` and relative addresses, and always get `rel="noopener noreferrer nofollow"`.
-- **Images** need `https` addresses. `allowBase64` and `allowRelativeImages` widen that.
+- **Images** need `https` addresses. `allowBase64` and `allowRelativeImages` widen that. `width` and `height` pass up to 10 000, the largest size the editor stores, so a photo keeps its natural size.
 - **Embeds** are removed unless you pass `embeds: true`.
 - **Figures** keep `figure` and `figcaption`; `data-align` survives only as `left`, `center` or `right`.
-- **Tables** keep `data-width="full"`, `data-align="center"`, `data-border` (`rows` or `none`) and `data-striped="true"`. A full-width table drops its fixed width.
+- **Tables** keep `data-width="full"`, `data-align="center"`, `data-border` (`rows` or `none`) and `data-striped="true"`. A full-width table drops its fixed width. Table and column widths pass up to 99 999 px, because a table of 100 columns is legitimately wide. Show saved content inside a container with `max-width: 100%` on images and `overflow-x: auto` around tables, as the editor's own `style.css` does, so a large size scrolls instead of stretching your page.
 - **Numbered lists** keep `start` and a `type` of `a`, `A`, `i` or `I`.
 - **`style`** keeps only text alignment, paragraph indent (2 em steps up to 16 em, on paragraphs and headings), line height (1, 1.15, 1.5 or 2, on paragraphs and headings), font sizes on `span` (the editor's steps, or 6 to 96 pt in half points), font families from the `fontFamilies` list, text and highlight colour, table widths and border colour, row heights on `tr` (`height` in px, up to 2000), the bullet style of a list (disc, circle or square), and the background colour, horizontal alignment and vertical alignment (middle or bottom) of table cells. A font size inside another font size, and superscript or subscript inside another, are dropped so nesting cannot blow text up or hide it.
 - **`id`, `name`, `form` and event handlers** never pass.

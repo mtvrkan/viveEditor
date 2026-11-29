@@ -4,6 +4,8 @@
 
 ### Added
 
+- Markdown: superscript and subscript are written as `<sup>` and `<sub>` and read back; every other HTML tag stays escaped. [2026-11-29]
+- CDN script: `data-addon-base` names the folder of the add-ons, so Word, Markdown, panels, comments and collaboration also load from a short CDN address or a renamed or combined script; the `sha384` fingerprints are still checked. [2026-11-29]
 - Collaboration server workers: `workers: { module, count }` checks and shares changes in worker threads, so a large change in one document no longer holds up the others (about 15 ms instead of 700 ms for another document while a 5.7 MB change is checked); a worker that stops closes only its own documents and is started again. [2026-11-29]
 - Collaboration server: each person may ask for at most `outgoingBytes` (40 MB) of document state a minute, and who wrote under which client id is stored with the document (`owners`), so that rule holds after a reload. [2026-11-29]
 - Performance budgets for a shared 1 MB document in the browser: a second person opening it, typing in it and a keystroke reaching the other page. [2026-11-29]
@@ -135,6 +137,7 @@
 
 ### Changed
 
+- Each package's `homepage` points at its page on the documentation site [2026-11-29]
 - The schema fingerprint covers the `configure()` options that change what a document may hold, such as link protocols, heading levels and image policies; a browser with other options is refused by the collaboration server. Update the editor and the server together. [2026-11-29]
 - The collaboration server code is split into smaller modules, and workspace tests run two packages at a time. [2026-11-29]
 - Collaboration server defaults: one change may be as large as a whole document (`message` 10 MB + 64 KB), byte limits have a burst (`bytesBurst`, `roomBytesBurst`) on top of the unchanged rates, a slow reader may queue 14 MB, and one change may hold up to 500 000 items or deletions and strings of 1 MB. The server tells the browser its message and document limits when it signs in. [2026-11-29]
@@ -180,6 +183,10 @@
 
 ### Fixed
 
+- Collaboration: a change the server refuses now shows as "Change refused" in the people button (status `refused`) instead of "No access", and the provider stops sending it. [2026-11-29]
+- A double-click selection no longer disappears when code colours, an upload, a pasted Markdown file or a collaboration update arrive at the same moment (seen in Firefox). [2026-11-29]
+- In suggestion mode, letters typed through an input method (accented letters in Firefox, phone keyboards, Asian input methods) join the suggestion they follow instead of starting a new one [2026-11-29]
+- A collaboration server test no longer depends on the worker starting within 150 ms, and each package keeps its own Vitest module cache, so parallel runs after a lockfile change no longer fail with `ENOTEMPTY` [2026-11-29]
 - Suggestions no longer split, and other people's text is no longer marked deleted, when the browser rewrites a letter it already had (Firefox does this while typing accented letters). [2026-11-29]
 - The site end-to-end tests serve the built site with a preview server that stays in the foreground. [2026-11-29]
 - Pressing Bold or another mark shortcut with nothing selected and typing at once kept the new text plain in Chromium: the editor rewrote its read-only state on every update, which made it drop the pending mark. It now writes that state only when it changes. [2026-11-29]
@@ -243,6 +250,9 @@
 
 ### Security
 
+- Headings keep only the levels the editor allows, also in JSON content and collaboration; another level becomes the closest allowed one. [2026-11-29]
+- JSON content nested more than 256 levels deep is refused with `INVALID_CONTENT` before it is walked instead of overflowing the stack, and a video whose id belongs to another provider becomes an inert block on load; the collaboration server's store check reports such a video too. [2026-11-29]
+- Development dependencies: `@vue/test-utils` is upgraded to 2.6.0 and its `glob` and `minimatch` are pinned to patched versions, so the dependency audit is clean [2026-11-29]
 - Documentation site: Astro is upgraded to 7.4.13, which fixes two advisories that did not reach the static site (dynamic tag names and the Node adapter's image endpoint); the type check now loads the right WebAssembly runtime [2026-11-29]
 - Collaboration server: text typed inside someone else's suggestion can no longer be written under their name, and the editor now writes it as the typist's own (before, the server refused honest typing there). A client id belongs to the first person who writes with it while the document is open, so nobody can take over another person's cursor and changes after they leave. New elements must hold their children in the order the schema asks for, and a suggestion may not be dated more than `clockSkew` (ten minutes) ahead of the server clock. [2026-11-29]
 - Collaboration server memory: one person may keep at most `roomsPerUser` (5) documents open, a document may hold at most `documentItems` (600 000) items, and the items of a change are counted before the change is decoded. [2026-11-29]

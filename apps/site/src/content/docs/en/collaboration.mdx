@@ -87,7 +87,7 @@ const ui = createUI(editor, {
 - `followCollabUser` writes suggestions under the signed-in person. Call the function it returns, then `ui.destroy()`, `editor.destroy()`, `threads.destroy()` and `provider.destroy()` when the page leaves the document.
 - Without the full `viveeditor` package, import `@viveeditor/collab/style.css` for the cursors.
 - `Collaboration.configure({ provider, cursors: false })` hides other people's cursors.
-- `provider.on('status', ({ status }) => …)` reports `connecting`, `connected`, `offline`, `too-large`, `denied` and `reset`, and `provider.on('access', ({ access, moderator }) => …)` reports access changes. The people button already shows both.
+- `provider.on('status', ({ status }) => …)` reports `connecting`, `connected`, `offline`, `too-large`, `refused` (the server did not accept a change and closed the connection; reload to continue), `denied` and `reset`, and `provider.on('access', ({ access, moderator }) => …)` reports access changes. The people button already shows both.
 - `too-large` means the last change is larger than the server takes, or the document is full. The change stays only on this device while the connection stays open and others' changes keep arriving. It is sent once it fits again, for example after undoing it; the people button offers **Try again** and the page asks before closing. It is lost if the tab closes anyway, unless the offline copy is on.
 
 ### Offline copy

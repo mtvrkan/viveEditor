@@ -240,6 +240,11 @@ describe('collab presence', () => {
     provider.set('connected', 'write')
     expect(status.textContent).toBe('Bu belgeyi yeniden düzenleyebilirsiniz.')
 
+    provider.set('refused')
+    expect(button.dataset.state).toBe('refused')
+    expect(label?.textContent).toBe('Değişiklik reddedildi')
+    expect(status.textContent).toContain('Sunucu son değişikliğinizi kabul etmedi')
+
     provider.set('denied')
     expect(button.dataset.state).toBe('denied')
     expect(status.textContent).toBe('Bu belgeye artık erişiminiz yok.')

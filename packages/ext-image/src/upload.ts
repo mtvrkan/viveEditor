@@ -1,3 +1,4 @@
+import { readPendingSelection } from '@viveeditor/core'
 import { Fragment, type NodeType, type Node as ProseMirrorNode, Slice } from 'prosemirror-model'
 import {
   type EditorState,
@@ -383,7 +384,9 @@ export class UploadManager {
 
   private dispatchMeta(meta: PlaceholderMeta): void {
     const view = this.view
-    if (view) view.dispatch(view.state.tr.setMeta(uploadKey, meta))
+    if (!view) return
+    readPendingSelection(view)
+    view.dispatch(view.state.tr.setMeta(uploadKey, meta))
   }
 
   private pump(): void {

@@ -88,7 +88,7 @@ const ui = createUI(editor, {
 - `followCollabUser` önerileri oturum açmış kişinin adıyla yazar. Sayfa belgeden çıkarken döndürdüğü işlevi çağırın, sonra `ui.destroy()`, `editor.destroy()`, `threads.destroy()` ve `provider.destroy()`.
 - Tam `viveeditor` paketi olmadan, imleçler için `@viveeditor/collab/style.css` dosyasını içe aktarın.
 - `Collaboration.configure({ provider, cursors: false })` diğer kişilerin imleçlerini gizler.
-- `provider.on('status', ({ status }) => …)` `connecting`, `connected`, `offline`, `too-large`, `denied` ve `reset` durumlarını, `provider.on('access', ({ access, moderator }) => …)` izin değişikliklerini bildirir. Kişiler düğmesi ikisini de zaten gösterir.
+- `provider.on('status', ({ status }) => …)` `connecting`, `connected`, `offline`, `too-large`, `refused` (sunucu bir değişikliği kabul etmeyip bağlantıyı kapattı; devam etmek için sayfayı yenileyin), `denied` ve `reset` durumlarını, `provider.on('access', ({ access, moderator }) => …)` izin değişikliklerini bildirir. Kişiler düğmesi ikisini de zaten gösterir.
 - `too-large`, son değişikliğin sunucunun kabul ettiğinden büyük olduğunu ya da belgenin dolduğunu bildirir. Değişiklik yalnızca bu cihazda durur; bağlantı açık kalır ve başkalarının değişiklikleri gelmeye devam eder. Yeniden sığınca, örneğin geri alınınca gönderilir; kişiler düğmesi **Yeniden dene** seçeneği sunar ve sayfa kapanmadan önce sorar. Sekme yine de kapanırsa, çevrimdışı kopya açık değilse değişiklik kaybolur.
 
 ### Çevrimdışı kopya

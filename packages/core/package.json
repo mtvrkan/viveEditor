@@ -12,7 +12,7 @@
     "contenteditable",
     "html-editor"
   ],
-  "homepage": "https://github.com/mtvrkan/viveeditor/tree/main/packages/core#readme",
+  "homepage": "https://editor.vivepdf.com/en/docs/packages/",
   "bugs": {
     "url": "https://github.com/mtvrkan/viveeditor/issues"
   },
@@ -68,7 +68,7 @@
     {
       "name": "@viveeditor/core",
       "path": "dist/index.js",
-      "limit": "63.3 KB"
+      "limit": "63.6 KB"
     }
   ],
   "engines": {

@@ -617,6 +617,36 @@ describe('composition', () => {
     expect(editor.commands.commitSuggestions()).toBe(false)
   })
 
+  it('adds composed text to the typist’s own suggestion it follows', async () => {
+    vi.useFakeTimers()
+    const editor = await mount('<p>ab</p>')
+    const view = viewOf(editor)
+    view.dispatch(view.state.tr.insertText('x', 2))
+    view.dispatch(view.state.tr.insertText('ö', 3).setMeta('composition', 1))
+
+    view.dom.dispatchEvent(new Event('compositionend'))
+    vi.advanceTimersByTime(100)
+    view.dispatch(view.state.tr.insertText('y', 4))
+
+    expect(editor.getText()).toBe('axöyb')
+    expect(editor.query.changes()).toMatchObject([{ kind: 'insert', inserted: 'xöy' }])
+  })
+
+  it('keeps composed text apart from someone else’s suggestion next to it', async () => {
+    vi.useFakeTimers()
+    const editor = await mount(`<p>a${ins('zz', 'x', BORA)}b</p>`)
+    const view = viewOf(editor)
+    view.dispatch(view.state.tr.insertText('ö', 3).setMeta('composition', 1))
+
+    view.dom.dispatchEvent(new Event('compositionend'))
+    vi.advanceTimersByTime(100)
+
+    expect(editor.query.changes().map((change) => [change.author, change.inserted])).toEqual([
+      ['u2', 'x'],
+      ['u1', 'ö'],
+    ])
+  })
+
   it('marks composed text when the editor loses focus', async () => {
     const editor = await mount('<p>ab</p>')
     const view = viewOf(editor)

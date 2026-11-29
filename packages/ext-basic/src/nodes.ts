@@ -1,4 +1,4 @@
-import { attributeValidator, defineExtension, type Extension, getNodeType } from '@viveeditor/core'
+import { cleanAttribute, defineExtension, type Extension, getNodeType } from '@viveeditor/core'
 import { chainCommands, exitCode, lift, setBlockType, wrapIn } from 'prosemirror-commands'
 import { InputRule, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules'
 import { Fragment } from 'prosemirror-model'
@@ -39,13 +39,12 @@ export const Heading: Extension<HeadingOptions> = defineExtension({
   nodes: (options) => ({
     heading: {
       attrs: {
-        level: {
-          default: options.levels[0] ?? 1,
-          validate: attributeValidator(
-            (value) => ALL_LEVELS.includes(value as HeadingLevel),
-            'heading level',
-          ),
-        },
+        level: cleanAttribute(
+          (value) =>
+            ALL_LEVELS.includes(value as HeadingLevel) ? closestLevel(value, options.levels) : null,
+          'heading level',
+          options.levels[0] ?? 1,
+        ),
       },
       group: 'block',
       content: 'inline*',

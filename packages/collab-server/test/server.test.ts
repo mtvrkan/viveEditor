@@ -69,7 +69,7 @@ function grantFor(token: string): CollabGrant | null {
   if (token === 'reader') return { access: 'read', user: OTHER, expiresAt }
   if (token === 'moderator') return { access: 'write', user: MODERATOR, expiresAt, moderator: true }
   if (token === 'writer-mod') return { access: 'write', user: WRITER, expiresAt, moderator: true }
-  if (token === 'short') return { access: 'write', user: WRITER, expiresAt: Date.now() + 150 }
+  if (token === 'short') return { access: 'write', user: WRITER, expiresAt: Date.now() + 400 }
   return null
 }
 
@@ -576,6 +576,8 @@ describe('sharing a document', () => {
 describe('changing access', () => {
   it('closes when the grant runs out and keeps a connection that signs in again', async () => {
     const { url } = await start()
+    const opener = client(url)
+    await opener.signIn('writer')
     const lapsing = client(url)
     const renewed = client(url)
     await lapsing.signIn('short')

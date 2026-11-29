@@ -1,4 +1,4 @@
-import { Editor, type EditorOptions } from '@viveeditor/core'
+import { Editor, type EditorOptions, holdsAttrRules } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
 import { NodeSelection } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
@@ -144,6 +144,58 @@ describe('embed schema', () => {
     )
     expect(editor.getHTML()).toBe('<div data-embed-invalid=""></div>')
     expect(editor.dom.querySelector('.vive-embed.is-invalid')).not.toBeNull()
+  })
+
+  it('makes a JSON embed inert when its id belongs to another provider', async () => {
+    const embed = (provider: string, id: string) => ({ type: 'embed', attrs: { provider, id } })
+    const content = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'a' }] },
+        embed('vimeo', 'dQw4w9WgXcQ'),
+        embed('youtube', '76979871'),
+        embed('youtube', 'dQw4w9WgXcQ'),
+      ],
+    }
+
+    const editor = await mount({}, { content })
+
+    expect(editor.getJSON().content?.map((node) => [node.type, node.attrs?.id])).toEqual([
+      ['paragraph', undefined],
+      ['embed', null],
+      ['embed', null],
+      ['embed', 'dQw4w9WgXcQ'],
+    ])
+  })
+
+  it('tells a mismatched embed apart from a matching one for server checks', async () => {
+    const editor = await mount()
+    const doc = (provider: string, id: string) =>
+      editor.schema.nodeFromJSON({
+        type: 'doc',
+        content: [{ type: 'embed', attrs: { provider, id } }],
+      })
+
+    const mismatched = holdsAttrRules(doc('vimeo', 'dQw4w9WgXcQ'))
+    const matching = holdsAttrRules(doc('youtube', 'dQw4w9WgXcQ'))
+
+    expect([mismatched, matching]).toEqual([false, true])
+  })
+
+  it('still opens a quote whose only block is a mismatched embed', async () => {
+    const content = {
+      type: 'doc',
+      content: [
+        {
+          type: 'blockquote',
+          content: [{ type: 'embed', attrs: { provider: 'vimeo', id: 'dQw4w9WgXcQ' } }],
+        },
+      ],
+    }
+
+    const editor = await mount({}, { content })
+
+    expect(editor.getHTML()).toBe('<blockquote><div data-embed-invalid=""></div></blockquote>')
   })
 
   it('reads the wrapper data instead of the iframe inside it', async () => {

@@ -26,7 +26,9 @@ import {
   cleanStart,
   cleanTitle,
   type EmbedAttributes,
+  type EmbedInput,
   embedProvider,
+  fitsProvider,
   iframeAttributes,
   isEmbedHash,
   isEmbedId,
@@ -105,6 +107,10 @@ function embedSpec(options: EmbedOptions): NodeSpec {
     group: 'block',
     atom: true,
     draggable: true,
+    cleanAttrs: (attrs: EmbedInput) =>
+      fitsProvider(attrs, options.providers)
+        ? attrs
+        : { ...attrs, provider: null, id: null, hash: null },
     attrs: {
       provider: {
         default: null,

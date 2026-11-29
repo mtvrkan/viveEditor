@@ -1,3 +1,4 @@
+import { holdsAttrRules } from '@viveeditor/core'
 import type { Schema } from 'prosemirror-model'
 import * as Y from 'yjs'
 import { markName } from './struct-values.js'
@@ -43,8 +44,12 @@ function childrenJSON(parent: Y.XmlFragment): Record<string, unknown>[] {
 export function fragmentFits(schema: Schema, fragment: Y.XmlFragment): boolean {
   if (fragment.length === 0) return true
   try {
-    schema.nodeFromJSON({ type: schema.topNodeType.name, content: childrenJSON(fragment) }).check()
-    return true
+    const doc = schema.nodeFromJSON({
+      type: schema.topNodeType.name,
+      content: childrenJSON(fragment),
+    })
+    doc.check()
+    return holdsAttrRules(doc)
   } catch {
     return false
   }

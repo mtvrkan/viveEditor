@@ -10,7 +10,8 @@ export {
 } from './attributes.js'
 export { Base } from './base.js'
 export { normalizeColor } from './color.js'
-export { repairContent, SCHEMA_VERSION } from './content.js'
+export { holdsAttrRules, MAX_CONTENT_DEPTH, repairContent, SCHEMA_VERSION } from './content.js'
+export { readPendingSelection } from './dom-selection.js'
 export {
   Editor,
   type EditorCommands,

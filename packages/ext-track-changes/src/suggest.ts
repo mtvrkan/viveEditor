@@ -122,7 +122,7 @@ function checkSlice(fragment: Fragment, types: ChangeTypes): void {
   })
 }
 
-function neighbourChange(
+export function neighbourChange(
   doc: ProseMirrorNode,
   pos: number,
   type: MarkType,

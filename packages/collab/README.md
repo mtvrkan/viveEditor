@@ -31,7 +31,7 @@ const editor = await Editor.create(document.querySelector('#editor'), {
 provider.on('status', ({ status }) => console.log(status))
 ```
 
-The status is `connecting`, `connected`, `offline`, `too-large`, `denied` or `reset`. `too-large` means your last change is larger than the server takes (`provider.tooLarge` says by how much, with the reason `update` or `document`): it stays on this device only, the connection stays open and others' changes keep arriving. It is sent as soon as it fits again, for example after undoing it; a change for a full document waits for an edit or `provider.reconnect()`. `provider.unsent` is `true` meanwhile, and the change is lost if the tab closes, unless the offline copy is on.
+The status is `connecting`, `connected`, `offline`, `too-large`, `refused`, `denied` or `reset`. `refused` means the server did not accept a change (close code `4422`) and closed the connection; the provider stops sending, and a reload continues with the shared copy. `too-large` means your last change is larger than the server takes (`provider.tooLarge` says by how much, with the reason `update` or `document`): it stays on this device only, the connection stays open and others' changes keep arriving. It is sent as soon as it fits again, for example after undoing it; a change for a full document waits for an edit or `provider.reconnect()`. `provider.unsent` is `true` meanwhile, and the change is lost if the tab closes, unless the offline copy is on.
 
 The server decides who may read or write. A reader gets an editor that cannot be changed, and the editor stays read-only until the server grants write access. Undo and redo only touch your own changes.
 

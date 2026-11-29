@@ -1,6 +1,7 @@
 import { InputRule } from "prosemirror-inputrules";
-import { MarkSpec, MarkType, NodeSpec, NodeType, Schema } from "prosemirror-model";
+import { MarkSpec, MarkType, Node as Node$1, NodeSpec, NodeType, Schema } from "prosemirror-model";
 import { Command, EditorState, Plugin, Transaction } from "prosemirror-state";
+import { EditorView } from "prosemirror-view";
 type AttributeValidator = (value: unknown) => void;
 type AttributeCleaner = (value: unknown) => unknown;
 interface CleanAttribute {
@@ -192,7 +193,10 @@ export declare function defineExtension<Options = Record<string, never>>(config:
 export declare const Base: Extension<Record<string, never>>;
 export declare function normalizeColor(input: unknown): string | null;
 export declare const SCHEMA_VERSION = 1;
+export declare function holdsAttrRules(node: Node$1): boolean;
+export declare const MAX_CONTENT_DEPTH = 256;
 export declare function repairContent(schema: Schema, node: unknown): unknown;
+export declare function readPendingSelection(view: EditorView): void;
 type ViveEditorErrorCode = "INVALID_CONTENT" | "SCHEMA_TOO_NEW" | "DESTROYED" | "DUPLICATE_EXTENSION" | "DUPLICATE_COMMAND" | "DUPLICATE_QUERY" | "SCHEMA_CONFLICT" | "INVALID_SCHEMA" | "MISSING_SCHEMA_ITEM" | "UNKNOWN_COMMAND" | "UNKNOWN_QUERY" | "INVALID_TRANSACTION";
 export declare class ViveEditorError extends Error {
   readonly code: ViveEditorErrorCode;

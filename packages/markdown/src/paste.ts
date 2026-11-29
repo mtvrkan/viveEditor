@@ -1,4 +1,4 @@
-import { defineExtension, type Extension } from '@viveeditor/core'
+import { defineExtension, type Extension, readPendingSelection } from '@viveeditor/core'
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { MAX_MARKDOWN_LENGTH } from './limits.js'
@@ -38,6 +38,7 @@ let sequence = 0
 
 function finish(view: EditorView, id: number, insert: (view: EditorView) => void): void {
   if (view.isDestroyed) return
+  readPendingSelection(view)
   const range = pendingKey.getState(view.state)?.get(id)
   view.dispatch(view.state.tr.setMeta(pendingKey, { done: id }))
   if (!range) return

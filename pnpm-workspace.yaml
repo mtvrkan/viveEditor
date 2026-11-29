@@ -8,4 +8,6 @@ onlyBuiltDependencies:
   - "@biomejs/biome"
 
 overrides:
+  editorconfig>minimatch: ^11.0.9
+  js-beautify>glob: ^14.0.6
   lib0: ~0.2.120

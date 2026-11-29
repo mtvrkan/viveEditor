@@ -10,6 +10,8 @@ export interface PresenceMessages {
   connected: string
   offline: string
   offlineDetail: string
+  refused: string
+  refusedDetail: string
   denied: string
   deniedDetail: string
   reset: string
@@ -37,6 +39,9 @@ const PRESENCE_MESSAGES: Record<Locale, PresenceMessages> = {
     offline: 'Çevrimdışı',
     offlineDetail:
       'Bağlantı koptu, yeniden deneniyor. Değişiklikleriniz bağlantı gelince gönderilir.',
+    refused: 'Değişiklik reddedildi',
+    refusedDetail:
+      'Sunucu son değişikliğinizi kabul etmedi ve bağlantıyı kapattı. Ortak sürümle devam etmek için sayfayı yenileyin.',
     denied: 'Erişim yok',
     deniedDetail: 'Bu belgeye artık erişiminiz yok.',
     reset: 'Yenileyin',
@@ -64,6 +69,9 @@ const PRESENCE_MESSAGES: Record<Locale, PresenceMessages> = {
     offline: 'Offline',
     offlineDetail:
       'The connection was lost and is being retried. Your changes are sent once it is back.',
+    refused: 'Change refused',
+    refusedDetail:
+      'The server did not accept your last change and closed the connection. Reload the page to continue with the shared copy.',
     denied: 'No access',
     deniedDetail: 'You no longer have access to this document.',
     reset: 'Reload',

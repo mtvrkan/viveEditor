@@ -1,7 +1,13 @@
 import { Plugin } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineExtension, Editor, SCHEMA_VERSION, ViveEditorError } from '../src/index.js'
+import {
+  defineExtension,
+  Editor,
+  repairContent,
+  SCHEMA_VERSION,
+  ViveEditorError,
+} from '../src/index.js'
 import { TestMarks } from './fixtures.js'
 
 let editors: Editor[] = []
@@ -136,6 +142,22 @@ describe('schema version', () => {
       await expect(created).rejects.toMatchObject({ code: 'INVALID_CONTENT' })
     },
   )
+
+  it('refuses JSON nested deeper than 256 levels before walking it', async () => {
+    const editor = await mount()
+    const nest = (levels: number): unknown =>
+      Array.from({ length: levels }).reduce<unknown>(
+        (inner) => ({ type: 'paragraph', content: [inner] }),
+        { type: 'text', text: 'x' },
+      )
+
+    const shallow = () => repairContent(editor.schema, nest(256))
+    const deep = () => repairContent(editor.schema, nest(100_000))
+
+    expect(shallow).not.toThrow()
+    expect(deep).toThrow(ViveEditorError)
+    expect(deep).toThrow(/256 levels/)
+  })
 
   it('returns false from replaceContent and setContent throws for a newer schema', async () => {
     const editor = await mount({ content: '<p>eski</p>' })

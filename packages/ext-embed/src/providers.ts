@@ -194,6 +194,12 @@ export const isEmbedId = (value: unknown, enabled?: readonly string[]): boolean 
   typeof value === 'string' &&
   Object.keys(EMBED_PROVIDERS).some((name) => providerOf(name, enabled)?.id.test(value) === true)
 
+export function fitsProvider(attrs: EmbedInput, enabled?: readonly string[]): boolean {
+  if (attrs.provider === null || attrs.id === null) return true
+  const provider = providerOf(attrs.provider, enabled)
+  return provider !== null && typeof attrs.id === 'string' && provider.id.test(attrs.id)
+}
+
 export const isEmbedHash = (value: unknown): boolean =>
   typeof value === 'string' && VIMEO_HASH.test(value)
 

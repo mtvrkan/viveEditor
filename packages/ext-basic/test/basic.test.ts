@@ -192,6 +192,23 @@ describe('block commands', () => {
     expect(editor.can.toggleHeading({ level: 1 })).toBe(false)
   })
 
+  it('keeps only the allowed heading levels in the document model', async () => {
+    const heading = (level: number, text: string) => ({
+      type: 'heading',
+      attrs: { level },
+      content: [{ type: 'text', text }],
+    })
+    const editor = await mount({
+      extensions: [Heading.configure({ levels: [2, 3] })],
+      content: { type: 'doc', content: [heading(1, 'a'), heading(6, 'b')] } as never,
+    })
+
+    const levels = editor.getJSON().content?.map((node) => node.attrs?.level)
+
+    expect(levels).toEqual([2, 3])
+    expect(() => editor.schema.nodes.heading?.create({ level: 1 })).toThrow(RangeError)
+  })
+
   it('wraps a paragraph in a blockquote and lifts it out again', async () => {
     const editor = await mount({ content: '<p>söz</p>' })
 

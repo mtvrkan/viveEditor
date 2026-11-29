@@ -14,7 +14,7 @@
     "readability",
     "accessibility"
   ],
-  "homepage": "https://github.com/mtvrkan/viveeditor/tree/main/packages/ui#readme",
+  "homepage": "https://editor.vivepdf.com/en/docs/toolbar-and-shortcuts/",
   "bugs": {
     "url": "https://github.com/mtvrkan/viveeditor/issues"
   },
@@ -132,7 +132,7 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "3.3 KB"
+      "limit": "3.34 KB"
     }
   ],
   "engines": {

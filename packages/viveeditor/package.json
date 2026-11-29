@@ -14,7 +14,7 @@
     "drop-in",
     "ckeditor-alternative"
   ],
-  "homepage": "https://github.com/mtvrkan/viveeditor/tree/main/packages/viveeditor#readme",
+  "homepage": "https://editor.vivepdf.com/en/docs/installation/",
   "bugs": {
     "url": "https://github.com/mtvrkan/viveeditor/issues"
   },
@@ -82,13 +82,13 @@
     {
       "name": "viveeditor (CDN script, everything included)",
       "path": "dist/viveeditor.classic.iife.js",
-      "limit": "141.8 KB",
+      "limit": "142.2 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.markdown add-on (loaded on first use)",
       "path": "dist/viveeditor.markdown.iife.js",
-      "limit": "43.8 KB",
+      "limit": "43.9 KB",
       "rolldown": false
     },
     {
@@ -112,7 +112,7 @@
     {
       "name": "viveeditor.collab add-on (loaded when a textarea has data-collab-token-url)",
       "path": "dist/viveeditor.collab.iife.js",
-      "limit": "40.8 KB",
+      "limit": "41 KB",
       "rolldown": false
     },
     {

@@ -102,6 +102,40 @@ describe('createAddonLoader', () => {
     expect(document.head.querySelector('script')).toBeNull()
   })
 
+  it('loads add-ons from the folder named in data-addon-base, still with integrity', async () => {
+    const shortened = mainScript('https://cdn.example.test/npm/viveeditor@1.2.3')
+    shortened.setAttribute('data-addon-base', '/npm/viveeditor@1.2.3/dist/')
+    const addons = loader({ script: shortened })
+
+    const pending = addons.load('markdown')
+    const script = injected('viveeditor.markdown.iife.js')
+    runAs(script, () => addons.register('markdown', '1.2.3', markdownApi))
+    await pending
+
+    expect(script.src).toBe(
+      'https://cdn.example.test/npm/viveeditor@1.2.3/dist/viveeditor.markdown.iife.js',
+    )
+    expect(script.integrity).toBe(hash('M'))
+  })
+
+  it.each([
+    'javascript:alert(1)//',
+    'data:text/javascript,0/',
+    `${CDN}?x=1`,
+    `${CDN}#top`,
+    'https://cdn.example.test/viveeditor@1.2.3/dist',
+    'https://user:secret@cdn.example.test/dist/',
+    'https://user@cdn.example.test/dist/',
+  ])('refuses the add-on folder %s', async (base) => {
+    const script = mainScript('https://cdn.example.test/bundle.js')
+    script.setAttribute('data-addon-base', base)
+
+    const error = await rejection(loader({ script }).load('docx'))
+
+    expect(error.code).toBe('ADDON_UNAVAILABLE')
+    expect(document.head.querySelector('script')).toBeNull()
+  })
+
   it('ignores registrations that do not come from the injected script', async () => {
     vi.useFakeTimers()
     const addons = loader({ timeout: 1000 })

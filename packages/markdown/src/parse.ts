@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it'
 import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs'
+import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs'
 import type Token from 'markdown-it/lib/token.mjs'
 import { MAX_MARKDOWN_LENGTH } from './limits.js'
 
@@ -82,8 +83,47 @@ function unwrapImageParagraphs(state: StateCore): void {
   })
 }
 
+const SCRIPT_TAGS = ['sup', 'sub'] as const
+type ScriptTag = (typeof SCRIPT_TAGS)[number]
+type CloseSearch = { from: number; end: number }
+
+const closings = new WeakMap<StateInline, Map<ScriptTag, CloseSearch>>()
+
+function closingTag(state: StateInline, tag: ScriptTag, from: number): number {
+  let searches = closings.get(state)
+  if (!searches) {
+    searches = new Map()
+    closings.set(state, searches)
+  }
+  const known = searches.get(tag)
+  if (known && known.from <= from && (known.end < 0 || known.end >= from)) return known.end
+  const end = state.src.indexOf(`</${tag}>`, from)
+  searches.set(tag, { from, end })
+  return end
+}
+
+function scriptTag(state: StateInline, silent: boolean): boolean {
+  const { src, pos, posMax } = state
+  if (src.charCodeAt(pos) !== 0x3c) return false
+  const tag = SCRIPT_TAGS.find((name) => src.startsWith(`<${name}>`, pos))
+  if (!tag) return false
+  const start = pos + tag.length + 2
+  const end = closingTag(state, tag, start)
+  if (end < 0 || end > posMax || end === start) return false
+  if (silent) return true
+  state.posMax = end
+  state.pos = start
+  state.push(`${tag}_open`, tag, 1)
+  state.md.inline.tokenize(state)
+  state.push(`${tag}_close`, tag, -1)
+  state.pos = end + tag.length + 3
+  state.posMax = posMax
+  return true
+}
+
 const markdown = new MarkdownIt('default', { html: false, linkify: false, breaks: false })
 Object.assign(markdown.options, { maxNesting: 20 })
+markdown.inline.ruler.before('html_inline', 'vive_script', scriptTag)
 markdown.core.ruler.after('inline', 'vive_markdown', (state) => {
   markTaskLists(state)
   trimCodeEndings(state)

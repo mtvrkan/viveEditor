@@ -10,6 +10,8 @@ interface PresenceMessages {
   connected: string;
   offline: string;
   offlineDetail: string;
+  refused: string;
+  refusedDetail: string;
   denied: string;
   deniedDetail: string;
   reset: string;
@@ -25,7 +27,7 @@ interface PresenceMessages {
   restored: string;
 }
 export declare const presenceMessages: (locale: Locale, overrides?: Partial<PresenceMessages>) => PresenceMessages;
-type PresenceStatus = "connecting" | "connected" | "offline" | "too-large" | "denied" | "reset";
+type PresenceStatus = "connecting" | "connected" | "offline" | "too-large" | "refused" | "denied" | "reset";
 interface PresenceTooLarge {
   reason: "update" | "document";
   size: number;

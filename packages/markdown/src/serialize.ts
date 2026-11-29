@@ -290,6 +290,8 @@ function createSerializer(schema: Schema, options: ToMarkdownOptions): Serialize
     code: defaultMarks.code as (typeof defaultMarks)[string],
     link,
     strike: { open: '~~', close: '~~', mixable: true, expelEnclosingWhitespace: true },
+    superscript: { open: '<sup>', close: '</sup>', mixable: true, expelEnclosingWhitespace: true },
+    subscript: { open: '<sub>', close: '</sub>', mixable: true, expelEnclosingWhitespace: true },
   }
   for (const name of Object.keys(schema.marks)) marks[name] ??= plain
 

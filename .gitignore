@@ -11,3 +11,4 @@ vendor/
 php/*/composer.lock
 integrations/**/composer.lock
 integrations/laravel/resources/dist/
+.phpunit.result.cache

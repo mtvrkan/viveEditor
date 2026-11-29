@@ -188,6 +188,47 @@ describe('toMarkdown', () => {
     expect(toMarkdown(editor)).toBe('| A | B \\| C |\n| --- | --- |\n| geniş |  |')
   })
 
+  it('writes superscript and subscript as sup and sub tags that read back', async () => {
+    const editor = await editorWith(
+      '<p>x<sup>2</sup> H<sub>2</sub>O <sup>a <strong>b</strong></sup></p>',
+    )
+
+    const markdown = toMarkdown(editor)
+    const back = await load(markdown)
+
+    expect(markdown).toBe('x<sup>2</sup> H<sub>2</sub>O <sup>a **b**</sup>')
+    expect(back.getHTML()).toBe(editor.getHTML())
+  })
+
+  it.each([
+    ['a <sup>b', '<p>a &lt;sup&gt;b</p>\n'],
+    ['<sup></sup>', '<p>&lt;sup&gt;&lt;/sup&gt;</p>\n'],
+    ['<sup onclick="x">e</sup>', '<p>&lt;sup onclick=&quot;x&quot;&gt;e&lt;/sup&gt;</p>\n'],
+    [
+      '<SUP>e</SUP> <script>f</script>',
+      '<p>&lt;SUP&gt;e&lt;/SUP&gt; &lt;script&gt;f&lt;/script&gt;</p>\n',
+    ],
+  ])('escapes %s instead of reading it as a tag', (source, html) => {
+    expect(markdownToHtml(source)).toBe(html)
+  })
+
+  it('reads a megabyte of unclosed sup tags in linear time', () => {
+    const source = 'a <sup>'.repeat(140_000).slice(0, MAX_MARKDOWN_LENGTH)
+    const started = performance.now()
+
+    markdownToHtml(source)
+
+    expect(performance.now() - started).toBeLessThan(2000)
+  })
+
+  it('keeps typed sup tags as text after a round trip', async () => {
+    const editor = await editorWith('<p>&lt;sup&gt;1&lt;/sup&gt;</p>')
+
+    const back = await load(toMarkdown(editor))
+
+    expect(back.getHTML()).toBe('<p>&lt;sup&gt;1&lt;/sup&gt;</p>')
+  })
+
   it('drops formatting Markdown cannot express and turns players into links', async () => {
     const editor = await editorWith(
       '<p><u>altı</u> <span style="color: #ff0000">kırmızı</span></p><div data-embed="youtube" data-id="dQw4w9WgXcQ" data-title="Tanıtım"></div>',
