@@ -1,3 +1,4 @@
+import { defineExtension } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -65,6 +66,18 @@ describe('mountEditor', () => {
     expect(result.getValue()).toBe('<p><strong>c</strong></p>')
     expect(setContent).toHaveBeenCalledTimes(2)
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('never replaces a shared document from the value it is given', async () => {
+    const shared = defineExtension({ name: 'collaboration', defaultOptions: {} })
+    const result = mount({ value: '<p>a</p>', extensions: [...basicExtensions, shared] })
+    const editor = await result.ready
+    const setContent = vi.spyOn(editor, 'setContent')
+
+    result.setValue('<p>older</p>')
+
+    expect(setContent).not.toHaveBeenCalled()
+    expect(result.getValue()).toBe('<p>a</p>')
   })
 
   it('keeps a value and editable state set before the editor is ready', async () => {

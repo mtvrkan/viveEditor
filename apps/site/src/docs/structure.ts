@@ -18,6 +18,7 @@ export type DocKey =
   | 'officePaste'
   | 'comments'
   | 'trackChanges'
+  | 'collaboration'
   | 'mentions'
   | 'emoji'
   | 'math'
@@ -114,6 +115,12 @@ export const DOCS: DocEntry[] = [
     group: 'features',
     icon: 'i-edit',
     slug: { tr: 'degisiklik-izleme', en: 'track-changes' },
+  },
+  {
+    key: 'collaboration',
+    group: 'features',
+    icon: 'i-merge',
+    slug: { tr: 'isbirligi', en: 'collaboration' },
   },
   { key: 'mentions', group: 'extras', icon: 'i-pen', slug: { tr: 'bahsetme', en: 'mentions' } },
   { key: 'emoji', group: 'extras', icon: 'i-gift', slug: { tr: 'emoji', en: 'emoji' } },

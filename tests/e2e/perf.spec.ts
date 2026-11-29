@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { type Browser, expect, type Page, test } from '@playwright/test'
 import {
   articleHtml,
   reviewHtml,
@@ -17,6 +17,13 @@ const BUDGET = {
   panelMs: 1000,
   acceptAllMs: 1000,
 }
+
+const COLLAB_BUDGET = {
+  openMs: 3000,
+  typingP95Ms: 50,
+  remoteP95Ms: 100,
+}
+const REMOTE_EDITS = 30
 
 const SUGGESTIONS = 3000
 const THREADS = 1000
@@ -46,8 +53,22 @@ interface PerfWindow {
     dom: HTMLElement
     focus(): void
     getText(): string
-    commands: { setTextSelection(from: number): boolean; setSuggesting(on: boolean): boolean }
+    setContent(html: string): void
+    getSelection(): { to: number }
+    commands: {
+      setTextSelection(from: number): boolean
+      setSuggesting(on: boolean): boolean
+      selectAll(): boolean
+      insertContent(text: string): boolean
+    }
   }
+  viveCollab?: {
+    status: string
+    synced: boolean
+    access: string | null
+    doc: { on(event: string, listener: (transaction: { origin: unknown }) => void): void }
+  }
+  perfArrivals?: number[]
 }
 
 test.skip(!process.env.PERF, 'set PERF=1 to run the performance budgets')
@@ -305,4 +326,116 @@ test('accepts 3000 suggestions at once within budget', async ({ page }) => {
   report('accept all 3000 suggestions', acceptMs, BUDGET.acceptAllMs)
   expect(changes).toBe(0)
   expect(acceptMs).toBeLessThan(BUDGET.acceptAllMs)
+})
+
+async function openShared(browser: Browser, person: string, document: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage()
+  await page.goto(`/collab.html?as=${person}&doc=${document}`)
+  await page.waitForFunction(() => {
+    const view = window as unknown as PerfWindow
+    return (
+      view.viveEditor !== undefined &&
+      view.viveCollab?.status === 'connected' &&
+      view.viveCollab.synced &&
+      view.viveCollab.access === 'write'
+    )
+  })
+  await openSharedTools(page)
+  return page
+}
+
+async function sharedArticle(browser: Browser): Promise<{ ada: Page; lin: Page; openMs: number }> {
+  const document = `perf-${Date.now().toString(36)}`
+  const ada = await openShared(browser, 'ada', document)
+  await ada.evaluate(
+    (html) => (window as unknown as PerfWindow).viveEditor.setContent(html),
+    articleHtml(),
+  )
+  const linContext = await browser.newContext()
+  const lin = await linContext.newPage()
+  const began = Date.now()
+  await lin.goto(`/collab.html?as=lin&doc=${document}`)
+  await lin.waitForFunction(
+    () => ((window as unknown as PerfWindow).viveEditor?.getText().length ?? 0) > 500_000,
+    undefined,
+    { timeout: 30_000 },
+  )
+  const openMs = Date.now() - began
+  await openSharedTools(lin)
+  return { ada, lin, openMs }
+}
+
+async function openSharedTools(page: Page): Promise<void> {
+  await page.waitForFunction(() => (window as unknown as PerfWindow).viveCollab?.synced === true)
+  await page.evaluate(() => {
+    const view = window as unknown as PerfWindow
+    view.perf = {
+      documentSize: () => {
+        view.viveEditor.commands.selectAll()
+        return view.viveEditor.getSelection().to
+      },
+    } as PerfApi
+  })
+}
+
+test('opens a shared 1 MB article for a second person within budget', async ({ browser }) => {
+  const { lin, openMs } = await sharedArticle(browser)
+
+  report('second person opens a shared 1 MB article', openMs, COLLAB_BUDGET.openMs)
+  expect(await textLength(lin)).toBeGreaterThan(500_000)
+  expect(openMs).toBeLessThan(COLLAB_BUDGET.openMs)
+})
+
+test('keeps typing latency in a shared 1 MB article within budget', async ({ browser }) => {
+  const { ada, lin } = await sharedArticle(browser)
+
+  const p95 = percentile(await typingDurations(lin, 0.5), 95)
+
+  report('typing p95 in a shared 1 MB article', p95, COLLAB_BUDGET.typingP95Ms)
+  await expect
+    .poll(() => ada.evaluate(() => (window as unknown as PerfWindow).viveEditor.getText()))
+    .toContain('hızlı yazı testi')
+  expect(p95).toBeLessThan(COLLAB_BUDGET.typingP95Ms)
+})
+
+test('carries each keystroke to the other person within budget in a shared 1 MB article', async ({
+  browser,
+}) => {
+  const { ada, lin } = await sharedArticle(browser)
+  await lin.evaluate(() => {
+    const view = window as unknown as PerfWindow
+    view.perfArrivals = []
+    view.viveCollab?.doc.on('afterTransactionCleanup', (transaction) => {
+      if (transaction.origin === view.viveCollab) {
+        view.perfArrivals?.push(performance.timeOrigin + performance.now())
+      }
+    })
+  })
+  await ada.evaluate(() => {
+    const view = window as unknown as PerfWindow
+    view.viveEditor.focus()
+    view.viveEditor.commands.setTextSelection(Math.floor(view.perf.documentSize() / 2))
+  })
+
+  const durations: number[] = []
+  for (let index = 0; index < REMOTE_EDITS; index++) {
+    const sent = await ada.evaluate(() => {
+      const at = performance.timeOrigin + performance.now()
+      ;(window as unknown as PerfWindow).viveEditor.commands.insertContent('a')
+      return at
+    })
+    await lin.waitForFunction(
+      (count) => ((window as unknown as PerfWindow).perfArrivals?.length ?? 0) >= count,
+      index + 1,
+    )
+    const arrived = await lin.evaluate(
+      (at) => (window as unknown as PerfWindow).perfArrivals?.[at] ?? 0,
+      index,
+    )
+    durations.push(arrived - sent)
+  }
+
+  const p95 = percentile(durations, 95)
+  report('remote keystroke p95 in a shared 1 MB article', p95, COLLAB_BUDGET.remoteP95Ms)
+  expect(p95).toBeLessThan(COLLAB_BUDGET.remoteP95Ms)
 })

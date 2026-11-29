@@ -1,11 +1,12 @@
 import { resolve } from 'node:path'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig, type UserConfig } from 'vite'
+import { collabDemoPlugin } from './collab-demo.js'
 
 const page = (name: string): string => resolve(import.meta.dirname, `${name}.html`)
 
 const config: UserConfig = defineConfig({
-  plugins: [svelte()],
+  plugins: [svelte(), collabDemoPlugin()],
   resolve: {
     alias: {
       '@viveeditor/angular': resolve(
@@ -27,6 +28,8 @@ const config: UserConfig = defineConfig({
         extras: page('extras'),
         perf: page('perf'),
         review: page('review'),
+        collab: page('collab'),
+        blank: page('blank'),
       },
     },
   },

@@ -1,6 +1,6 @@
 import type { Editor } from '@viveeditor/core'
 import type { CommandAccess } from './commands.js'
-import { h } from './dom.js'
+import { h, uniqueId } from './dom.js'
 import { icon } from './icons.js'
 import type { MenuItem } from './menu.js'
 import { format, type Messages } from './messages.js'
@@ -162,12 +162,14 @@ export function createFileMenu(
   if (options.markdown) accept.push('.md', '.markdown')
   if (options.docx) accept.push('.docx')
   input.accept = accept.join(',')
-  const text = h('p', { class: 've-hint', 'data-tone': 'error' })
+  const text = h('p', { class: 've-hint', 'data-tone': 'error', id: uniqueId('ve-notice-text') })
+  const actions = h('div', { class: 've-notice-actions', hidden: '' })
   const notice = h(
     'div',
     { class: 've-panel ve-notice ve-glass ve-solid', role: 'alert', hidden: '' },
-    [text],
+    [text, actions],
   )
+  let pending: ((confirmed: boolean) => void) | null = null
   let busy = false
   let noticeTimer = 0
   let imported: readonly DocxThread[] = []
@@ -177,8 +179,52 @@ export function createFileMenu(
   const hideNotice = (): void => {
     window.clearTimeout(noticeTimer)
     notice.hidden = true
+    notice.setAttribute('role', 'alert')
+    notice.removeAttribute('aria-labelledby')
     text.replaceChildren()
+    actions.hidden = true
+    actions.replaceChildren()
+    const settle = pending
+    pending = null
+    settle?.(false)
   }
+
+  const isShared = (): boolean => commands.query('collabStatus') !== undefined
+
+  const confirmShared = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      hideNotice()
+      const finish = (confirmed: boolean): void => {
+        if (pending !== resolve) return
+        pending = null
+        hideNotice()
+        resolve(confirmed)
+      }
+      const insert = h('button', { type: 'button', class: 've-primary' }, [
+        messages.fileSharedInsert,
+      ])
+      const cancel = h('button', { type: 'button', class: 've-quiet' }, [messages.imageCropCancel])
+      insert.addEventListener('click', () => finish(true))
+      cancel.addEventListener('click', () => finish(false))
+      pending = resolve
+      status.textContent = ''
+      text.dataset.tone = 'ok'
+      text.replaceChildren(icon('alert'), messages.fileSharedConfirm)
+      actions.replaceChildren(insert, cancel)
+      actions.hidden = false
+      notice.setAttribute('role', 'alertdialog')
+      notice.setAttribute('aria-labelledby', text.id)
+      notice.hidden = false
+      place(notice)
+      insert.focus()
+    })
+
+  notice.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !pending) return
+    event.preventDefault()
+    hideNotice()
+    editor.focus()
+  })
 
   const showNotice = (message: string, tone: 'ok' | 'error'): void => {
     status.textContent = ''
@@ -278,9 +324,14 @@ export function createFileMenu(
   const openFile = async (file: File): Promise<void> => {
     try {
       imported = []
+      const shared = isShared()
+      if (shared && !(await confirmShared())) {
+        if (!editor.isDestroyed) editor.focus()
+        return
+      }
       const html = await readFile(file)
       if (html === null || editor.isDestroyed) return
-      if (!apply(html)) {
+      if (!(shared ? commands.run('insertContent', html) : apply(html))) {
         showError(messages.fileDamaged)
         return
       }
@@ -423,7 +474,7 @@ export function createFileMenu(
     hideNotice,
     destroy: () => {
       controller?.abort()
-      window.clearTimeout(noticeTimer)
+      hideNotice()
       input.removeEventListener('change', onChange)
       input.remove()
       notice.remove()

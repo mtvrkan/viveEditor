@@ -5,6 +5,8 @@ import {
   type CommentAuthor,
   createThreadStore,
   type Thread,
+  type ThreadAction,
+  type ThreadRejectListener,
   type ThreadStore,
 } from '@viveeditor/ext-comments/threads'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -275,6 +277,27 @@ describe('comments panel', () => {
     expect(root.querySelector<HTMLButtonElement>('[data-tool="addComment"]')?.hidden).toBe(true)
   })
 
+  it('keeps the comments button in a read-only editor so readers can open the panel', async () => {
+    const store = createThreadStore([thread('t1')])
+    const { editor, ui, root } = await mount('<p><span data-vive-comment="t1">bir</span></p>', {
+      threads: store,
+    })
+    const comments = root.querySelector<HTMLButtonElement>('[data-tool="comments"]')
+
+    editor.setEditable(false)
+    ui.refresh()
+    openPanel(root)
+
+    expect(root.querySelector<HTMLElement>('.ve-dock')?.hidden).toBe(false)
+    expect(comments?.closest('[hidden]')).toBeNull()
+    const bold = root.querySelector('[data-tool="bold"]')
+    expect(bold).not.toBeNull()
+    expect(bold?.closest('[hidden]')).not.toBeNull()
+    expect(panel(root).hidden).toBe(false)
+    expect(cardTexts(root)).toEqual(['t1 gövde'])
+    expect(byKey(root, 'reply-t1')).toBeNull()
+  })
+
   it('marks comments imported from Word with a Word badge only', async () => {
     const word: CommentAuthor = { id: 'word:Ada Yılmaz', name: 'Ada Yılmaz' }
     const store = createThreadStore([thread('t1', word), thread('t2', BOB)])
@@ -537,5 +560,53 @@ describe('comments panel', () => {
     expect(cards[0]?.querySelector('.ve-review-quote')?.textContent).toBe('bxir')
     expect(cards[0]?.getAttribute('aria-label')).toBe('Yorumlar: bxir')
     expect(cards[1]).toBe(second)
+  })
+})
+
+describe('comments panel with a shared store', () => {
+  function refusing(): { store: ThreadStore; refuse(action: ThreadAction, reason: string): void } {
+    const store = createThreadStore()
+    const listeners = new Set<ThreadRejectListener>()
+    return {
+      store: {
+        ...store,
+        get threads() {
+          return store.threads
+        },
+        onReject(listener) {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      },
+      refuse(action, reason) {
+        for (const listener of listeners) listener(action, reason)
+      },
+    }
+  }
+
+  it('removes the mark of a refused new comment and says why', async () => {
+    const shared = refusing()
+    const { editor, root } = await mount('<p>Merhaba dünya</p>', { threads: shared.store })
+    addFromSelection(editor, root, 1, 8, 'Not')
+    const [created] = shared.store.threads
+    if (!created) throw new Error('not created')
+    shared.store.load([])
+
+    shared.refuse({ type: 'create', thread: created }, 'forbidden')
+
+    expect(editor.getHTML()).toBe('<p>Merhaba dünya</p>')
+    expect(root.querySelector('.ve-review .ve-hint')?.textContent).toBe('Yorum kaydedilemedi.')
+  })
+
+  it('announces a busy refusal while the panel is closed', async () => {
+    const shared = refusing()
+    const { root } = await mount('<p>Merhaba</p>', { threads: shared.store })
+    const status = root.querySelector<HTMLElement>('.ve-sr[role="status"]')
+
+    shared.refuse({ type: 'resolve', threadId: 't1', resolved: true }, 'busy')
+
+    expect(status?.textContent).toBe(
+      'Çok sayıda yorum gönderiliyor. Biraz bekleyip yeniden deneyin.',
+    )
   })
 })

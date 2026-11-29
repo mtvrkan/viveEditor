@@ -175,6 +175,7 @@ interface ExtensionConfig<Options> {
   inputRules?(context: ExtensionContext<Options>): InputRule[];
   plugins?(context: ExtensionContext<Options>): Plugin[];
   replacesHistory?: boolean;
+  isRemoteTransaction?(transaction: Transaction): boolean;
   pausesInputRules?(state: EditorState, context: ExtensionContext<Options>): boolean;
   transformTransaction?(transaction: Transaction, state: EditorState, context: ExtensionContext<Options>): Transaction | null | undefined;
 }
@@ -198,6 +199,9 @@ export declare class ViveEditorError extends Error {
     cause?: unknown;
   });
 }
+export declare function createSchema(extensions: readonly Extension[]): Schema;
+export declare const FINGERPRINT_VERSION = 1;
+export declare function schemaFingerprint(schema: Schema): Promise<string>;
 export declare function markInputRule(pattern: RegExp, markType: MarkType): InputRule;
 export declare function textInputRule(pattern: RegExp, replacement: string): InputRule;
 export declare function cleanPastedHtml(html: string): string;

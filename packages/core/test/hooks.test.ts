@@ -3,11 +3,13 @@ import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  createSchema,
   defineExtension,
   Editor,
   type EditorEventMap,
   isRemote,
   REMOTE_META,
+  schemaFingerprint,
   ViveEditorError,
 } from '../src/index.js'
 
@@ -116,6 +118,71 @@ describe('isRemote', () => {
     editor.commands.insertText('b')
 
     expect(listener).toHaveBeenCalledWith({ editor, remote: false })
+  })
+})
+
+describe('isRemoteTransaction', () => {
+  const ORIGIN = 'testRemoteOrigin'
+  const Remote = defineExtension({
+    name: 'remoteOrigin',
+    defaultOptions: {},
+    isRemoteTransaction: (transaction) => transaction.getMeta(ORIGIN) === true,
+  })
+
+  it('lets an extension mark its own transactions as remote', async () => {
+    const changes: boolean[] = []
+    const editor = await mount({ extensions: [Remote], content: '<p>a</p>' })
+    editor.on('change', ({ remote }) => changes.push(remote))
+
+    dispatch(editor, (transaction) => transaction.insertText('b', 1).setMeta(ORIGIN, true))
+    dispatch(editor, (transaction) => transaction.insertText('c', 1))
+
+    expect(changes).toEqual([true, false])
+    expect(isRemote(viewOf(editor).state.tr.setMeta(ORIGIN, true))).toBe(true)
+  })
+
+  it('skips transformers for transactions an extension marks as remote', async () => {
+    const transform = vi.fn(() => null)
+    const Transformer = defineExtension({
+      name: 'transformer',
+      defaultOptions: {},
+      transformTransaction: transform,
+    })
+    const editor = await mount({ extensions: [Remote, Transformer], content: '<p>a</p>' })
+
+    dispatch(editor, (transaction) => transaction.insertText('b', 1).setMeta(ORIGIN, true))
+
+    expect(transform).not.toHaveBeenCalled()
+  })
+})
+
+describe('createSchema', () => {
+  const Note = defineExtension({
+    name: 'note',
+    defaultOptions: {},
+    nodes: () => ({
+      note: { group: 'block', content: 'text*', attrs: { tone: { default: 'info' } } },
+    }),
+  })
+
+  it('builds the same schema an editor would use without a document', async () => {
+    const editor = await mount({ extensions: [Note] })
+    const schema = createSchema([Note])
+
+    expect(Object.keys(schema.nodes)).toEqual(Object.keys(editor.schema.nodes))
+    expect(Object.keys(schema.marks)).toEqual(Object.keys(editor.schema.marks))
+  })
+
+  it('gives equal schemas the same fingerprint and a changed schema another one', async () => {
+    const first = await schemaFingerprint(createSchema([Note]))
+    const second = await schemaFingerprint(createSchema([Note]))
+    const changed = await schemaFingerprint(createSchema([Note.configure({})]))
+    const other = await schemaFingerprint(createSchema([]))
+
+    expect(first).toMatch(/^[0-9a-f]{64}$/)
+    expect(second).toBe(first)
+    expect(changed).toBe(first)
+    expect(other).not.toBe(first)
   })
 })
 

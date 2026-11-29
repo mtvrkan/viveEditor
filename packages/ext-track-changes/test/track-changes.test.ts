@@ -123,6 +123,26 @@ describe('typing while suggesting', () => {
     expect(editor.getHTML()).toBe('<p>axb</p>')
   })
 
+  it('types plain text inside another person’s suggestion while suggesting is off', async () => {
+    const editor = await mount(`<p>a${ins('b1', 'xyz', BORA)}b</p>`, { suggesting: false })
+    editor.commands.setTextSelection(4)
+
+    type(editor, 'Q')
+
+    expect(editor.getText()).toBe('axyQzb')
+    expect(editor.query.changes().map((change) => change.inserted)).toEqual(['xyz'])
+    expect(editor.getHTML()).toContain('xy</ins>Q<ins')
+  })
+
+  it('keeps your own suggestion around what you type inside it while suggesting is off', async () => {
+    const editor = await mount(`<p>a${ins('a1', 'xyz')}b</p>`, { suggesting: false })
+    editor.commands.setTextSelection(4)
+
+    type(editor, 'Q')
+
+    expect(editor.query.changes().map((change) => change.inserted)).toEqual(['xyQz'])
+  })
+
   it('types Markdown shortcut characters plainly instead of losing them', async () => {
     const editor = await mount('<p></p>')
     editor.commands.setTextSelection(1)

@@ -44,12 +44,13 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown -c tsdown.addons.config.ts && tsdown && cat ../core/style.css ../ui/style.css ../ext-task-list/style.css ../ext-code-block/style.css ../ext-table/style.css ../ext-search/style.css ../ext-image/style.css ../ext-embed/style.css ../ext-comments/style.css ../ext-track-changes/style.css style.css > dist/viveeditor.css",
+    "build": "tsdown -c tsdown.addons.config.ts && tsdown && cat ../core/style.css ../ui/style.css ../ext-task-list/style.css ../ext-code-block/style.css ../ext-table/style.css ../ext-search/style.css ../ext-image/style.css ../ext-embed/style.css ../ext-comments/style.css ../ext-track-changes/style.css ../collab/style.css style.css > dist/viveeditor.css",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "size": "size-limit"
   },
   "dependencies": {
+    "@viveeditor/collab": "workspace:^",
     "@viveeditor/core": "workspace:^",
     "@viveeditor/docx": "workspace:^",
     "@viveeditor/ext-basic": "workspace:^",
@@ -81,13 +82,13 @@
     {
       "name": "viveeditor (CDN script, everything included)",
       "path": "dist/viveeditor.classic.iife.js",
-      "limit": "138.7 KB",
+      "limit": "141.3 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.markdown add-on (loaded on first use)",
       "path": "dist/viveeditor.markdown.iife.js",
-      "limit": "52.1 KB",
+      "limit": "43.8 KB",
       "rolldown": false
     },
     {
@@ -105,13 +106,19 @@
     {
       "name": "viveeditor.review add-on (loaded when a threads field is set)",
       "path": "dist/viveeditor.review.iife.js",
-      "limit": "11.3 KB",
+      "limit": "11.32 KB",
+      "rolldown": false
+    },
+    {
+      "name": "viveeditor.collab add-on (loaded when a textarea has data-collab-token-url)",
+      "path": "dist/viveeditor.collab.iife.js",
+      "limit": "40.8 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.css",
       "path": "dist/viveeditor.css",
-      "limit": "10 KB",
+      "limit": "10.5 KB",
       "rolldown": false
     }
   ],

@@ -49,8 +49,11 @@ export function mountEditor(host: HTMLElement, options: MountOptions = {}): Edit
   let applying = false
   let applied: { input: string; output: string } | null = null
   const unsubscribers: Array<() => void> = []
+  const shared =
+    options.extensions?.some((extension) => extension.name === 'collaboration') ?? false
 
   const apply = (target: Editor, html: string): void => {
+    if (shared) return
     const current = htmlOf(target)
     if (html === current || (applied?.input === html && applied.output === current)) return
     applying = true

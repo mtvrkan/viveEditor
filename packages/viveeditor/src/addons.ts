@@ -1,12 +1,24 @@
+import type { CollabProvider, createCollabProvider, followCollabUser } from '@viveeditor/collab'
+import type { createSharedThreads } from '@viveeditor/collab/threads'
+import type { Extension } from '@viveeditor/core'
 import type { createThreadStore } from '@viveeditor/ext-comments/threads'
 import type { DocxModule, MarkdownModule, PanelKit } from '@viveeditor/ui'
+import type { collabPresence } from '@viveeditor/ui/collab'
 import type { commentsPanel } from '@viveeditor/ui/review'
 
-export type AddonName = 'markdown' | 'docx' | 'panels' | 'review'
+export type AddonName = 'markdown' | 'docx' | 'panels' | 'review' | 'collab'
 
 export interface ReviewKit {
   commentsPanel: typeof commentsPanel
   createThreadStore: typeof createThreadStore
+}
+
+export interface CollabKit {
+  collaboration(provider: CollabProvider): Extension
+  collabPresence: typeof collabPresence
+  createCollabProvider: typeof createCollabProvider
+  createSharedThreads: typeof createSharedThreads
+  followCollabUser: typeof followCollabUser
 }
 
 export interface AddonModules {
@@ -14,6 +26,7 @@ export interface AddonModules {
   docx: DocxModule
   panels: PanelKit
   review: ReviewKit
+  collab: CollabKit
 }
 
 export type AddonErrorCode = 'ADDON_UNAVAILABLE' | 'ADDON_FAILED'
@@ -64,6 +77,7 @@ const FILES = new Map<string, string>([
   ['docx', 'viveeditor.docx.iife.js'],
   ['panels', 'viveeditor.panels.iife.js'],
   ['review', 'viveeditor.review.iife.js'],
+  ['collab', 'viveeditor.collab.iife.js'],
 ])
 export const ADDON_MEMBERS: {
   readonly [Name in AddonName]: readonly (keyof AddonModules[Name] & string)[]
@@ -87,6 +101,13 @@ export const ADDON_MEMBERS: {
     'documentMessages',
   ],
   review: ['commentsPanel', 'createThreadStore'],
+  collab: [
+    'collaboration',
+    'collabPresence',
+    'createCollabProvider',
+    'createSharedThreads',
+    'followCollabUser',
+  ],
 }
 const DEFAULT_TIMEOUT = 30_000
 const INTEGRITY = /^sha384-[A-Za-z0-9+/]{64}$/

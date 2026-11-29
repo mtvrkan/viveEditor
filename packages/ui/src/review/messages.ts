@@ -34,6 +34,7 @@ export interface ReviewMessages {
   reopened: string
   removed: string
   readOnly: string
+  busy: string
   count: string
   review: string
   closeReview: string
@@ -95,6 +96,7 @@ export const REVIEW_MESSAGES: Record<Locale, ReviewMessages> = {
     reopened: 'Yorum yeniden açıldı',
     removed: 'Yorum silindi',
     readOnly: 'Yorumlar yalnızca okunabilir.',
+    busy: 'Çok sayıda yorum gönderiliyor. Biraz bekleyip yeniden deneyin.',
     count: '{count} açık yorum',
     review: 'İnceleme',
     closeReview: 'İnceleme panelini kapat',
@@ -155,6 +157,7 @@ export const REVIEW_MESSAGES: Record<Locale, ReviewMessages> = {
     reopened: 'Comment reopened',
     removed: 'Comment deleted',
     readOnly: 'Comments are read-only.',
+    busy: 'Too many comments are being sent. Wait a moment and try again.',
     count: '{count} open comments',
     review: 'Review',
     closeReview: 'Close the review panel',

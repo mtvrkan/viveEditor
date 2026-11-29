@@ -128,6 +128,22 @@ test.describe('site docs', () => {
     expect(csp).toEqual([])
   })
 
+  for (const path of ['/en/docs/collaboration/', '/dokumantasyon/isbirligi/'])
+    test(`${path} links to sections that exist`, async ({ page }) => {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const targets = await page
+        .locator('main a[href*="#"]')
+        .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))
+      expect(targets.length).toBeGreaterThan(0)
+
+      for (const target of targets) {
+        const url = new URL(target)
+        await page.goto(url.pathname)
+        await expect(page.locator(`[id="${decodeURIComponent(url.hash.slice(1))}"]`)).toHaveCount(1)
+      }
+    })
+
   test('serves a Markdown copy next to each page', async ({ request }) => {
     const response = await request.get(`${SITE}/llms.txt`)
 
@@ -138,7 +154,7 @@ test.describe('site docs', () => {
 
 test.describe('site accessibility', () => {
   for (const theme of ['light', 'dark'] as const)
-    for (const path of ['/', '/tr/', '/en/docs/'])
+    for (const path of ['/', '/tr/', '/en/docs/', '/en/docs/collaboration/'])
       test(`${path} passes WCAG 2.2 AA in the ${theme} theme`, async ({ page }) => {
         await page.goto(`${path}?theme=${theme}&still`)
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

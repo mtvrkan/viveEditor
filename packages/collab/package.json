@@ -1,0 +1,111 @@
+{
+  "name": "@viveeditor/collab",
+  "version": "0.1.0",
+  "description": "Real-time collaboration for viveEditor: a Yjs binding, a provider for @viveeditor/collab-server, presence and shared comment threads.",
+  "license": "MIT",
+  "keywords": [
+    "viveeditor",
+    "rich-text-editor",
+    "prosemirror",
+    "collaboration",
+    "yjs",
+    "realtime"
+  ],
+  "homepage": "https://github.com/mtvrkan/viveeditor/tree/main/packages/collab#readme",
+  "bugs": {
+    "url": "https://github.com/mtvrkan/viveeditor/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mtvrkan/viveeditor.git",
+    "directory": "packages/collab"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "import": "./dist/protocol.js"
+    },
+    "./threads": {
+      "types": "./dist/threads.d.ts",
+      "import": "./dist/threads.js"
+    },
+    "./style.css": "./style.css"
+  },
+  "files": [
+    "dist",
+    "style.css"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "size": "size-limit"
+  },
+  "peerDependencies": {
+    "@viveeditor/core": "workspace:^",
+    "@viveeditor/ext-comments": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@viveeditor/ext-comments": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "lib0": "~0.2.120",
+    "prosemirror-model": "^1.25.12",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.42.7",
+    "y-indexeddb": "~9.0.12",
+    "y-prosemirror": "~1.3.7",
+    "y-protocols": "~1.0.7",
+    "yjs": "~13.6.33"
+  },
+  "devDependencies": {
+    "@size-limit/preset-small-lib": "^14.3.0",
+    "@viveeditor/core": "workspace:*",
+    "@viveeditor/ext-basic": "workspace:*",
+    "@viveeditor/ext-comments": "workspace:*",
+    "@viveeditor/ext-track-changes": "workspace:*",
+    "jsdom": "^30.1.3",
+    "size-limit": "^14.3.0",
+    "tsdown": "0.23.1",
+    "vitest": "^5.0.5"
+  },
+  "size-limit": [
+    {
+      "name": "@viveeditor/collab",
+      "path": "dist/index.js",
+      "ignore": [
+        "@viveeditor/core",
+        "prosemirror-model",
+        "prosemirror-state",
+        "prosemirror-view",
+        "y-indexeddb"
+      ],
+      "limit": "36 KB"
+    },
+    {
+      "name": "@viveeditor/collab/threads",
+      "path": "dist/threads.js",
+      "ignore": [
+        "@viveeditor/ext-comments"
+      ],
+      "limit": "0.85 KB"
+    }
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

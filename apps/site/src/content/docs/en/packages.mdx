@@ -2,7 +2,7 @@
 key: packages
 title: Packages
 description: Every viveEditor package, what it does, which entry points it has and where its public API report lives.
-updated: 2026-11-01
+updated: 2026-11-29
 ---
 
 viveEditor is split into small packages so you load only what you use. This page lists every package, what it does and its extra entry points. The public API of each npm package is recorded in the [`api/` folder](https://github.com/mtvrkan/viveeditor/tree/main/api) of the repository.
@@ -55,6 +55,17 @@ Templates and the AI assistant need no extension package; they are UI plugins in
 
 The File menu receives them as loader functions, so they download only when used.
 
+## Review and collaboration
+
+| Package | What it does |
+| --- | --- |
+| `@viveeditor/ext-comments` | Comment anchors in the text and a checked thread store kept next to the HTML |
+| `@viveeditor/ext-track-changes` | Suggestion mode with accept and reject per author |
+| `@viveeditor/collab` | Live shared editing, cursors and a provider for the collaboration server |
+| `@viveeditor/collab-server` | Self-hosted WebSocket collaboration server for Node |
+
+Comments and track changes are in the CDN script; their panel and live collaboration load as add-ons. See [Comments](/en/docs/comments/), [Track changes](/en/docs/track-changes/) and [Real-time collaboration](/en/docs/collaboration/).
+
 ## Framework components
 
 | Package | What it does |
@@ -89,6 +100,10 @@ Some packages have more than one entry, so heavy or page-side code stays out of 
 - `@viveeditor/ext-footnote/render`: `renderFootnotes()` for published pages.
 - `@viveeditor/markdown/paste`: `MarkdownPaste`.
 - `@viveeditor/element/define`: registers `<vive-editor>`.
+- `@viveeditor/ui/review`: `commentsPanel` and the suggestions tab.
+- `@viveeditor/ui/collab`: `collabPresence`, the people button for shared documents.
+- `@viveeditor/ext-comments/threads`: `createThreadStore`, `cleanThreads` and `reconcileThreads`.
+- `@viveeditor/collab/threads`: `createSharedThreads`, comments shared through the collaboration server.
 - `@viveeditor/emoji-data/en`: the English emoji list.
 
 Packages that need layout ship a `style.css` export; the list is on [Installation](/en/docs/installation/).

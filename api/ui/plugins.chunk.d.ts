@@ -85,6 +85,7 @@ interface UiPluginHost {
 interface UiPluginInstance {
   slash?: readonly SlashEntry[];
   bubble?: readonly HTMLButtonElement[];
+  toolbar?: readonly HTMLButtonElement[];
   handleKey?(event: KeyboardEvent): boolean;
   update?(focused: boolean): void;
   tools?: Readonly<Record<string, (anchor: HTMLElement) => void>>;

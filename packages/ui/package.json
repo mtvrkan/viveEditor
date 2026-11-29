@@ -40,6 +40,10 @@
       "types": "./dist/review/index.d.ts",
       "import": "./dist/review/index.js"
     },
+    "./collab": {
+      "types": "./dist/collab/index.d.ts",
+      "import": "./dist/collab/index.js"
+    },
     "./panels": {
       "types": "./dist/panel-kit.d.ts",
       "import": "./dist/panel-kit.js"
@@ -96,7 +100,7 @@
         "@viveeditor/core",
         "./panel-kit.js"
       ],
-      "limit": "27.8 KB"
+      "limit": "28.2 KB"
     },
     {
       "name": "@viveeditor/ui panels (loaded on first panel open)",
@@ -120,7 +124,15 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "9.8 KB"
+      "limit": "9.92 KB"
+    },
+    {
+      "name": "@viveeditor/ui/collab",
+      "path": "dist/collab/index.js",
+      "ignore": [
+        "@viveeditor/core"
+      ],
+      "limit": "3.3 KB"
     }
   ],
   "engines": {

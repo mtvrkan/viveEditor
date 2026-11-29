@@ -77,6 +77,7 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
     groups: tools,
     createButton: (tool) => createToolButton(tool, messages),
     blockButton: block.available ? block.button : null,
+    extra: plugins.toolbar(),
     listen,
     onEscape: returnToEditor,
   })
@@ -253,9 +254,10 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
     status,
   )
 
-  const autosave = options.autosave
-    ? createAutosave(editor, { onError: report, ...options.autosave })
-    : null
+  const autosave =
+    options.autosave && commands.query('collabStatus') === undefined
+      ? createAutosave(editor, { onError: report, ...options.autosave })
+      : null
   const draftBar = autosave
     ? createDraftBar(autosave, messages, locale, host.announce, returnToEditor)
     : null
@@ -266,6 +268,7 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
   }
 
   let focused = false
+  let readOnly = false
 
   const updateTools = (): void => {
     syncToolButtons([...toolbar.toolButtons(), ...bubble.buttons], toolById, editor, commands)
@@ -277,9 +280,12 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
 
   const refresh = (): void => {
     if (editor.isDestroyed) return
-    if (dock.hidden === editor.isEditable) {
+    const shown = editor.isEditable || toolbar.readableTools
+    if (dock.hidden === shown || readOnly === editor.isEditable) {
       if (!editor.isEditable) source.close()
-      dock.hidden = !editor.isEditable
+      readOnly = !editor.isEditable
+      toolbar.setReadOnly(readOnly)
+      dock.hidden = !shown
       layout.relayout(true)
     }
     updateTools()

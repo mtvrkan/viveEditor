@@ -35,7 +35,7 @@ Clean when you save, and print stored HTML through a cleaning helper too, so row
 
 ### The CDN script and its add-ons
 
-The CDN script loads four add-ons on first use from its own folder: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js` and `viveeditor.review.iife.js`. Each one is checked against a `sha384` fingerprint built into the main script.
+The CDN script loads five add-ons on first use from its own folder: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` and `viveeditor.collab.iife.js`. Each one is checked against a `sha384` fingerprint built into the main script. Live collaboration also needs `connect-src` for the collaboration server's `wss://` address; the token address must be on the page's own origin.
 
 - `script-src` must allow the folder that holds the scripts, for example `https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/` with your exact version.
 - If you use a `nonce`, put it on the main script. It is copied to the add-ons.

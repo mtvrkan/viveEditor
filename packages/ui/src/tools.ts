@@ -20,6 +20,7 @@ export interface ToolSpec {
   popup?: 'menu' | 'dialog'
   enabledQuery?: string
   plugin?: boolean
+  readOnly?: boolean
 }
 
 export interface BlockSpec {
@@ -70,6 +71,7 @@ export const TOOL_GROUPS: readonly (readonly ToolSpec[])[] = [
       glyphTag: 'b',
       shortcut: 'Mod-B',
       narrow: true,
+      narrowCollapse: 5,
     },
     {
       id: 'italic',
@@ -80,6 +82,7 @@ export const TOOL_GROUPS: readonly (readonly ToolSpec[])[] = [
       glyphTag: 'i',
       shortcut: 'Mod-I',
       narrow: true,
+      narrowCollapse: 4,
     },
     {
       id: 'underline',
@@ -317,6 +320,7 @@ export const TOOL_GROUPS: readonly (readonly ToolSpec[])[] = [
       collapse: 2,
       narrowCollapse: 0,
       plugin: true,
+      readOnly: true,
     },
     {
       id: 'suggest',
@@ -420,7 +424,7 @@ export const TOOL_CATEGORIES: readonly ToolCategory[] = [
   {
     label: 'categoryFormat',
     icon: 'formatPainter',
-    tools: ['underline', 'strike', 'code', 'clearFormatting', 'formatPainter'],
+    tools: ['bold', 'italic', 'underline', 'strike', 'code', 'clearFormatting', 'formatPainter'],
   },
   {
     label: 'categoryLists',

@@ -79,6 +79,7 @@ export interface ExtensionConfig<Options> {
   inputRules?(context: ExtensionContext<Options>): InputRule[]
   plugins?(context: ExtensionContext<Options>): Plugin[]
   replacesHistory?: boolean
+  isRemoteTransaction?(transaction: Transaction): boolean
   pausesInputRules?(state: EditorState, context: ExtensionContext<Options>): boolean
   transformTransaction?(
     transaction: Transaction,

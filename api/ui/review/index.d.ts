@@ -35,6 +35,7 @@ interface ReviewMessages {
   reopened: string;
   removed: string;
   readOnly: string;
+  busy: string;
   count: string;
   review: string;
   closeReview: string;

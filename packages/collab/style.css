@@ -1,0 +1,42 @@
+.vive-content .ve-collab-caret {
+  position: relative;
+  margin-inline: -1px;
+  border-inline-start: 2px solid var(--ve-collab-color, #6b7280);
+  word-break: normal;
+  pointer-events: none;
+}
+
+.vive-content .ve-collab-name {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: -2px;
+  padding: 0 4px;
+  border-radius: 3px 3px 3px 0;
+  background: var(--ve-collab-color, #6b7280);
+  color: var(--ve-collab-text, #fff);
+  font:
+    600 11px / 1.5 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.vive-content .ve-collab-selection {
+  background: color-mix(in srgb, var(--ve-collab-color, #6b7280) 25%, transparent);
+}
+
+@media (forced-colors: active) {
+  .vive-content .ve-collab-caret {
+    border-inline-start-color: Highlight;
+  }
+
+  .vive-content .ve-collab-name {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .vive-content .ve-collab-selection {
+    background: Highlight;
+  }
+}

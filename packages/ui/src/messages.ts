@@ -106,6 +106,8 @@ export interface Messages {
   fileLoadFailed: string
   fileImagesDropped: string
   fileContentDropped: string
+  fileSharedConfirm: string
+  fileSharedInsert: string
   fileSaveFailed: string
   filePrintFailed: string
   findLabel: string
@@ -418,6 +420,9 @@ const tr: Messages = {
   fileLoadFailed: 'Dönüştürücü yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.',
   fileImagesDropped: 'Dosya açıldı, ancak {count} görsel eklenemedi.',
   fileContentDropped: 'Dosya açıldı; desteklenmeyen bazı içerikler atlandı.',
+  fileSharedConfirm:
+    'Bu belge paylaşılıyor. Dosyanın içeriği herkes için imlecin olduğu yere eklensin mi?',
+  fileSharedInsert: 'Ekle',
   fileSaveFailed: 'Dosya kaydedilemedi.',
   filePrintFailed: 'Yazdırma başlatılamadı.',
   findLabel: 'Bul',
@@ -727,6 +732,9 @@ const en: Messages = {
   fileLoadFailed: 'The converter could not be loaded. Check your connection and try again.',
   fileImagesDropped: 'The file was opened, but {count} images could not be added.',
   fileContentDropped: 'The file was opened; some unsupported content was left out.',
+  fileSharedConfirm:
+    'This document is shared. Insert the file’s content at the cursor for everyone?',
+  fileSharedInsert: 'Insert',
   fileSaveFailed: 'The file could not be saved.',
   filePrintFailed: 'Printing could not start.',
   findLabel: 'Find',

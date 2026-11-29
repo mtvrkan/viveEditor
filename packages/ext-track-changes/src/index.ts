@@ -15,7 +15,7 @@ import {
 import type { EditorView } from 'prosemirror-view'
 import { changesAt, indexChanges, resolveChanges, type TrackedChange } from './changes.js'
 import { BREAK_ATTRIBUTE, type ChangeTypes, changeTypes, DELETION, INSERTION } from './structure.js'
-import { isAnnotationOnly, stripChanges, suggest } from './suggest.js'
+import { dropInheritedChanges, isAnnotationOnly, stripChanges, suggest } from './suggest.js'
 import {
   type ChangeAttrs,
   type ChangeAuthor,
@@ -292,7 +292,7 @@ export const TrackChanges: Extension<TrackChangesOptions> = defineExtension<Trac
   transformTransaction: (transaction, state, { schema, options }) => {
     const track = readState(state)
     const tracking = track.suggesting && track.user !== null
-    if (!transaction.docChanged || (!tracking && !options.locked)) return null
+    if (!transaction.docChanged) return null
     if (
       metaOf(transaction) ||
       transaction.getMeta('addToHistory') === false ||
@@ -301,6 +301,7 @@ export const TrackChanges: Extension<TrackChangesOptions> = defineExtension<Trac
       return null
     }
     const types = typesFor(schema, options)
+    if (!tracking && !options.locked) return dropInheritedChanges(transaction, types, track.user)
     if (isAnnotationOnly(transaction, types)) return null
     if (!tracking || !track.user) return refuse(state)
     try {

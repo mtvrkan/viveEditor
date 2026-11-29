@@ -27,6 +27,7 @@ export interface UiPluginHost {
 export interface UiPluginInstance {
   slash?: readonly SlashEntry[]
   bubble?: readonly HTMLButtonElement[]
+  toolbar?: readonly HTMLButtonElement[]
   handleKey?(event: KeyboardEvent): boolean
   update?(focused: boolean): void
   tools?: Readonly<Record<string, (anchor: HTMLElement) => void>>
@@ -40,6 +41,7 @@ export type UiPlugin = (host: UiPluginHost) => UiPluginInstance
 export interface PluginSet {
   slash(): SlashEntry[]
   bubble(): HTMLButtonElement[]
+  toolbar(): HTMLButtonElement[]
   isOpen(): boolean
   handleKey(event: KeyboardEvent): boolean
   update(focused: boolean): void
@@ -80,6 +82,7 @@ export function startPlugins(
     threads: () => documentThreads,
     slash: () => instances.flatMap((plugin) => plugin.slash ?? []),
     bubble: () => instances.flatMap((plugin) => plugin.bubble ?? []),
+    toolbar: () => instances.flatMap((plugin) => plugin.toolbar ?? []),
     isOpen: () => instances.some((plugin) => guard(false, () => plugin.isOpen?.() ?? false)),
     handleKey: (event) =>
       instances.some((plugin) => guard(false, () => plugin.handleKey?.(event) ?? false)),

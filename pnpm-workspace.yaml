@@ -6,3 +6,6 @@ minimumReleaseAge: 10080
 
 onlyBuiltDependencies:
   - "@biomejs/biome"
+
+overrides:
+  lib0: ~0.2.120

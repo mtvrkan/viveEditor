@@ -1,5 +1,5 @@
 import type { Mark, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
-import { type Command, EditorState, type Transaction } from 'prosemirror-state'
+import { type Command, EditorState, Plugin, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { parseContent, SCHEMA_VERSION } from './content.js'
 import { ViveEditorError } from './errors.js'
@@ -18,6 +18,21 @@ import { serializeHtml } from './html.js'
 import { plainTextPaste } from './paste.js'
 import { isRemote } from './remote.js'
 import { withKeptSpaces } from './whitespace.js'
+
+function readOnlyState(): Plugin {
+  return new Plugin({
+    view(view) {
+      const sync = (): void => {
+        const value = String(!view.editable)
+        if (view.dom.getAttribute('aria-readonly') !== value) {
+          view.dom.setAttribute('aria-readonly', value)
+        }
+      }
+      sync()
+      return { update: sync }
+    },
+  })
+}
 
 export interface JSONMark {
   type: string
@@ -100,10 +115,11 @@ export class Editor {
     this.transformers = resolved.transformers
     const state = EditorState.create({
       doc: parseContent(this.schema, options.content),
-      plugins: [plainTextPaste(), ...resolved.plugins],
+      plugins: [plainTextPaste(), readOnlyState(), ...resolved.plugins],
     })
     this.lastDoc = state.doc
     this.editable = options.editable ?? true
+    const editor = this
     this.view = new EditorView(element, {
       state,
       editable: () => this.editable,
@@ -113,7 +129,9 @@ export class Editor {
         'aria-multiline': 'true',
         'aria-label': options.label ?? 'Rich text editor',
       },
-      dispatchTransaction: (transaction) => this.dispatch(transaction),
+      dispatchTransaction(this: EditorView, transaction) {
+        editor.dispatch(transaction, this)
+      },
       handleDOMEvents: {
         focus: (_view, event) => {
           this.events.emit('focus', { editor: this, event })
@@ -345,19 +363,18 @@ export class Editor {
     return command(this.view.state, this.view.dispatch, this.view)
   }
 
-  private dispatch(incoming: Transaction): void {
-    const transaction = this.transform(incoming)
-    const state = this.view.state.apply(transaction)
-    this.view.updateState(state)
+  private dispatch(incoming: Transaction, view: EditorView): void {
+    if (this.destroyed || view.isDestroyed) return
+    const transaction = this.transform(incoming, view.state)
+    view.updateState(view.state.apply(transaction))
     if (transaction.docChanged) {
       this.events.emit('change', { editor: this, remote: isRemote(transaction) })
     }
     this.events.emit('update', { editor: this })
   }
 
-  private transform(transaction: Transaction): Transaction {
+  private transform(transaction: Transaction, state: EditorState): Transaction {
     if (this.transformers.length === 0 || isRemote(transaction)) return transaction
-    const { state } = this.view
     let current = transaction
     for (const transformer of this.transformers) {
       if (!current.docChanged) break

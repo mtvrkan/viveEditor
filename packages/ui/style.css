@@ -827,6 +827,13 @@ i.ve-glyph {
   margin: 0;
 }
 
+.ve-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 .ve-measure .ve-eyebrow {
   padding: 0;
 }
@@ -2451,4 +2458,148 @@ div.ve-review-quote {
       var(--ve-insertion-line, hsl(140 60% 36%)) 50%
     )
     1;
+}
+
+.ve-presence {
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ve-avatars {
+  display: inline-flex;
+}
+
+.ve-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ve-avatar, var(--ve-muted));
+  color: var(--ve-avatar-text, var(--ve-fg));
+  box-shadow: 0 0 0 2px var(--ve-card);
+  font: 600 11px / 1 var(--ve-ui);
+}
+
+.ve-avatar::before {
+  content: attr(data-initial);
+}
+
+.ve-avatars > .ve-avatar + .ve-avatar {
+  margin-inline-start: -4px;
+}
+
+.ve-avatar-compact,
+.ve-root[data-size="narrow"] .ve-avatars > .ve-avatar:not(:first-child, .ve-avatar-compact) {
+  display: none;
+}
+
+.ve-root[data-size="narrow"] .ve-avatar-compact {
+  display: inline-flex;
+}
+
+.ve-avatar-more {
+  background: var(--ve-muted);
+  color: var(--ve-muted-fg);
+}
+
+.ve-presence-state:empty {
+  display: none;
+}
+
+.ve-presence[data-state="connecting"] .ve-presence-state,
+.ve-presence[data-state="read"] .ve-presence-state {
+  color: var(--ve-muted-fg);
+}
+
+.ve-presence:is([data-state="offline"], [data-state="too-large"]) .ve-presence-state {
+  color: var(--ve-warn);
+}
+
+.ve-presence:is([data-state="denied"], [data-state="reset"]) .ve-presence-state {
+  color: var(--ve-danger);
+}
+
+.ve-presence:is(
+    [data-state="offline"],
+    [data-state="too-large"],
+    [data-state="denied"],
+    [data-state="reset"]
+  )
+  .ve-avatars
+  > .ve-avatar {
+  background: color-mix(in srgb, var(--ve-avatar, var(--ve-muted)) 25%, var(--ve-card));
+  color: var(--ve-fg);
+}
+
+.ve-root[data-size="narrow"] .ve-presence-state {
+  display: none;
+}
+
+.ve-presence-panel {
+  width: min(280px, calc(100% - 16px));
+}
+
+.ve-presence-retry {
+  margin-top: 10px;
+}
+
+.ve-presence-retry[hidden] {
+  display: none;
+}
+
+.ve-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ve-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 8px;
+}
+
+.ve-person-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ve-person-you {
+  color: var(--ve-muted-fg);
+  font-size: 13px;
+}
+
+@media (forced-colors: active) {
+  .ve-avatar {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+.ve-root[data-size="narrow"] .ve-presence:not([data-state="connected"])::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ve-muted-fg);
+}
+
+.ve-root[data-size="narrow"]
+  .ve-presence:is([data-state="offline"], [data-state="too-large"])::after {
+  box-sizing: border-box;
+  border: 2px solid var(--ve-warn);
+  background: transparent;
+}
+
+.ve-root[data-size="narrow"] .ve-presence:is([data-state="denied"], [data-state="reset"])::after {
+  background: var(--ve-danger);
 }

@@ -51,6 +51,42 @@ export function isAnnotationOnly(transaction: Transaction, types: ChangeTypes): 
 export const isChangeType = (type: MarkType, types: ChangeTypes): boolean =>
   type === types.insertion || type === types.deletion
 
+export function dropInheritedChanges(
+  transaction: Transaction,
+  types: ChangeTypes,
+  user: ChangeAuthor | null,
+): Transaction | null {
+  if (transaction.getMeta('uiEvent') === 'drop') return null
+  const doc = transaction.doc
+  const removals: [number, number, Mark][] = []
+  transaction.mapping.maps.forEach((map, index) => {
+    const before = transaction.docs[index]
+    const later = transaction.mapping.slice(index + 1)
+    if (!before) return
+    map.forEach((oldStart, _oldEnd, newStart, newEnd) => {
+      const from = later.map(newStart, 1)
+      const to = later.map(newEnd, -1)
+      if (to <= from) return
+      const around = before.resolve(oldStart).marks()
+      const foreign = around.filter(
+        (mark) => isChangeType(mark.type, types) && mark.attrs.author !== user?.id,
+      )
+      if (foreign.length === 0) return
+      doc.nodesBetween(from, to, (node, pos) => {
+        if (!node.isInline) return true
+        for (const mark of foreign) {
+          if (mark.isInSet(node.marks)) {
+            removals.push([Math.max(pos, from), Math.min(pos + node.nodeSize, to), mark])
+          }
+        }
+        return false
+      })
+    })
+  })
+  for (const [from, to, mark] of removals) transaction.removeMark(from, to, mark)
+  return removals.length > 0 ? transaction : null
+}
+
 function stripFragment(fragment: Fragment, types: ChangeTypes): Fragment {
   const nodes: ProseMirrorNode[] = []
   let changed = false

@@ -1,4 +1,4 @@
-import { Editor, REMOTE_META } from '@viveeditor/core'
+import { defineExtension, Editor, REMOTE_META } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type AutosaveOptions, createAutosave, createUI, type EditorUI } from '../src/index.js'
@@ -201,5 +201,28 @@ describe('autosave to a server', () => {
     expect(leave.defaultPrevented).toBe(true)
     expect(onError).toHaveBeenCalledWith(new Error('offline'))
     expect(ui.autosave?.status()).toBe('error')
+  })
+})
+
+describe('autosave in a shared document', () => {
+  it('keeps no draft and shows no draft bar when collaboration is on', async () => {
+    const Shared = defineExtension({
+      name: 'sharedDocument',
+      defaultOptions: {},
+      queries: () => ({ collabStatus: () => 'connected' }) as never,
+    })
+    localStorage.setItem(KEY, JSON.stringify({ version: 1, content: '<p>eski</p>', time: 1 }))
+    const root = document.createElement('div')
+    document.body.append(root)
+    const editor = await Editor.create(root, { extensions: [...basicExtensions, Shared] })
+    const ui = createUI(editor, { locale: 'tr', panels: panelKit, autosave: { key: 'post-1' } })
+    mounted.push({ editor, ui })
+
+    type(editor, 'yeni')
+    vi.advanceTimersByTime(5000)
+
+    expect(ui.autosave).toBeNull()
+    expect(root.querySelector('.ve-draft')).toBeNull()
+    expect(localStorage.getItem(KEY)).toContain('eski')
   })
 })

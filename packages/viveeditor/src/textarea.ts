@@ -1,5 +1,6 @@
 import { Editor, type EditorOptions } from '@viveeditor/core'
 import { createUI, type EditorUI, resolveLocale, type UiOptions } from '@viveeditor/ui'
+import { prepareCollab } from './collab.js'
 import { dropInDefaults } from './defaults.js'
 import { type ClassicSuggestions, classicPreset } from './presets.js'
 import { prepareReview } from './review.js'
@@ -78,25 +79,47 @@ async function createTextareaEditor(
   const label = options.label ?? labelFor(textarea)
   const defaults = dropInDefaults()
   const locale = uiOptions ? uiOptions.locale : undefined
-  const reviewing = uiOptions === false ? null : prepareReview(textarea, defaults.review)
+  const setup = await prepareCollab(textarea, defaults.collab)
+  const collab = setup === 'failed' ? null : setup
+  const reviewing =
+    uiOptions === false
+      ? null
+      : prepareReview(
+          textarea,
+          defaults.review,
+          collab ? { store: () => collab.sharedThreads() } : null,
+        )
   let editor: Editor
   try {
     editor = await Editor.create(container, {
-      extensions: classicPreset(locale, {
-        ...(defaults.markdown ? { markdown: defaults.markdown } : {}),
-        suggestions: suggestionsFor(textarea),
-      }),
+      extensions: [
+        ...classicPreset(locale, {
+          ...(defaults.markdown ? { markdown: defaults.markdown } : {}),
+          suggestions: suggestionsFor(textarea),
+        }),
+        ...(collab ? [collab.extension] : []),
+      ],
       ...editorOptions,
       ...(label === undefined ? {} : { label }),
       content: textarea.value,
-      editable: (options.editable ?? true) && !textarea.disabled && !textarea.readOnly,
+      editable:
+        (options.editable ?? true) &&
+        !textarea.disabled &&
+        !textarea.readOnly &&
+        setup !== 'failed',
     })
   } catch (error) {
     container.remove()
     ;(await reviewing)?.destroy()
+    collab?.destroy()
     throw error
   }
+  collab?.follow(editor)
   const review = await reviewing
+  const plugins = [
+    ...(review ? [review.plugin] : []),
+    ...(collab && uiOptions !== false ? [collab.presence] : []),
+  ]
 
   const files =
     textarea.dataset.files === 'false'
@@ -106,16 +129,25 @@ async function createTextareaEditor(
   const draftKey = textarea.dataset.autosave
   const autosave =
     (uiOptions ? uiOptions.autosave : undefined) ?? (draftKey ? { key: draftKey } : undefined)
-  const ui =
-    uiOptions === false
-      ? null
-      : createUI(editor, {
-          ...uiOptions,
-          ...(files === undefined ? {} : { files }),
-          ...(panels === undefined ? {} : { panels }),
-          ...(autosave === undefined ? {} : { autosave }),
-          ...(review ? { plugins: [...(uiOptions?.plugins ?? []), review.plugin] } : {}),
-        })
+  let ui: EditorUI | null
+  try {
+    ui =
+      uiOptions === false
+        ? null
+        : createUI(editor, {
+            ...uiOptions,
+            ...(files === undefined ? {} : { files }),
+            ...(panels === undefined ? {} : { panels }),
+            ...(autosave === undefined ? {} : { autosave }),
+            ...(plugins.length > 0 ? { plugins: [...(uiOptions?.plugins ?? []), ...plugins] } : {}),
+          })
+  } catch (error) {
+    review?.destroy()
+    editor.destroy()
+    collab?.destroy()
+    container.remove()
+    throw error
+  }
   const wasRequired = textarea.required
   const wasHidden = textarea.hidden
   textarea.required = false
@@ -220,8 +252,10 @@ async function createTextareaEditor(
   }
   const onReset = (): void => {
     setTimeout(() => {
-      editor.setContent(textarea.defaultValue)
-      review?.reset()
+      if (!collab) {
+        editor.setContent(textarea.defaultValue)
+        review?.reset()
+      }
       clearInvalid()
     })
   }
@@ -259,6 +293,7 @@ async function createTextareaEditor(
       ui?.destroy()
       review?.destroy()
       editor.destroy()
+      collab?.destroy()
       error.remove()
       notice.remove()
       container.remove()

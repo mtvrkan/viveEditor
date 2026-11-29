@@ -9,6 +9,7 @@ export interface ToolbarOptions {
   groups: readonly (readonly ToolSpec[])[]
   createButton: (tool: ToolSpec) => HTMLButtonElement
   blockButton: HTMLButtonElement | null
+  extra: readonly HTMLButtonElement[]
   listen: Listen
   onEscape: () => void
 }
@@ -25,7 +26,9 @@ export interface Toolbar {
   focusTarget(): HTMLButtonElement | undefined
   isCollapsed(id: string): boolean
   hasOverflow(): boolean
+  readonly readableTools: boolean
   setNarrow(narrow: boolean): void
+  setReadOnly(readOnly: boolean): void
 }
 
 export function createToolbar(options: ToolbarOptions): Toolbar {
@@ -50,20 +53,23 @@ export function createToolbar(options: ToolbarOptions): Toolbar {
   const toolGroups = options.groups
     .filter((list) => list.length > 0)
     .map((list) => group(list.map(options.createButton)))
+  const blockGroup = options.blockButton ? group([options.blockButton]) : null
   const moreGroup = group([moreButton])
   const moreTools = options.groups.flat().filter((tool) => !tool.narrow)
   const pill = h(
     'div',
     { class: 've-pill ve-glass', role: 'toolbar', 'aria-label': messages.toolbar },
     [
-      options.blockButton ? group([options.blockButton]) : null,
+      blockGroup,
       ...toolGroups,
       moreGroup,
+      options.extra.length > 0 ? group(options.extra, ' ve-group-extra') : null,
       group([countButton], ' ve-group-count'),
     ],
   )
   const dock = h('div', { class: 've-dock' }, [pill])
   let rovingIndex = 0
+  let readOnly = false
 
   const items = (): HTMLButtonElement[] =>
     [...pill.querySelectorAll<HTMLButtonElement>('button')].filter(
@@ -89,6 +95,7 @@ export function createToolbar(options: ToolbarOptions): Toolbar {
     for (const element of toolGroups) {
       element.hidden = [...element.children].every((child) => (child as HTMLElement).hidden)
     }
+    if (blockGroup) blockGroup.hidden = readOnly
   }
 
   const overflowing = (): boolean => pill.scrollWidth > pill.clientWidth + 1
@@ -101,11 +108,12 @@ export function createToolbar(options: ToolbarOptions): Toolbar {
 
   const setNarrow = (narrow: boolean): void => {
     for (const button of toolButtons()) {
-      button.hidden = narrow && toolById.get(button.dataset.tool ?? '')?.narrow === false
+      const tool = toolById.get(button.dataset.tool ?? '')
+      button.hidden = (readOnly && tool?.readOnly !== true) || (narrow && tool?.narrow === false)
     }
     syncGroups()
-    moreGroup.hidden = !narrow || moreTools.length === 0
-    if (overflowing()) {
+    moreGroup.hidden = readOnly || !narrow || moreTools.length === 0
+    if (!readOnly && overflowing()) {
       const ranked = narrow ? narrowRankOf : rankOf
       const candidates = toolButtons()
         .filter((button) => !button.hidden && ranked(button) !== undefined)
@@ -157,6 +165,12 @@ export function createToolbar(options: ToolbarOptions): Toolbar {
     focusTarget: () => items()[rovingIndex],
     isCollapsed,
     hasOverflow: () => !moreGroup.hidden,
+    readableTools:
+      options.extra.length > 0 ||
+      toolButtons().some((button) => toolById.get(button.dataset.tool ?? '')?.readOnly === true),
     setNarrow,
+    setReadOnly: (next) => {
+      readOnly = next
+    },
   }
 }

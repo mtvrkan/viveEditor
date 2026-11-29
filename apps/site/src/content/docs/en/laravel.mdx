@@ -2,7 +2,7 @@
 key: laravel
 title: Laravel
 description: Add viveEditor to Laravel with a Blade component, local editor files, the @viveHtml directive and the ViveHtml cast for clean HTML.
-updated: 2026-11-26
+updated: 2026-11-29
 faq:
   - q: Does the Laravel package load anything from a CDN?
     a: No. The editor files are published to your own public/vendor/viveeditor folder and served from there.
@@ -126,6 +126,22 @@ $withEmbeds = ViveEditor::sanitize($html, ['embeds' => true]);
 ```
 
 `ViveEditor::sanitize()` and `@viveHtml` throw `Viveeditor\Sanitizer\SanitizeException` for HTML that is too large or too complex. See [Server sanitizing](/en/docs/server-sanitizing/) for the limits.
+
+## Collaboration
+
+The component passes `data-collab-document` and `data-collab-token-url` to the textarea, so a Blade form can open a [shared document](/en/docs/collaboration/). The collaboration server itself is the Node package `@viveeditor/collab-server`; run it next to your Laravel app behind TLS.
+
+```blade
+<x-viveeditor::editor name="body" :value="$post->body"
+  threads-name="threads" :user="['id' => $user->public_id, 'name' => $user->name]"
+  data-collab-document="post-{{ $post->id }}"
+  data-collab-token-url="{{ url('/collab-token') }}" />
+```
+
+- Serve the token address from a Laravel route behind your `auth` middleware. Decide the document, access and moderator rights from your own policies for `$request->user()`, and answer `401` or `403` when they may not open it.
+- The editor sends `POST` with a JSON body and your session cookie, but no CSRF token, so Laravel would answer `419`. Leave only this route out of CSRF checks in `bootstrap/app.php` with `$middleware->validateCsrfTokens(except: ['collab-token'])`, and check in the route instead that `Sec-Fetch-Site` is `same-origin` and `Content-Type` is `application/json`.
+- Sign the token with the scheme your server's `authenticate` hook checks, and answer with `Cache-Control: private, no-store`. The [collaboration page](/en/docs/collaboration/#tokens) lists the rules.
+- In a shared document the hidden threads field is not written and resetting the form does not replace the shared text. Keep saving the posted HTML through `ViveHtml` as before; the collaboration server keeps its own copy through `store`.
 
 ## Configuration
 

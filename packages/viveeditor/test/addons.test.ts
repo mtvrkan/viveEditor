@@ -8,7 +8,13 @@ import {
 
 const CDN = 'https://cdn.example.test/viveeditor@1.2.3/dist/'
 const hash = (letter: string): string => `sha384-${letter.repeat(64)}`
-const INTEGRITY = { markdown: hash('M'), docx: hash('D'), panels: hash('P'), review: hash('R') }
+const INTEGRITY = {
+  markdown: hash('M'),
+  docx: hash('D'),
+  panels: hash('P'),
+  review: hash('R'),
+  collab: hash('C'),
+}
 const markdownApi = { markdownToHtml: () => '<p></p>', toMarkdown: () => '' }
 
 let running: Element | null = null
@@ -205,7 +211,13 @@ describe('createAddonLoader', () => {
 
   it('refuses to load without a well-formed integrity hash', async () => {
     const addons = loader({
-      integrity: { markdown: '', docx: 'sha384-short', panels: hash('P'), review: hash('R') },
+      integrity: {
+        markdown: '',
+        docx: 'sha384-short',
+        panels: hash('P'),
+        review: hash('R'),
+        collab: hash('C'),
+      },
     })
 
     const errors = await Promise.all([

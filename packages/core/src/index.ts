@@ -42,6 +42,8 @@ export {
   type QueryName,
   type QueryRegistry,
 } from './extension.js'
+export { createSchema } from './extension-manager.js'
+export { FINGERPRINT_VERSION, schemaFingerprint } from './fingerprint.js'
 export { markInputRule, textInputRule } from './input-rules.js'
 export { cleanPastedHtml } from './paste.js'
 export { isRemote, REMOTE_META } from './remote.js'

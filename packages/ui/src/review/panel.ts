@@ -917,6 +917,19 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       confirming = confirming && threads.get(confirming) ? confirming : null
       render(true)
     })
+    const stopRejects = threads.onReject?.((action, reason) => {
+      if (action.type === 'create' && !threads.get(action.thread.id) && editor.isEditable) {
+        commands.run('removeComment', action.thread.id)
+      }
+      const text =
+        reason === 'read-only'
+          ? messages.readOnly
+          : reason === 'busy'
+            ? messages.busy
+            : messages.refused
+      if (open) say(text, 'error')
+      else host.announce(text)
+    })
 
     const syncActive = (focused: boolean): void => {
       if (!focused) return
@@ -982,6 +995,7 @@ export function commentsPanel(options: CommentsPanelOptions): UiPlugin {
       isOpen: () => panel.contains(document.activeElement),
       destroy: () => {
         unsubscribe()
+        stopRejects?.()
         viewport.removeEventListener('resize', relayout)
         root.classList.remove('ve-review-wide')
         panel.remove()

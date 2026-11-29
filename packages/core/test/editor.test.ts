@@ -1,3 +1,5 @@
+import { Plugin } from 'prosemirror-state'
+import type { EditorView } from 'prosemirror-view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineExtension, Editor, SCHEMA_VERSION, ViveEditorError } from '../src/index.js'
 import { TestMarks } from './fixtures.js'
@@ -56,6 +58,31 @@ describe('Editor.create', () => {
     expect(surface?.getAttribute('role')).toBe('textbox')
     expect(surface?.getAttribute('aria-label')).toBe('Makale içeriği')
     expect(editor.isEditable).toBe(true)
+  })
+
+  it('tells assistive technology when the surface becomes read-only and editable again', async () => {
+    const editor = await mount({ editable: false })
+    const surface = document.querySelector('.vive-content')
+    const before = surface?.getAttribute('aria-readonly')
+
+    editor.setEditable(true)
+
+    expect(before).toBe('true')
+    expect(surface?.getAttribute('aria-readonly')).toBe('false')
+  })
+
+  it('leaves the surface untouched when an update keeps it editable, so a pending mark survives', async () => {
+    const editor = await mount({ content: '<p>metin</p>' })
+    const surface = document.querySelector('.vive-content') as HTMLElement
+    const watcher = new MutationObserver(() => undefined)
+    watcher.observe(surface, { attributes: true, attributeFilter: ['aria-readonly'] })
+
+    editor.setContent('<p>başka metin</p>')
+    const records = watcher.takeRecords()
+    watcher.disconnect()
+
+    expect(records).toHaveLength(0)
+    expect(surface.getAttribute('aria-readonly')).toBe('false')
   })
 })
 
@@ -452,6 +479,28 @@ describe('events and lifecycle', () => {
     expect(editor.getHTML()).toBe('<p>saklı</p>')
     expect(() => editor.setContent('<p>x</p>')).toThrow(ViveEditorError)
     expect(document.querySelector('.vive-content')).toBeNull()
+  })
+
+  it('ignores a transaction a plugin dispatches after destroy', async () => {
+    let captured: EditorView | null = null
+    const Late = defineExtension({
+      name: 'late',
+      defaultOptions: {},
+      plugins: () => [
+        new Plugin({
+          view(view) {
+            captured = view
+            return {}
+          },
+        }),
+      ],
+    })
+    const editor = await mount({ content: '<p>a</p>', extensions: [TestMarks, Late] })
+    editor.destroy()
+    const view = captured as unknown as EditorView
+
+    expect(() => view.dispatch(view.state.tr.insertText('b', 1))).not.toThrow()
+    expect(editor.getHTML()).toBe('<p>a</p>')
   })
 })
 

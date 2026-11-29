@@ -40,12 +40,14 @@ export type ThreadAction = {
   threadId: string;
 };
 export type ThreadListener = (threads: readonly Thread[], action: ThreadAction | null) => void;
+export type ThreadRejectListener = (action: ThreadAction, reason: string) => void;
 export interface ThreadStore {
   readonly threads: readonly Thread[];
   get(id: string): Thread | undefined;
   load(value: unknown): void;
   apply(action: ThreadAction): boolean;
   subscribe(listener: ThreadListener): () => void;
+  onReject?(listener: ThreadRejectListener): () => void;
   toJSON(): Thread[];
 }
 export interface ThreadLimits {
@@ -59,6 +61,7 @@ export interface ThreadLimits {
 export declare const THREAD_LIMITS: ThreadLimits;
 export declare function isCommentId(value: unknown): value is string;
 export declare function createCommentId(): string;
+export declare function cleanAuthor(value: unknown): CommentAuthor | null;
 export declare function cleanComment(value: unknown): ThreadComment | null;
 export declare function cleanThread(value: unknown): Thread | null;
 export declare function cleanThreads(value: unknown): Thread[];

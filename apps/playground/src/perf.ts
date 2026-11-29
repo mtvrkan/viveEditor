@@ -44,10 +44,8 @@ const ui = createUI(editor, {
 })
 const loadMs = (await nextPaint()) - started
 
-const toolbarButton = (name: string): HTMLButtonElement | undefined =>
-  [...document.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')].find(
-    (button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name,
-  )
+const toolbarTool = (id: string): HTMLButtonElement | null =>
+  document.querySelector<HTMLButtonElement>(`.ve-dock [data-tool="${id}"]`)
 
 const paste = (html: string): Promise<number> =>
   timed(() => {
@@ -82,7 +80,7 @@ Object.assign(window, {
     paste,
     refreshTimes,
     changeCount: () => editor.query.changes().length,
-    openPanelMs: () => timed(() => toolbarButton('Yorumlar')?.click()),
+    openPanelMs: () => timed(() => toolbarTool('comments')?.click()),
     acceptAllMs: () => timed(() => editor.commands.acceptAllChanges()),
     markdownMs: () => timed(() => toMarkdown(editor)),
     docxMs: () => timed(() => exportDocx(editor)),

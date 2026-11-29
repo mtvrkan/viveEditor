@@ -27,12 +27,15 @@ export type ThreadAction =
 
 export type ThreadListener = (threads: readonly Thread[], action: ThreadAction | null) => void
 
+export type ThreadRejectListener = (action: ThreadAction, reason: string) => void
+
 export interface ThreadStore {
   readonly threads: readonly Thread[]
   get(id: string): Thread | undefined
   load(value: unknown): void
   apply(action: ThreadAction): boolean
   subscribe(listener: ThreadListener): () => void
+  onReject?(listener: ThreadRejectListener): () => void
   toJSON(): Thread[]
 }
 
@@ -133,7 +136,7 @@ function cleanTime(value: unknown): string | null {
   return valid ? (value as string) : null
 }
 
-function cleanAuthor(value: unknown): CommentAuthor | null {
+export function cleanAuthor(value: unknown): CommentAuthor | null {
   if (!isRecord(value)) return null
   const id = cleanText(value.id, THREAD_LIMITS.authorId, false)
   const name = cleanText(value.name, THREAD_LIMITS.authorName, false)

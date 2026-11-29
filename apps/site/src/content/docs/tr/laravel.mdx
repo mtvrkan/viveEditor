@@ -2,7 +2,7 @@
 key: laravel
 title: Laravel
 description: viveEditor'ü Laravel'e Blade bileşeni, yerel editör dosyaları, @viveHtml yönergesi ve temiz HTML için ViveHtml cast ile ekleyin.
-updated: 2026-11-26
+updated: 2026-11-29
 faq:
   - q: Laravel paketi bir CDN'den bir şey yüklüyor mu?
     a: Hayır. Editör dosyaları kendi public/vendor/viveeditor klasörünüze yayımlanır ve oradan sunulur.
@@ -126,6 +126,22 @@ $withEmbeds = ViveEditor::sanitize($html, ['embeds' => true]);
 ```
 
 `ViveEditor::sanitize()` ve `@viveHtml`, çok büyük ya da çok karmaşık HTML için `Viveeditor\Sanitizer\SanitizeException` fırlatır. Sınırlar için [Sunucuda temizleme](/dokumantasyon/sunucuda-temizleme/) sayfasına bakın.
+
+## Gerçek zamanlı işbirliği
+
+Bileşen `data-collab-document` ve `data-collab-token-url` özniteliklerini textarea'ya aktarır; böylece bir Blade formu [paylaşılan bir belge](/dokumantasyon/isbirligi/) açabilir. İşbirliği sunucusunun kendisi Node paketi `@viveeditor/collab-server`'dır; onu Laravel uygulamanızın yanında, TLS arkasında çalıştırın.
+
+```blade
+<x-viveeditor::editor name="body" :value="$post->body"
+  threads-name="threads" :user="['id' => $user->public_id, 'name' => $user->name]"
+  data-collab-document="post-{{ $post->id }}"
+  data-collab-token-url="{{ url('/collab-token') }}" />
+```
+
+- Token adresini `auth` ara katmanının arkasındaki bir Laravel rotasından verin. Belgeye, izne ve moderatörlüğe `$request->user()` için kendi politikalarınızla karar verin; kişi belgeyi açamıyorsa `401` ya da `403` döndürün.
+- Editör JSON gövdeli bir `POST` isteğini oturum çerezinizle gönderir ama CSRF tokenı göndermez; bu yüzden Laravel `419` döndürür. `bootstrap/app.php` içinde `$middleware->validateCsrfTokens(except: ['collab-token'])` ile yalnızca bu rotayı CSRF denetiminin dışında bırakın; rotada da `Sec-Fetch-Site` değerinin `same-origin`, `Content-Type` değerinin `application/json` olduğunu denetleyin.
+- Tokenı sunucunuzun `authenticate` kancasının denetlediği yöntemle imzalayın ve `Cache-Control: private, no-store` ile yanıt verin. Kurallar [işbirliği sayfasında](/dokumantasyon/isbirligi/#tokenlar).
+- Paylaşılan belgede gizli yorum alanı yazılmaz ve formu sıfırlamak paylaşılan metnin yerine geçmez. Gönderilen HTML'i eskisi gibi `ViveHtml` ile kaydedin; işbirliği sunucusu kendi kopyasını `store` ile tutar.
 
 ## Ayarlar
 

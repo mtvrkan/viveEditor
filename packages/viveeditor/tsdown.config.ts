@@ -44,6 +44,7 @@ const config: UserConfig[] = defineConfig([
         docx: integrity('viveeditor.docx.iife.js'),
         panels: integrity('viveeditor.panels.iife.js'),
         review: integrity('viveeditor.review.iife.js'),
+        collab: integrity('viveeditor.collab.iife.js'),
       }),
     },
     clean: false,

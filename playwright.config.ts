@@ -20,6 +20,7 @@ export default defineConfig({
     {
       command:
         'pnpm build && pnpm --filter @viveeditor/playground preview --port 4173 --strictPort',
+      env: { VIVE_COLLAB_DEMO: 'e2e' },
       url: 'http://localhost:4173',
       reuseExistingServer: !process.env.CI,
     },

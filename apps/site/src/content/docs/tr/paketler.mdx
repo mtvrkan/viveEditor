@@ -2,7 +2,7 @@
 key: packages
 title: Paketler
 description: viveEditor'ün tüm paketleri, ne işe yaradıkları, hangi giriş noktalarını sundukları ve genel API raporlarının yeri.
-updated: 2026-11-01
+updated: 2026-11-29
 ---
 
 viveEditor küçük paketlere bölünmüştür; yalnızca kullandığınızı yüklersiniz. Bu sayfada her paketi, ne yaptığını ve ek giriş noktalarını bulacaksınız. Her npm paketinin genel API'si deponun [`api/` klasöründe](https://github.com/mtvrkan/viveeditor/tree/main/api) kayıtlıdır.
@@ -55,6 +55,17 @@ Bunlar CDN betiğinde yoktur. Menüleri ve panelleri `@viveeditor/ui/extras` sa�
 
 Dosya menüsü bunları yükleyici fonksiyon olarak alır; yalnızca kullanıldıklarında indirilirler.
 
+## İnceleme ve işbirliği
+
+| Paket | Ne yapar |
+| --- | --- |
+| `@viveeditor/ext-comments` | Metindeki yorum işaretleri ve HTML'in yanında tutulan, denetlenen yorum deposu |
+| `@viveeditor/ext-track-changes` | Yazara göre kabul ve ret içeren öneri modu |
+| `@viveeditor/collab` | Canlı ortak düzenleme, imleçler ve işbirliği sunucusu için bir sağlayıcı |
+| `@viveeditor/collab-server` | Node için kendi barındırdığınız WebSocket işbirliği sunucusu |
+
+Yorumlar ve değişiklik izleme CDN betiğinin içindedir; paneli ve canlı işbirliği ek dosya olarak yüklenir. Bkz. [Yorumlar](/dokumantasyon/yorumlar/), [Değişiklik izleme](/dokumantasyon/degisiklik-izleme/) ve [Gerçek zamanlı işbirliği](/dokumantasyon/isbirligi/).
+
 ## Çerçeve bileşenleri
 
 | Paket | Ne yapar |
@@ -89,6 +100,10 @@ Bazı paketlerin birden fazla girişi vardır; böylece ağır kod ya da yalnız
 - `@viveeditor/ext-footnote/render`: yayın sayfaları için `renderFootnotes()`.
 - `@viveeditor/markdown/paste`: `MarkdownPaste`.
 - `@viveeditor/element/define`: `<vive-editor>` öğesini kaydeder.
+- `@viveeditor/ui/review`: `commentsPanel` ve öneriler sekmesi.
+- `@viveeditor/ui/collab`: paylaşılan belgeler için kişiler düğmesi `collabPresence`.
+- `@viveeditor/ext-comments/threads`: `createThreadStore`, `cleanThreads` ve `reconcileThreads`.
+- `@viveeditor/collab/threads`: işbirliği sunucusu üzerinden paylaşılan yorumlar için `createSharedThreads`.
 - `@viveeditor/emoji-data/en`: İngilizce emoji listesi.
 
 Yerleşim kuralı gereken paketler bir `style.css` dosyası da sunar; liste [Kurulum](/dokumantasyon/kurulum/) sayfasında.

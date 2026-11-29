@@ -107,6 +107,8 @@ interface Messages {
   fileLoadFailed: string;
   fileImagesDropped: string;
   fileContentDropped: string;
+  fileSharedConfirm: string;
+  fileSharedInsert: string;
   fileSaveFailed: string;
   filePrintFailed: string;
   findLabel: string;

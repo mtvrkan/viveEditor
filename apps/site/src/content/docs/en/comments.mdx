@@ -2,7 +2,7 @@
 key: comments
 title: Comments
 description: Let writers comment on a selection, reply, resolve threads and keep the comments when saving as Word, with the thread data stored next to the HTML.
-updated: 2026-11-26
+updated: 2026-11-29
 faq:
   - q: Are the comments stored inside the HTML?
     a: Only the place each comment refers to is stored in the HTML, as a span with the comment id. The comment text, authors and replies are stored separately as JSON.
@@ -23,6 +23,7 @@ Comments are part of the one-script build. With npm you add the extension and th
 - In the panel you can reply, edit or delete your own comments, resolve a thread and open it again.
 - Placing the cursor in commented text highlights its thread.
 - Comments can overlap and can stretch across paragraphs.
+- In a read-only editor the toolbar keeps only the comments tool, so readers can open the panel and read the threads.
 
 ## One-script build
 
@@ -159,3 +160,4 @@ Without the comments panel, opening a Word file leaves its comments out. With np
 - [Open, save and print](/en/docs/open-save-print/)
 - [Server sanitizing](/en/docs/server-sanitizing/)
 - [Laravel](/en/docs/laravel/)
+- [Real-time collaboration](/en/docs/collaboration/)

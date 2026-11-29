@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>viveEditor — Ortak çalışma</title>
+  </head>
+  <body>
+    <main class="page page-wide">
+      <header class="site">
+        <strong>Ortak çalışma (React)</strong>
+        <nav aria-label="Kişi seç" class="people">
+          <a href="?as=ada">Ada</a>
+          <a href="?as=lin">Lin</a>
+          <a href="?as=okur">Okur (salt okunur)</a>
+        </nav>
+      </header>
+      <p class="hint">Bu sayfayı iki sekmede farklı kişilerle açın; yazılanlar, imleçler ve yorumlar anında eşitlenir.</p>
+      <div id="editor" data-testid="collab-editor"></div>
+      <h2 class="output-title">Bağlantı</h2>
+      <pre class="output" data-testid="collab-status" aria-live="polite"></pre>
+    </main>
+    <script type="module" src="/src/collab.ts"></script>
+  </body>
+</html>

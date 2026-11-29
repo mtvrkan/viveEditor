@@ -219,6 +219,55 @@ describe('file menu', () => {
   })
 })
 
+describe('File menu in a shared document', () => {
+  const Shared = defineExtension({
+    name: 'sharedDocument',
+    defaultOptions: {},
+    queries: () => ({ collabStatus: () => 'connected' }) as never,
+  })
+  const extensions = [...basicExtensions, ...listExtensions, Shared]
+
+  it('asks first and then inserts the file at the cursor for everyone', async () => {
+    const { editor, root } = await mount({}, '<p>var</p>', extensions)
+    await choose(root, new File(['bir\n\niki'], 'not.txt'))
+    const question = notice(root)?.textContent
+
+    notice(root)?.querySelector<HTMLButtonElement>('.ve-primary')?.click()
+
+    await vi.waitFor(() => expect(editor.getHTML()).toBe('<p>bir</p><p>iki</p><p>var</p>'))
+    expect(question).toContain('Bu belge paylaşılıyor')
+    expect(notice(root)).toBeNull()
+  })
+
+  it('names the question as an alert dialog and goes back to an alert afterwards', async () => {
+    const { root } = await mount({}, '<p>var</p>', extensions)
+    await choose(root, new File(['bir'], 'not.txt'))
+    const asked = root.querySelector<HTMLElement>('.ve-notice')
+    const role = asked?.getAttribute('role')
+    const name = document.getElementById(asked?.getAttribute('aria-labelledby') ?? '')?.textContent
+
+    asked?.querySelector<HTMLButtonElement>('.ve-quiet')?.click()
+
+    expect(role).toBe('alertdialog')
+    expect(name).toContain('Bu belge paylaşılıyor')
+    expect(asked?.getAttribute('role')).toBe('alert')
+    expect(asked?.hasAttribute('aria-labelledby')).toBe(false)
+  })
+
+  it('keeps the document when the question is cancelled or dismissed with Escape', async () => {
+    const { editor, root } = await mount({}, '<p>var</p>', extensions)
+    await choose(root, new File(['bir'], 'not.txt'))
+    notice(root)?.querySelector<HTMLButtonElement>('.ve-quiet')?.click()
+    await choose(root, new File(['iki'], 'not.txt'))
+
+    notice(root)?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(editor.getHTML()).toBe('<p>var</p>')
+    expect(notice(root)).toBeNull()
+  })
+})
+
 describe('Word tracked changes in the File menu', () => {
   const Suggestions = defineExtension({
     name: 'suggestions',

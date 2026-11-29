@@ -2,6 +2,7 @@ import { type AddonName, createAddonLoader, previousRegistrar } from './addons.j
 import { setDropInDefaults } from './defaults.js'
 import { upgradeAll } from './textarea.js'
 
+export * from '@viveeditor/core/prosemirror'
 export * from './index.js'
 
 declare const __VIVE_VERSION__: string
@@ -25,6 +26,7 @@ setDropInDefaults({
   markdown: () => addons.load('markdown'),
   panels: () => addons.load('panels'),
   review: () => addons.load('review'),
+  collab: () => addons.load('collab'),
 })
 
 function start(): void {

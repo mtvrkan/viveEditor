@@ -21,6 +21,7 @@ import type {
   GlobalAttributes,
   QueryFactory,
 } from './extension.js'
+import { addRemoteCheck } from './remote.js'
 
 export type TransactionTransformer = (
   transaction: Transaction,
@@ -249,7 +250,21 @@ function pausable(plugin: Plugin, pausers: readonly ((state: EditorState) => boo
   return plugin
 }
 
-export function resolveExtensions(extensions: readonly Extension[]): ResolvedExtensions {
+function schemaOf(all: readonly Extension[]): Schema {
+  const nodes: Record<string, NodeSpec> = {}
+  const marks: Record<string, MarkSpec> = {}
+  for (const extension of all) {
+    mergeSpecs(nodes, extension.config.nodes?.(extension.options), extension.name)
+    mergeSpecs(marks, extension.config.marks?.(extension.options), extension.name)
+  }
+  for (const extension of all) {
+    const groups = extension.config.attributes?.(extension.options)
+    if (groups) applyGlobalAttributes(nodes, marks, groups, extension.name)
+  }
+  return buildSchema(nodes, marks)
+}
+
+function withBase(extensions: readonly Extension[]): Extension[] {
   const replacesHistory = extensions.some((extension) => extension.config.replacesHistory === true)
   const all: Extension[] = [
     ...(replacesHistory ? [] : [BaseHistory as Extension]),
@@ -266,18 +281,19 @@ export function resolveExtensions(extensions: readonly Extension[]): ResolvedExt
     }
     names.add(extension.name)
   }
+  return all
+}
 
-  const nodes: Record<string, NodeSpec> = {}
-  const marks: Record<string, MarkSpec> = {}
+export function createSchema(extensions: readonly Extension[]): Schema {
+  return schemaOf(withBase(extensions))
+}
+
+export function resolveExtensions(extensions: readonly Extension[]): ResolvedExtensions {
+  const all = withBase(extensions)
   for (const extension of all) {
-    mergeSpecs(nodes, extension.config.nodes?.(extension.options), extension.name)
-    mergeSpecs(marks, extension.config.marks?.(extension.options), extension.name)
+    if (extension.config.isRemoteTransaction) addRemoteCheck(extension.config.isRemoteTransaction)
   }
-  for (const extension of all) {
-    const groups = extension.config.attributes?.(extension.options)
-    if (groups) applyGlobalAttributes(nodes, marks, groups, extension.name)
-  }
-  const schema = buildSchema(nodes, marks)
+  const schema = schemaOf(all)
 
   const ordered = [...all].sort((a, b) => b.priority - a.priority)
   const commands = new Map<string, CommandFactory>()

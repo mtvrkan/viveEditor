@@ -16,6 +16,8 @@
     "@angular/forms": "22.2.3",
     "@angular/platform-browser": "22.2.3",
     "@viveeditor/angular": "workspace:*",
+    "@viveeditor/collab": "workspace:*",
+    "@viveeditor/collab-server": "workspace:*",
     "@viveeditor/core": "workspace:*",
     "@viveeditor/docx": "workspace:*",
     "@viveeditor/element": "workspace:*",
