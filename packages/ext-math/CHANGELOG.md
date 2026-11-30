@@ -1,5 +1,35 @@
 # @viveeditor/ext-math
 
+## 1.0.0-rc.0
+
+### Patch Changes
+
+- 06bd356: Every entry point now has a `default` export condition next to `import`, pointing to the same ES module, so CommonJS code on Node.js 22.12 or newer can load the package with `require()`.
+- Updated dependencies [e1bf101]
+- Updated dependencies [06bd356]
+- Updated dependencies [1602a36]
+- Updated dependencies [7b3b8ec]
+- Updated dependencies [7b3b8ec]
+- Updated dependencies [c70aa2f]
+- Updated dependencies [9f59c19]
+- Updated dependencies [e8c82d0]
+- Updated dependencies [96ea657]
+- Updated dependencies [06bd356]
+- Updated dependencies [1a1a861]
+- Updated dependencies [96ea657]
+- Updated dependencies [96ea657]
+- Updated dependencies [319b968]
+- Updated dependencies [454c370]
+- Updated dependencies [96ea657]
+- Updated dependencies [96ea657]
+- Updated dependencies [06bd356]
+- Updated dependencies [96ea657]
+- Updated dependencies [06bd356]
+- Updated dependencies [095b69b]
+- Updated dependencies [2a59676]
+- Updated dependencies [96ea657]
+  - @viveeditor/core@1.0.0-rc.0
+
 ## 0.1.0
 
 ### Minor Changes

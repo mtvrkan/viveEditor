@@ -1,5 +1,29 @@
 # @viveeditor/svelte
 
+## 1.0.0-rc.0
+
+### Patch Changes
+
+- Updated dependencies [7b3b8ec]
+- Updated dependencies [96ea657]
+- Updated dependencies [f9eb638]
+- Updated dependencies [101a48a]
+- Updated dependencies [2a59676]
+- Updated dependencies [9f59c19]
+- Updated dependencies [96ea657]
+- Updated dependencies [f9eb638]
+- Updated dependencies [bd7fb9c]
+- Updated dependencies [06bd356]
+- Updated dependencies [454c370]
+- Updated dependencies [1a1a861]
+- Updated dependencies [f9eb638]
+- Updated dependencies [06bd356]
+- Updated dependencies [06bd356]
+- Updated dependencies [e1bf101]
+- Updated dependencies [e1bf101]
+- Updated dependencies [f9eb638]
+  - viveeditor@1.0.0-rc.0
+
 ## 0.1.0
 
 ### Minor Changes
