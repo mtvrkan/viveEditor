@@ -1,5 +1,28 @@
 # viveeditor
 
+## 1.0.0-rc.1
+
+### Patch Changes
+
+- Updated dependencies [d259f7c]
+  - @viveeditor/ext-track-changes@1.0.0-rc.1
+  - @viveeditor/collab@1.0.0-rc.1
+  - @viveeditor/ui@1.0.0-rc.1
+  - @viveeditor/core@1.0.0-rc.1
+  - @viveeditor/docx@1.0.0-rc.1
+  - @viveeditor/ext-basic@1.0.0-rc.1
+  - @viveeditor/ext-code-block@1.0.0-rc.1
+  - @viveeditor/ext-comments@1.0.0-rc.1
+  - @viveeditor/ext-embed@1.0.0-rc.1
+  - @viveeditor/ext-format@1.0.0-rc.1
+  - @viveeditor/ext-image@1.0.0-rc.1
+  - @viveeditor/ext-list@1.0.0-rc.1
+  - @viveeditor/ext-office-paste@1.0.0-rc.1
+  - @viveeditor/ext-search@1.0.0-rc.1
+  - @viveeditor/ext-table@1.0.0-rc.1
+  - @viveeditor/ext-task-list@1.0.0-rc.1
+  - @viveeditor/markdown@1.0.0-rc.1
+
 ## 1.0.0-rc.0
 
 ### Minor Changes
