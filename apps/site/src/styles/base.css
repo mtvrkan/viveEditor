@@ -724,9 +724,17 @@ mark {
   padding: 6px 0;
   color: var(--ink-2);
   font-size: 0.9375rem;
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 5px;
+  transition:
+    color 0.2s var(--ease),
+    text-decoration-color 0.2s var(--ease),
+    transform 0.2s var(--ease);
 }
 .foot ul a:hover {
   color: var(--deep);
+  text-decoration-color: var(--blue);
+  transform: translateX(3px);
 }
 .foot-bottom {
   display: flex;
@@ -786,7 +794,11 @@ mark {
   }
   .foot-bottom {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    text-align: center;
+  }
+  .foot .foot-tags {
+    justify-content: center;
   }
 }
 @media (max-width: 360px) {

@@ -207,6 +207,7 @@
 - Size budgets for 1.0: the one-script build may use 116 KB (was 110 KB), the core 61 KB (was 60 KB), the stylesheet 7 KB (was 6 KB) and the format extension 2.5 KB (was 2 KB). [2026-11-21]
 
 ### Fixed
+- Website: footer links show a clear hover, the footer bottom and the hero badges are centred on phones with no badge breaking onto two lines, the hero card border no longer crosses an open editor menu, and link previews use a dark vivePDF-style card. [2026-11-30]
 
 - Editor: menus opened with the mouse no longer show a thick focus ring on their first item (keyboard users still see it), and a focused editor's menus are no longer hidden under a card placed next to it. [2026-11-30]
 - Opening a Word file brings image captions back: a paragraph in Word's caption style right after a picture becomes that image's caption again, also in Word files in other languages. [2026-11-30]

@@ -376,6 +376,7 @@
 .sheet .ve-root,
 .sheet .ve-root:focus-within {
   background: transparent;
+  z-index: 4;
   border: 0;
   box-shadow: none;
   border-radius: 12px;
@@ -1531,20 +1532,10 @@
 }
 @media (max-width: 640px) {
   .facts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    font-size: 0.75rem;
-  }
-  .facts li {
+    flex-wrap: wrap;
     justify-content: center;
-    padding: 8px 6px;
-    border-radius: 14px;
-    white-space: normal;
-    text-align: center;
-  }
-  .facts li::before {
-    display: none;
+    gap: 8px;
+    font-size: 0.75rem;
   }
   .show-stage {
     padding: 22px 18px;
