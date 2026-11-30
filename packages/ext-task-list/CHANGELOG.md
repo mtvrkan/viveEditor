@@ -1,5 +1,37 @@
 # @viveeditor/ext-task-list
 
+## 1.0.0-rc.0
+
+### Patch Changes
+
+- e1bf101: Every node and mark attribute now has a validator built on the same cleaners the HTML output uses, so a value the output would drop (an unsafe link or image address, a style injection in a colour) is refused when the node or mark is created, by commands, transactions and remote steps alike. JSON content is repaired on load with the new `repairContent(schema, json)`: an invalid value falls back to its default, a mark or node with an invalid required value is dropped, and a tracked insertion with invalid attributes is dropped with its text. `toMarkdown` and `exportDocx` repair the JSON they are given the same way, and Markdown skips images without a source. Validators accept a value only in its clean form; an attribute spec may carry a `clean` function, and `repairContent` uses it before falling back to the default. Core exports `attributeValidator`, `nullOr`, `cleanAttribute`, `exactValidator` and `cleanUrl` for extension authors. Table cell spans are limited to 100 and column widths to 99999 px. Markdown export escapes `<` in text and percent-encodes `<`, `>` and spaces in link and image addresses.
+- 06bd356: Content made in the editor now stays at most `MAX_EDIT_DEPTH` (32) levels deep, so it always opens again and the collaboration server with default limits always accepts it. `limitDepth(command)` makes a command answer `false` when its change would go deeper; Tab in lists and task lists, `toggleBlockquote` and `insertTable` use it. `insertContent`, `replaceContent` and paste move blocks that would land too deep up a level and keep all text in order, and any other local change past the limit is dropped and reported to `error` listeners as `ViveEditorError('TOO_DEEP')`. Remote changes and `setContent` are not limited, and saved documents up to 256 levels deep still open and can be edited, but not made deeper. The collaboration server's default `limits.depth` is now `MAX_EDIT_DEPTH`.
+- 06bd356: Every entry point now has a `default` export condition next to `import`, pointing to the same ES module, so CommonJS code on Node.js 22.12 or newer can load the package with `require()`.
+- Updated dependencies [e1bf101]
+- Updated dependencies [06bd356]
+- Updated dependencies [1602a36]
+- Updated dependencies [7b3b8ec]
+- Updated dependencies [7b3b8ec]
+- Updated dependencies [c70aa2f]
+- Updated dependencies [9f59c19]
+- Updated dependencies [e8c82d0]
+- Updated dependencies [96ea657]
+- Updated dependencies [06bd356]
+- Updated dependencies [1a1a861]
+- Updated dependencies [96ea657]
+- Updated dependencies [96ea657]
+- Updated dependencies [319b968]
+- Updated dependencies [454c370]
+- Updated dependencies [96ea657]
+- Updated dependencies [96ea657]
+- Updated dependencies [06bd356]
+- Updated dependencies [96ea657]
+- Updated dependencies [06bd356]
+- Updated dependencies [095b69b]
+- Updated dependencies [2a59676]
+- Updated dependencies [96ea657]
+  - @viveeditor/core@1.0.0-rc.0
+
 ## 0.1.0
 
 ### Minor Changes
