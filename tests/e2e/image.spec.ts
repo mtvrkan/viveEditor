@@ -128,6 +128,47 @@ test('uploads an image file dropped onto the editor', async ({ page }) => {
   await expect(output(page)).toContainText('<img src="data:image/png;base64,')
 })
 
+test('shrinks a dropped 15 megapixel image before it is uploaded', async ({ page }) => {
+  await surface(page).click()
+
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 5000
+    canvas.height = 3000
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('No canvas')
+    context.fillStyle = '#2b6cb0'
+    context.fillRect(0, 0, 5000, 3000)
+    context.fillStyle = '#f6ad55'
+    context.fillRect(1000, 600, 3000, 1800)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (!blob) throw new Error('No image')
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([blob], 'buyuk.png', { type: 'image/png' }))
+    const target = document.querySelector('.vive-content')
+    if (!target) throw new Error('Missing editor surface')
+    const rect = target.getBoundingClientRect()
+    target.dispatchEvent(
+      new DragEvent('drop', {
+        dataTransfer: transfer,
+        clientX: rect.left + 20,
+        clientY: rect.top + 20,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  })
+
+  const image = surface(page).locator('img').first()
+  await expect(image).toHaveAttribute('src', /^data:image\/png;base64,/, { timeout: 20_000 })
+  const natural = await image.evaluate(async (element: HTMLImageElement) => {
+    await element.decode()
+    return { width: element.naturalWidth, height: element.naturalHeight }
+  })
+  expect(natural.width * natural.height).toBeLessThanOrEqual(12_500_000)
+  expect(Math.abs(natural.width / natural.height - 5 / 3)).toBeLessThan(0.01)
+})
+
 test('opens the image panel from the slash menu and inserts in place of the typed command', async ({
   page,
 }) => {

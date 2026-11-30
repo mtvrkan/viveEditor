@@ -6,6 +6,7 @@ import { INLINE_SCRIPTS } from '../../seo/inlineScripts'
 import '../../styles/home.css'
 import Cta from './Cta.astro'
 import Demo from './Demo.astro'
+import Faq from './Faq.astro'
 import Features from './Features.astro'
 import Hero from './Hero.astro'
 import Install from './Install.astro'
@@ -31,8 +32,22 @@ const jsonLd = [
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
     name: 'viveEditor',
+    url: `${SITE_URL}/`,
+    inLanguage: ['en', 'tr'],
+    publisher: { '@id': orgId },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'viveEditor',
+    description: copy.description,
     url: absoluteUrl(path),
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Any (web browser)',
     inLanguage: lang,
+    license: 'https://opensource.org/licenses/MIT',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     publisher: { '@id': orgId },
   },
   {
@@ -49,16 +64,27 @@ const jsonLd = [
     image: absoluteUrl('/icon-512.png'),
     publisher: { '@id': orgId },
   },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    inLanguage: lang,
+    mainEntity: copy.faq.items.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
 ]
 ---
-<Base lang={lang} title={copy.title} description={copy.description} path={path} alternates={{ tr: homePath("tr"), en: homePath("en") }} jsonLd={jsonLd} hero>
+<Base lang={lang} title={copy.title} description={copy.description} path={path} alternates={{ tr: homePath("tr"), en: homePath("en") }} jsonLd={jsonLd}>
   {lang === "en" && <script is:inline slot="head" set:html={INLINE_SCRIPTS.langRedirect} />}
-  <main id="main">
+  <main id="main" class="home">
     <Hero lang={lang} />
     <Demo lang={lang} />
     <Features lang={lang} />
     <Install lang={lang} />
     <Security lang={lang} />
+    <Faq lang={lang} />
     <Cta lang={lang} />
   </main>
   <script>

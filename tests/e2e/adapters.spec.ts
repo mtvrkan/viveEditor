@@ -84,6 +84,15 @@ test.describe('<vive-editor> element', () => {
     await expect(page.locator('vive-editor')).toHaveJSProperty('value', START)
   })
 
+  test('stays inside its grid column and folds tools into the overflow menu', async ({ page }) => {
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+
+    expect(overflow).toBe(0)
+    await expect(toolbar(page).getByRole('button', { name: 'Diğer araçlar' })).toBeVisible()
+  })
+
   test('blocks submitting while required and empty', async ({ page }) => {
     await surface(page).click()
     await page.keyboard.press('ControlOrMeta+a')

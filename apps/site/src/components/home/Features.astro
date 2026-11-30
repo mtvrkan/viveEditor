@@ -2,11 +2,14 @@
 import { type DocKey, docByKey } from '../../docs/structure'
 import { docPath, type Locale } from '../../i18n'
 import { HOME } from '../../i18n/home'
+import { SHOWCASE } from '../../i18n/showcase'
 import { ANCHORS } from '../../i18n/ui'
 
 type Props = { lang: Locale }
 const { lang } = Astro.props
 const features = HOME[lang].features
+const sc = SHOWCASE[lang]
+const scenes = ['paste', 'files', 'search', 'video', 'tables', 'math', 'tidy', 'outline', 'draft']
 ---
 <section class="sec" id={ANCHORS[lang].features} aria-labelledby="featuresTitle">
   <div class="wrap">
@@ -15,17 +18,108 @@ const features = HOME[lang].features
       <h2 id="featuresTitle" class="title">{features.heading} <em>{features.headingEm}</em></h2>
       <p class="lead">{features.lead}</p>
     </header>
-    <ul class="feature-grid">
-      {features.items.map((item) => (
-        <li>
-          <a class="feature glass" href={docPath(lang, docByKey(item.doc as DocKey).slug[lang])}>
-            <span class="feature-ic"><svg class="ic" aria-hidden="true"><use href={`#${item.icon}`}/></svg></span>
-            <h3>{item.title}</h3>
-            <p>{item.body}</p>
-            <svg class="ic feature-go" aria-hidden="true"><use href="#i-arrow"/></svg>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="feat-track" style={`--steps:${features.items.length}`}>
+    <div class="showcase" data-showcase>
+      <ul class="feature-grid">
+        {features.items.map((item, i) => (
+          <li class:list={{ on: i === 0 }} data-index={i}>
+            <a class="feature" href={docPath(lang, docByKey(item.doc as DocKey).slug[lang])}>
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+              <svg class="ic feature-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+              <span class="feature-bar" aria-hidden="true"></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="show glass" role="img" aria-label={sc.label}>
+        <div class="show-bar" aria-hidden="true"><i></i><i></i><i></i><span>{sc.window}</span></div>
+        <div class="show-stage" aria-hidden="true">
+          <div class="sc sc-paste on" data-scene={scenes[0]}>
+            <div class="sc-col sc-raw">
+              <span class="sc-tag">{sc.paste.from}</span>
+              {sc.paste.raw.map((line, i) => <p style={`--i:${i}`}>{line}</p>)}
+            </div>
+            <svg class="ic sc-arrow"><use href="#i-arrow"/></svg>
+            <div class="sc-col sc-clean">
+              <span class="sc-tag">{sc.paste.to}</span>
+              <ul>{sc.paste.items.map((line, i) => <li class:list={{ sub: sc.paste.levels[i] === 1 }} style={`--i:${i}`}>{line}</li>)}</ul>
+              <span class="sc-ok"><svg class="ic"><use href="#i-check"/></svg>{sc.paste.done}</span>
+            </div>
+          </div>
+          <div class="sc sc-files" data-scene={scenes[1]}>
+            <div class="sc-chips">{['.docx', '.md', '.html', '.txt'].map((ext, i) => <span style={`--i:${i}`}>{ext}</span>)}</div>
+            <div class="sc-doc">
+              <b>{sc.files.doc}.docx</b>
+              {Array.from({ length: sc.files.lines }, (_, i) => <i style={`--i:${i}`}></i>)}
+            </div>
+            <div class="sc-menu">
+              <span class="sc-menu-h">{sc.files.save}</span>
+              {sc.files.formats.map((f, i) => <span style={`--i:${i}`}>{f}</span>)}
+            </div>
+          </div>
+          <div class="sc sc-search" data-scene={scenes[2]}>
+            <div class="sc-find">
+              <svg class="ic"><use href="#i-search"/></svg>
+              <span class="sc-type">{sc.search.query}</span>
+              <em>{sc.search.count}</em>
+            </div>
+            <p class="sc-text">{sc.search.parts[0]}<mark>{sc.search.parts[1]}</mark>{sc.search.parts[2]}<mark>{sc.search.parts[3]}</mark>{sc.search.parts[4]}</p>
+            <span class="sc-btn">{sc.search.replace}</span>
+          </div>
+          <div class="sc sc-video" data-scene={scenes[3]}>
+            <p class="sc-url">{sc.video.url}</p>
+            <div class="sc-player">
+              <span class="sc-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+              <b>{sc.video.title}</b>
+              <small>{sc.video.note}</small>
+            </div>
+            <span class="sc-ok"><svg class="ic"><use href="#i-eyeoff"/></svg>{sc.video.requests}</span>
+          </div>
+          <div class="sc sc-tables" data-scene={scenes[4]}>
+            <table>
+              <thead><tr>{sc.tables.head.map((h) => <th>{h}</th>)}</tr></thead>
+              <tbody>
+                <tr><td>{sc.tables.rows[0][0]}</td><td class="tint">{sc.tables.rows[0][1]}</td><td>{sc.tables.rows[0][2]}</td></tr>
+                <tr><td>{sc.tables.rows[1][0]}</td><td>{sc.tables.rows[1][1]}</td><td class="merge" rowspan="2">{sc.tables.merged}</td></tr>
+                <tr><td>{sc.tables.rows[2][0]}</td><td>{sc.tables.rows[2][1]}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="sc sc-math" data-scene={scenes[5]}>
+            <p class="sc-line">{sc.math.lead}<span class="sc-formula"><i>π</i><i>r</i><sup>2</sup></span>{sc.math.tail}<sup class="sc-fn">[1]</sup></p>
+            <div class="sc-mention">
+              <span class="sc-at">@</span>
+              <ul>{sc.math.people.map((p, i) => <li class:list={{ on: i === 0 }}>{p}</li>)}</ul>
+            </div>
+            <p class="sc-note"><sup>1</sup> {sc.math.note}</p>
+          </div>
+          <div class="sc sc-tidy" data-scene={scenes[6]}>
+            <div class="sc-tools">
+              <span class="sc-tool sc-paint"><svg class="ic"><use href="#i-pen"/></svg>{sc.tidy.paint}</span>
+              <span class="sc-tool sc-clear"><svg class="ic"><use href="#i-x"/></svg>{sc.tidy.clear}</span>
+            </div>
+            <p class="sc-messy">{sc.tidy.text}</p>
+          </div>
+          <div class="sc sc-outline" data-scene={scenes[7]}>
+            <ol class="sc-tree">{sc.outline.heads.map((h, i) => <li style={`--l:${sc.outline.levels[i]};--i:${i}`}><b>H{sc.outline.levels[i]}</b>{h}</li>)}</ol>
+            <div class="sc-issues">
+              <span class="sc-count">{sc.outline.count}</span>
+              {sc.outline.issues.map((issue, i) => <p style={`--i:${i}`}><i></i>{issue}</p>)}
+            </div>
+          </div>
+          <div class="sc sc-draft" data-scene={scenes[8]}>
+            <div class="sc-page">
+              <b>{sc.draft.title}</b>
+              <p><span class="sc-typed">{sc.draft.text}</span></p>
+              <span class="sc-saved"><i></i>{sc.draft.saved}</span>
+            </div>
+            <span class="sc-closed">{sc.draft.closed}</span>
+            <div class="sc-toast"><svg class="ic"><use href="#i-check"/></svg>{sc.draft.restored}<span>{sc.draft.undo}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
   </div>
 </section>

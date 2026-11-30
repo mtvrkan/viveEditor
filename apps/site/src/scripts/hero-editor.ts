@@ -19,7 +19,7 @@ type MeterLabels = {
 }
 
 export async function mountHero(stage: HTMLElement): Promise<void> {
-  const host = stage.querySelector<HTMLElement>('[data-hero-editor]')
+  const host = document.querySelector<HTMLElement>('[data-hero-editor]')
   if (!host) return
   const labels = JSON.parse(stage.dataset.labels ?? '{}') as MeterLabels
   const locale = stage.dataset.lang ?? 'en'
@@ -28,7 +28,7 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
   const field = (key: string) => stage.querySelector<HTMLElement>(`[data-k="${key}"]`)
   const chip = stage.querySelector<HTMLElement>('.chip')
   const hint = stage.querySelector<HTMLElement>('.hint')
-  const bars = [...stage.querySelectorAll<HTMLElement>('.scale i')]
+  const scales = [...stage.querySelectorAll<HTMLElement>('.scale')]
 
   const render = (measure: TextMeasure) => {
     const score = field('score')
@@ -55,10 +55,11 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
       else chip.dataset.band = String(band)
     }
     if (hint) hint.hidden = measure.score !== null
-    bars.forEach((bar, index) => {
-      bar.classList.toggle('on', band !== null && index < band)
-      bar.classList.toggle('cur', band === index)
-    })
+    for (const scale of scales)
+      [...scale.children].forEach((bar, index) => {
+        bar.classList.toggle('on', band !== null && index < band)
+        bar.classList.toggle('cur', band === index)
+      })
   }
 
   host.replaceChildren()

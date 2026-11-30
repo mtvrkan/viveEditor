@@ -96,6 +96,36 @@ describe('createUI toolbar', () => {
   })
 })
 
+describe('input modality', () => {
+  it('marks the root as pointer-driven after a pointer press', async () => {
+    const { root } = await mount()
+
+    tool(root, 'bold').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+
+    expect(root.dataset.input).toBe('pointer')
+  })
+
+  it('switches back to keyboard on the next key press', async () => {
+    const { root } = await mount()
+    tool(root, 'bold').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+
+    tool(root, 'bold').dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+
+    expect(root.dataset.input).toBe('keyboard')
+  })
+
+  it('clears the marker when the UI is destroyed', async () => {
+    const { root, ui, editor } = await mount()
+    tool(root, 'bold').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    mounted = mounted.filter((entry) => entry.ui !== ui)
+
+    ui.destroy()
+
+    expect(root.dataset.input).toBeUndefined()
+    editor.destroy()
+  })
+})
+
 describe('block menu', () => {
   it('shows the current block type and turns a paragraph into a heading', async () => {
     const { editor, ui, root } = await mount()

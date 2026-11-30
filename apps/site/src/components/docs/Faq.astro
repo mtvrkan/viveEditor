@@ -2,13 +2,18 @@
 import { headingId } from '../../docs/headings'
 import type { Faq } from '../../docs/structure'
 import type { Locale } from '../../i18n'
+import { UI } from '../../i18n/ui'
 
 type Props = { lang: Locale; items: Faq }
 const { lang, items } = Astro.props
+const title = UI[lang].docs.faq
 ---
-{items.map((f) => (
-  <section class="faq-item">
-    <h2 id={headingId(f.q, lang)}>{f.q}</h2>
-    <p>{f.a}</p>
-  </section>
-))}
+<section class="faq" aria-labelledby={headingId(title, lang)}>
+  <h2 id={headingId(title, lang)}>{title}</h2>
+  {items.map((f) => (
+    <div class="faq-item">
+      <h3 id={headingId(f.q, lang)}>{f.q}</h3>
+      <p>{f.a}</p>
+    </div>
+  ))}
+</section>

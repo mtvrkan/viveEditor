@@ -11,11 +11,16 @@
 :root {
   color-scheme: light;
   --wash: light-dark(#eaf2fb, #0f1115);
-  --wash-2: light-dark(#f4f8fd, #14151a);
+  --wash-2: light-dark(#f4f8fd, #14161b);
+  --lift:
+    0 1px 0 light-dark(rgba(20, 48, 90, 0.04), rgba(0, 0, 0, 0.3)),
+    0 44px 80px -44px light-dark(rgba(20, 48, 90, 0.42), rgba(0, 0, 0, 0.9));
+  --bar-h: 84px;
   --deep: light-dark(#0a1a33, #e0e2e6);
   --on-deep: light-dark(#ffffff, #0f1115);
   --navy: #14305a;
   --night: #0a1a33;
+  --code-bg: light-dark(#0a1a33, #16181d);
   --ink: var(--deep);
   --ink-2: light-dark(#34496a, #bcc0c8);
   --ink-3: light-dark(#53678a, #9ba0ab);

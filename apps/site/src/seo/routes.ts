@@ -5,7 +5,7 @@ import { type Alternates, docsIndexPath, homePath } from '../i18n'
 
 export type SiteRoute = { alternates: Alternates; lastmod: string }
 
-const SITE_UPDATED = '2026-11-01'
+const SITE_UPDATED = '2026-11-30'
 
 export async function siteRoutes(): Promise<SiteRoute[]> {
   const entries = await getCollection('docs')

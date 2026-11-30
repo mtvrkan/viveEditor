@@ -9,6 +9,12 @@ import {
 } from 'prosemirror-state'
 import { insertPoint } from 'prosemirror-transform'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
+import {
+  canDownscale,
+  DOWNSCALE_TYPES,
+  downscaleImage,
+  type ImageDownscaleOptions,
+} from './downscale.js'
 import { imageSize, sniffImageType } from './sniff.js'
 import { cleanImage, type ImageSourcePolicy, isRemoteSrc } from './source.js'
 
@@ -47,6 +53,7 @@ export interface UploadSettings {
   concurrency: number
   timeout: number
   maxPreviewPixels: number
+  downscale: ImageDownscaleOptions | null
   labels: UploadLabels
   onError: ((error: ImageError) => void) | null
 }
@@ -351,7 +358,8 @@ export class UploadManager {
 
   private precheck(source: File): ImageErrorCode | null {
     if (!this.settings.mimeTypes.includes(source.type)) return 'TYPE'
-    return source.size > this.settings.maxSize ? 'SIZE' : null
+    const tooLarge = source.size > this.settings.maxSize
+    return tooLarge && !canDownscale(source, this.settings.downscale) ? 'SIZE' : null
   }
 
   private markFailed(job: Job, code: ImageErrorCode): void {
@@ -439,11 +447,26 @@ export class UploadManager {
     }, this.settings.timeout)
     try {
       if (typeof job.source !== 'string') {
-        const head = new Uint8Array(await job.source.slice(0, HEAD_BYTES).arrayBuffer())
+        let file = job.source
+        let head = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer())
         if (signal.aborted) throw signal.reason
         const sniffed = sniffImageType(head)
         if (!sniffed || !this.settings.mimeTypes.includes(sniffed)) {
           this.fail(job, 'TYPE')
+          return
+        }
+        const { downscale } = this.settings
+        if (downscale && canDownscale(file, downscale) && DOWNSCALE_TYPES.includes(sniffed)) {
+          const smaller = await downscaleImage(file, sniffed, downscale).catch(() => null)
+          if (signal.aborted) throw signal.reason
+          if (smaller) {
+            file = smaller
+            job.source = smaller
+            head = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer())
+          }
+        }
+        if (file.size > this.settings.maxSize) {
+          this.fail(job, 'SIZE')
           return
         }
         preview = this.preview(job, head)

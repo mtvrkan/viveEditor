@@ -163,6 +163,24 @@ test('sits beside the text on a wide screen without covering it', async ({ page,
   await expect(panel(page)).toHaveAttribute('data-mode', 'side')
 })
 
+test('folds toolbar tools into More while the side panel is open', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'wide layout only')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/review.html')
+  const toolbar = page.getByRole('toolbar', { name: 'Biçimlendirme' })
+  const more = toolbar.getByRole('button', { name: 'Diğer araçlar' })
+  const fits = () => toolbar.evaluate((pill) => pill.scrollWidth <= pill.clientWidth + 1)
+  await expect(more).toBeHidden()
+
+  await toolbar.getByRole('button', { name: 'Yorumlar' }).click()
+
+  await expect(more).toBeVisible()
+  await expect.poll(fits).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(more).toBeHidden()
+  await expect.poll(fits).toBe(true)
+})
+
 test('opens as a bottom sheet above the toolbar on a phone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phone layout only')
   await page.goto('/review.html?open')

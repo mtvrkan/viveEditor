@@ -106,6 +106,13 @@ export class ArticleForm {
 - Inputs: `extensions`, `ui`, `locale`, `label`, `readonly`.
 - Outputs: `ready`, `editorFocus` and `editorBlur`. The component's `editor` property gives the editor.
 - Add `node_modules/viveeditor/dist/viveeditor.css` to `styles` in `angular.json`.
+- A new `ng new` app with the editor on its first page comes to about 700 kB (190 kB compressed), past Angular's default 500 kB `initial` budget. Load the form on its own route, or wrap the editor in `@defer`, instead of raising the budget:
+
+```ts
+export const routes: Routes = [
+  { path: 'write', loadComponent: () => import('./article-form').then((m) => m.ArticleForm) },
+]
+```
 
 ## The `<vive-editor>` element
 

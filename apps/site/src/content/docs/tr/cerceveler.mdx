@@ -106,6 +106,13 @@ export class ArticleForm {
 - Girdiler: `extensions`, `ui`, `locale`, `label`, `readonly`.
 - Çıktılar: `ready`, `editorFocus` ve `editorBlur`. Bileşenin `editor` özelliği editörü verir.
 - `node_modules/viveeditor/dist/viveeditor.css` dosyasını `angular.json` içindeki `styles` listesine ekleyin.
+- Editörü ilk sayfasında taşıyan yeni bir `ng new` uygulaması yaklaşık 700 kB (sıkıştırılmış 190 kB) tutar ve Angular'ın varsayılan 500 kB'lık `initial` bütçesini aşar. Bütçeyi büyütmek yerine formu kendi rotasında yükleyin ya da editörü `@defer` içine alın:
+
+```ts
+export const routes: Routes = [
+  { path: 'yaz', loadComponent: () => import('./article-form').then((m) => m.ArticleForm) },
+]
+```
 
 ## `<vive-editor>` öğesi
 

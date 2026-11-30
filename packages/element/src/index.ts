@@ -152,7 +152,15 @@ export function defineViveEditor(tag = 'vive-editor'): CustomElementConstructor 
   if (existing) return existing
   const element = class extends ViveEditorElement {}
   customElements.define(tag, element)
+  adoptDefaultStyle(tag)
   return element
+}
+
+function adoptDefaultStyle(tag: string): void {
+  if (typeof CSSStyleSheet === 'undefined' || !Array.isArray(document.adoptedStyleSheets)) return
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(`:where(${tag}){display:block;min-width:0}`)
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
 }
 
 declare global {

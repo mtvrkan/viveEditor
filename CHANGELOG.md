@@ -4,6 +4,9 @@
 
 ### Added
 
+- Website: a frequently asked questions section on the home page (one answer open at a time, with FAQPage data), a SoftwareApplication entry for search engines, an author on every docs page and a grouped FAQ heading on docs pages. [2026-11-30]
+- Docs: the Angular section explains how to keep a new app's first page under Angular's default 500 kB bundle budget by loading the editor on its own route or with `@defer`. [2026-11-30]
+- Large photos are shrunk in the browser before they are uploaded: JPEG, PNG and WebP images above 12.5 million pixels are redrawn at that size (`downscale` option, `false` turns it off), so 24 MP and 48 MP phone photos fit the Laravel upload defaults; the size limit is checked after shrinking. [2026-11-30]
 - `editor.setScrollMargin(margin)` keeps the cursor clear of bars or sheets that cover the editor. [2026-11-29]
 - Turkish emoji search: `@viveeditor/emoji-data/tr` holds Turkish names and keywords from the Unicode CLDR annotations (about 33 KB), and `emojiMenu({ locales: { tr } })` loads it only when the editor's language is Turkish, so `:kalp` or `:gulen` finds the emoji and the menu shows the Turkish name. English editors never download it. [2026-11-29]
 - Collaboration `diverged` status: when the server refuses a browser's own copy right after it connects (close 4422, for example after a backup was restored with the old epoch), the provider stops reconnecting, keeps that copy as ProseMirror JSON in `provider.localDocument`, and the people button says "Out of sync — copy your text" in English and Turkish. The collaboration guides and the server README explain restoring a backup with a new epoch. [2026-11-29]
@@ -149,6 +152,10 @@
 
 ### Changed
 
+- Website: a new logo (the family V whose right stroke is an amber text cursor) in the header, favicons, app icons and share images, and a new look on every page: a white page with a sticky header bar, numbered section labels and a ruled footer; the home page keeps the live readability score in a navy side panel with a section index (a strip at the top on phones), and features and security points are shown as ruled lists. [2026-11-30]
+- Website: the home page's live score panel is now a frosted glass card over slowly moving blue and amber light, the page gets a soft coloured glow behind it, the hero editor, live demo and install box sit on glass panels, and the closing call to action is a navy glass panel. [2026-11-30]
+- Website: friendlier Turkish and English wording (the headline now reads "Her siteye yakışan ücretsiz metin editörü"), a hero sample text that scores in the 90s, the summary badges on one line, docs page titles that say "viveEditor docs", six docs descriptions shortened for search results, no canonical address on the 404 page and a fresh sitemap date. [2026-11-30]
+- Website: the live readability score now sits in a card beside the hero editor (above it on phones) instead of a fixed side panel, code blocks in the dark theme are graphite instead of navy, the closing call to action is a calm glass panel, the footer follows the vivePDF family with a soft glow and a large wordmark, the feature list plays a short animated preview of each feature (on wide screens the preview stays in place and scrolling steps through the features in order; on phones it moves on by itself and pauses on touch or focus), the hero puts the headline beside the intro text with a page index below the editor, the header floats as a glass bar over one shared light-blue background with slowly drifting light, headings follow the vivePDF type scale, labels are no longer in capitals, and the home page animates in: the header drops in, the headline lines rise, the score counts up, sections fade in as you scroll, the live demo tilts upright as it arrives and the main buttons follow the pointer (all off with reduced motion). [2026-11-30]
 - The word count's readability panel loads with the other panels on first open, which takes 0.22 KB off the CDN script (now 144.00 KB) and 0.30 KB off the first load of `@viveeditor/ui`. [2026-11-29]
 - Every npm package except `@viveeditor/svelte` and `@viveeditor/angular` (which already had one) now has a `default` export condition next to `import`, so CommonJS code on Node.js 22.12 or newer can load them with `require()`; the files stay ES modules. `pnpm check:require` loads every entry point with `require()`, and the package check now uses the `node16` profile of Are the Types Wrong. [2026-11-29]
 - The documentation site's home page loads the live demo only after the visitor scrolls, clicks or types (or when it is already on screen), instead of whenever the browser goes idle. [2026-11-29]
@@ -196,10 +203,16 @@
 - The toolbar code is split into smaller modules (keyboard, panels, menus, layout, word count, plugins); behaviour is unchanged. [2026-10-31]
 - The `vive:invalid` event now says why in `detail.reason` (`required` or `upload`). [2026-10-31]
 - Syntax colouring uses Shiki's `github-light-default` and `github-dark-default` themes by default, and code blocks have a lighter background, so every highlighted word is readable. [2026-11-01]
+- The one-script build may use 144.5 KB (was 144 KB), `@viveeditor/ext-image` 8.4 KB (was 8.1 KB), `@viveeditor/docx` 21.7 KB (was 21.6 KB) and the Word add-on 21.8 KB (was 21.7 KB). [2026-11-30]
 - Size budgets for 1.0: the one-script build may use 116 KB (was 110 KB), the core 61 KB (was 60 KB), the stylesheet 7 KB (was 6 KB) and the format extension 2.5 KB (was 2 KB). [2026-11-21]
 
 ### Fixed
 
+- Editor: menus opened with the mouse no longer show a thick focus ring on their first item (keyboard users still see it), and a focused editor's menus are no longer hidden under a card placed next to it. [2026-11-30]
+- Opening a Word file brings image captions back: a paragraph in Word's caption style right after a picture becomes that image's caption again, also in Word files in other languages. [2026-11-30]
+- Text under the sticky toolbar no longer shows through it where the browser does not blur the glass; toolbar, menus and panels are a little more opaque. [2026-11-30]
+- With the comments panel open beside the text, the toolbar folds its last tools into the More menu instead of hiding them behind a scroll, and the word count stays visible. [2026-11-30]
+- `<vive-editor>` inside a grid or flex form no longer widens the page past the screen; it is a block by default and its toolbar folds extra tools into the More menu. [2026-11-30]
 - Every panel (colour, table, image and the others) failed to load from the CDN since the crop dialog arrived, because the panels add-on left the crop dialog out; the add-on now carries it. [2026-11-29]
 - On a phone, the review panel's bottom sheet no longer covers the text you go to from a card or the cursor while you type. [2026-11-29]
 - Review panel with many suggestions: the suggestions tab keeps only the cards on screen plus a few around them in the page (measured card heights, spacers for the rest, the focused card always kept), lists them with their position and total for screen readers, and with 200 or more review items the count and list catch up once typing pauses. With 3,000 suggestions a keystroke in suggestion mode costs about 96 ms instead of 272 ms at 6× CPU slowdown. [2026-11-29]

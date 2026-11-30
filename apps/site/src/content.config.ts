@@ -10,7 +10,7 @@ const docs = defineCollection({
   schema: z.object({
     key: z.enum(keys),
     title: z.string().min(1),
-    description: z.string().min(50).max(170),
+    description: z.string().min(50).max(160),
     updated: z.coerce.date(),
     faq: z.array(z.object({ q: z.string().min(1), a: z.string().min(1) })).optional(),
   }),

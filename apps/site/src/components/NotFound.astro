@@ -22,7 +22,7 @@ const popular = (['install', 'firstEditor', 'frameworks', 'faq'] as DocKey[]).ma
   }
 })
 ---
-<Base lang={lang} title={`${c.title} · viveEditor`} description={c.lead} path={path} alternates={{}} navSolid noindex>
+<Base lang={lang} title={`${c.title} · viveEditor`} description={c.lead} path={path} alternates={{}} noindex>
   <Fragment slot="head">
     {lang === "en" && <script is:inline set:html={INLINE_SCRIPTS.notFoundSwap} />}
     <style is:inline>.nf-swap body{visibility:hidden}</style>
@@ -50,7 +50,7 @@ const popular = (['install', 'firstEditor', 'frameworks', 'faq'] as DocKey[]).ma
       <ul>
         {popular.map((p) => (
           <li>
-            <a class="glass" href={p.href}>
+            <a href={p.href}>
               <span class="nf-ic"><svg class="ic" aria-hidden="true"><use href={`#${p.icon}`}/></svg></span>
               <b>{p.title}</b>
               <small>{p.description}</small>
@@ -72,7 +72,7 @@ const popular = (['install', 'firstEditor', 'frameworks', 'faq'] as DocKey[]).ma
   }
 </script>
 <style>
-  .nf{padding:clamp(120px,16vw,170px) 0 clamp(24px,4vw,48px)}
+  .nf{padding:clamp(56px,8vw,104px) 0 clamp(24px,4vw,48px)}
   .nf-wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:clamp(32px,6vw,88px)}
   .nf h1{font:600 clamp(2.5rem,5.6vw,4.5rem)/1 var(--f-display);letter-spacing:-.045em;color:var(--deep);margin:18px 0 20px;text-wrap:balance}
   .nf .lead{text-wrap:pretty}
@@ -98,7 +98,7 @@ const popular = (['install', 'firstEditor', 'frameworks', 'faq'] as DocKey[]).ma
   .nf-pop{margin-top:clamp(64px,9vw,104px)}
   .nf-pop h2{font:600 1.125rem/1.2 var(--f-display);letter-spacing:-.02em;color:var(--deep);margin-bottom:18px}
   .nf-pop ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:0}
-  .nf-pop a{height:100%;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr;gap:6px 12px;padding:20px;border-radius:var(--r-lg);text-decoration:none;color:inherit;transition:translate .25s var(--ease)}
+  .nf-pop a{height:100%;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr;gap:6px 12px;padding:20px;border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--surf);text-decoration:none;color:inherit;transition:translate .25s var(--ease),box-shadow .25s var(--ease)}
   .nf-pop a:hover{translate:0 -3px}
   .nf-ic{grid-column:1/-1;width:40px;height:40px;margin-bottom:10px;border-radius:12px;display:grid;place-items:center;color:var(--blue-ink);background:color-mix(in srgb,var(--blue) 12%,transparent)}
   .nf-pop b{font:600 1rem/1.25 var(--f-display);color:var(--deep)}

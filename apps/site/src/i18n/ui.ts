@@ -6,6 +6,7 @@ export type Anchors = {
   features: string
   install: string
   security: string
+  faq: string
   docs: string
 }
 
@@ -15,6 +16,7 @@ export const ANCHORS: Record<Locale, Anchors> = {
     features: 'ozellikler',
     install: 'kurulum',
     security: 'guvenlik',
+    faq: 'sss',
     docs: 'belgeler',
   },
   en: {
@@ -22,6 +24,7 @@ export const ANCHORS: Record<Locale, Anchors> = {
     features: 'features',
     install: 'install',
     security: 'security',
+    faq: 'faq',
     docs: 'docs',
   },
 }
@@ -40,7 +43,7 @@ const tr = {
   otherLanguage: 'English',
   foot: {
     blurb:
-      'Her siteye takılan ücretsiz, açık kaynak metin editörü. Bir betik ve bir metin alanı yeter.',
+      'Her siteye yakışan ücretsiz, açık kaynak metin editörü. Bir betik ve bir metin alanı yeterli.',
     product: 'Ürün',
     source: 'Kaynak',
     help: 'Yardım',
@@ -63,6 +66,8 @@ const tr = {
   },
   docs: {
     title: 'Belgeler',
+    titleSuffix: 'viveEditor belgeleri',
+    faq: 'Sık sorulan sorular',
     description:
       'viveEditor belgeleri: kurulum, çerçeveler, araç çubuğu, görseller, video, tablolar, Word ve Markdown, sunucuda temizleme, Laravel ve ekler.',
     lead: 'viveEditor’ü sayfanıza eklemekten sunucuda temizlemeye kadar her adım. Örnekler paketlerin gerçek dışa açık API’sinden alındı.',
@@ -144,6 +149,8 @@ const en: Ui = {
   },
   docs: {
     title: 'Documentation',
+    titleSuffix: 'viveEditor docs',
+    faq: 'Frequently asked questions',
     description:
       'viveEditor documentation: installing, frameworks, the toolbar, images, video, tables, Word and Markdown, server-side cleaning, Laravel and extras.',
     lead: 'Every step from adding viveEditor to your page to cleaning its HTML on the server. Examples use the packages’ real public API.',

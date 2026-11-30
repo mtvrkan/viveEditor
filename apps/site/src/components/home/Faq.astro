@@ -1,0 +1,25 @@
+---
+import type { Locale } from '../../i18n'
+import { HOME } from '../../i18n/home'
+import { ANCHORS } from '../../i18n/ui'
+
+type Props = { lang: Locale }
+const { lang } = Astro.props
+const faq = HOME[lang].faq
+---
+<section class="sec" id={ANCHORS[lang].faq} aria-labelledby="faqTitle">
+  <div class="wrap faq-grid">
+    <header class="sec-head">
+      <p class="eyebrow">{faq.eyebrow}</p>
+      <h2 id="faqTitle" class="title">{faq.heading} <em>{faq.headingEm}</em></h2>
+    </header>
+    <div class="qa-list">
+      {faq.items.map((item, i) => (
+        <details class="qa" name="faq" open={i === 0}>
+          <summary><h3>{item.q}</h3><span class="qa-mark" aria-hidden="true"></span></summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

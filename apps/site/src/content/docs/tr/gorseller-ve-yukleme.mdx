@@ -46,11 +46,12 @@ Tek betikli kurulumda görsel eklentisi yükleyicisiz gelir: görseller yalnızc
 | `insecure` | `'upgrade'` | `http:` adresleri `https:` yapar; `'block'` reddeder. |
 | `allowRelative` | `false` | Göreli görsel adreslerine izin verir. |
 | `mimeTypes` | png, jpeg, gif, webp, avif | Kabul edilen dosya türleri. |
-| `maxSize` | 10 MB | Bir dosyanın en büyük boyutu. |
+| `maxSize` | 10 MB | Bir dosyanın en büyük boyutu; küçültmeden sonra denetlenir. |
 | `maxFiles` | `10` | Tek seferde eklenebilecek dosya sayısı. |
 | `concurrency` | `3` | Aynı anda kaç dosyanın yükleneceği. |
 | `timeout` | 60 sn | Bir yüklemenin en uzun süresi. |
 | `maxPreviewPixels` | 25 milyon | Bu piksel sayısının üstündeki dosyalar için önizleme gösterilmez. |
+| `downscale` | 12,5 milyon piksel, kalite `0.9` | Daha büyük JPEG, PNG ve WebP fotoğrafları yüklemeden önce tarayıcıda küçültür; oranı ve türü korunur. `false` olduğu gibi yükler. GIF ve AVIF hiç değiştirilmez. |
 | `requireAlt` | `'warn'` | Alternatif metni eksik görsellerde uyarı rozeti; `'off'` kapatır. |
 | `resizable` | `true` | Seçili görselde köşe boyutlandırma tutamaklarını gösterir; `false` gizler. |
 | `labels` | İngilizce | Yükleme, hata ve eksik alternatif metin etiketleri. |

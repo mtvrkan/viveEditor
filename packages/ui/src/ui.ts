@@ -43,6 +43,11 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
 
   root.classList.add('ve-root')
   root.dataset.theme = options.theme ?? 'light'
+  const markInput = (event: Event) => {
+    root.dataset.input = event.type[0] === 'k' ? 'keyboard' : 'pointer'
+  }
+  listen(root, 'pointerdown', markInput, true)
+  listen(root, 'keydown', markInput, true)
 
   const block = createBlockControl(editor, commands, messages)
   const status = h('div', { class: 've-sr', role: 'status' })
@@ -346,7 +351,13 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
 
   bindKeyboardInset(root, listen)
 
-  layout.observe([root, block.button, countButton, ...(saveStatus ? [saveStatus.element] : [])])
+  layout.observe([
+    root,
+    dock,
+    block.button,
+    countButton,
+    ...(saveStatus ? [saveStatus.element] : []),
+  ])
 
   const setFocused = (value: boolean): void => {
     focused = value
@@ -392,6 +403,7 @@ export function createUI(editor: Editor, options: UiOptions = {}): EditorUI {
     }
     root.classList.remove('ve-root')
     delete root.dataset.theme
+    delete root.dataset.input
     delete root.dataset.size
     root.style.removeProperty('--ve-keyboard')
   }

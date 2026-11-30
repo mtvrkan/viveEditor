@@ -1,14 +1,13 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="lg-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".46" stop-color="#7FD0FF" stop-opacity=".9"/><stop offset="1" stop-color="#FFC46B" stop-opacity=".85"/></linearGradient>
-    <linearGradient id="lg-left" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".6" stop-color="#DDECFB" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".8"/></linearGradient>
-    <linearGradient id="lg-right" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#AAE0FF"/><stop offset=".62" stop-color="#2F8FE6"/><stop offset="1" stop-color="#7FD0FF"/></linearGradient>
-    <linearGradient id="lg-cursor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD58F"/><stop offset="1" stop-color="#F5A524"/></linearGradient>
-    <linearGradient id="lg-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2179CF"/><stop offset="1" stop-color="#134C8F"/></linearGradient>
-    <linearGradient id="lg-tile-right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDF2FF"/><stop offset="1" stop-color="#7FD0FF"/></linearGradient>
+    <linearGradient id="lg-tile" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#24497F"/><stop offset=".55" stop-color="#14305A"/><stop offset="1" stop-color="#0A1A33"/></linearGradient>
+    <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="lg-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD2FF" stop-opacity=".55"/><stop offset="1" stop-color="#9FD2FF" stop-opacity=".08"/></linearGradient>
+    <linearGradient id="lg-white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E6EEF8"/></linearGradient>
+    <linearGradient id="lg-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD58A"/><stop offset="1" stop-color="#F5A524"/></linearGradient>
+    <clipPath id="lg-clip"><rect x="8" y="8" width="240" height="240" rx="60"/></clipPath>
   </defs>
-  <symbol id="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="60" fill="url(#lg-tile)"/><g transform="translate(-14 4)"><path d="M60 60H104L148 196H104Z" fill="#fff"/><path d="M152 60H196L152 196H108Z" fill="url(#lg-tile-right)"/><rect x="212" y="52" width="18" height="152" rx="9" fill="#FFC46B"/></g></symbol>
-  <symbol id="mark" viewBox="0 0 256 256"><g transform="translate(-14 0)" stroke="url(#lg-edge)" stroke-width="3.2" stroke-linejoin="round"><path d="M60 60H104L148 196H104Z" fill="url(#lg-left)"/><path d="M152 60H196L152 196H108Z" fill="url(#lg-right)"/><rect x="212" y="52" width="16" height="152" rx="8" fill="url(#lg-cursor)"/></g></symbol>
+  <symbol id="logo" viewBox="0 0 256 256"><rect x="8" y="8" width="240" height="240" rx="60" fill="url(#lg-tile)"/><rect x="8" y="8" width="240" height="132" fill="url(#lg-sheen)" clip-path="url(#lg-clip)"/><rect x="9.5" y="9.5" width="237" height="237" rx="58.5" fill="none" stroke="url(#lg-rim)" stroke-width="3"/><g transform="translate(-4 0)"><path d="M60 60H104L148 196H104Z" fill="url(#lg-white)"/><path d="M163 60H189L145 196H119Z" fill="url(#lg-amber)"/><rect x="144" y="46" width="64" height="20" rx="10" fill="url(#lg-amber)"/><rect x="100" y="190" width="64" height="20" rx="10" fill="#F5A524"/></g></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></symbol>

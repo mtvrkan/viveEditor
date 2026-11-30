@@ -1,0 +1,38 @@
+---
+import { measureText } from '@viveeditor/ui'
+import type { Locale } from '../../i18n'
+import { HOME } from '../../i18n/home'
+import { plural } from '../../i18n/plural'
+
+type Props = { lang: Locale }
+const { lang } = Astro.props
+const { hero, meter } = HOME[lang]
+const formula = lang === 'tr' ? 'atesman' : 'flesch'
+const measure = measureText(hero.sheet.join('\n\n'), formula)
+const numbers = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 })
+const band = measure.band
+const labels = JSON.stringify({
+  bands: meter.bands,
+  minutes: meter.minutes,
+  formula,
+  label: hero.sheetLabel,
+})
+---
+<aside class="meter glass" aria-label={meter.label} data-hero-stage data-labels={labels} data-lang={lang}>
+  <span class="m-eyebrow">{meter.eyebrow}</span>
+  <div class="m-head">
+    <p class="big"><span class="sr">{meter.scoreLabel}: </span><span class="num" data-k="score">{measure.score ?? "–"}</span><span class="of" aria-hidden="true">/100</span></p>
+    <span class="chip" data-band={band ?? undefined} hidden={band === null}>{band === null ? "" : meter.bands[band]}</span>
+  </div>
+  <div class="scale-box" aria-hidden="true">
+    <div class="scale">{[0, 1, 2, 3, 4].map((i) => <i class:list={{ on: band !== null && i < band, cur: band === i }}></i>)}</div>
+    <div class="scale-l"><span>{meter.hard}</span><span>{meter.easy}</span></div>
+  </div>
+  <p class="hint" hidden={measure.score !== null}>{meter.hint}</p>
+  <dl class="stats">
+    <div><dt>{meter.words}</dt><dd data-k="words">{numbers.format(measure.words)}</dd></div>
+    <div><dt>{meter.sentences}</dt><dd data-k="sentences">{numbers.format(measure.sentences)}</dd></div>
+    <div><dt>{meter.average}</dt><dd data-k="average">{numbers.format(measure.averageSentence)}</dd></div>
+    <div><dt>{meter.reading}</dt><dd data-k="reading">{plural(lang, meter.minutes, measure.readingMinutes)}</dd></div>
+  </dl>
+</aside>

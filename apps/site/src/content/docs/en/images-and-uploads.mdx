@@ -45,11 +45,12 @@ In the one-script build the image extension comes without an uploader: images ca
 | `insecure` | `'upgrade'` | Turns `http:` addresses into `https:`; `'block'` rejects them. |
 | `allowRelative` | `false` | Allows relative image addresses. |
 | `mimeTypes` | png, jpeg, gif, webp, avif | Accepted file types. |
-| `maxSize` | 10 MB | The largest size of one file. |
+| `maxSize` | 10 MB | The largest size of one file, checked after shrinking. |
 | `maxFiles` | `10` | How many files can be added at once. |
 | `concurrency` | `3` | How many files upload at the same time. |
 | `timeout` | 60 s | The longest time one upload may take. |
 | `maxPreviewPixels` | 25 million | Files above this pixel count get no preview. |
+| `downscale` | 12.5 million pixels, quality `0.9` | Shrinks larger JPEG, PNG and WebP photos in the browser before they are uploaded, keeping their shape and type; `false` uploads them as they are. GIF and AVIF are never changed. |
 | `requireAlt` | `'warn'` | Shows a badge on images without alt text; `'off'` turns it off. |
 | `resizable` | `true` | Shows the corner resize handles on a selected image; `false` hides them. |
 | `labels` | English | Labels for uploading, failure and missing alt text. |

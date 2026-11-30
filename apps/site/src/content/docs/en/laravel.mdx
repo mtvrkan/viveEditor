@@ -192,7 +192,7 @@ location /storage/viveeditor/ {
 ```
 
 - Allow the upload domain in your page's CSP `img-src`.
-- PHP's `upload_max_filesize` and `post_max_size` must be at least `max_kb`, and `memory_limit` must hold a decoded image: about 4 bytes per pixel, so a 12 MP phone photo (4032 × 3024) needs roughly 64 MB more. Before decoding, the upload is refused with `DIMENSIONS` if the image would not fit in the memory still free (twice as much for a JPEG that has to be turned upright). The default `max_pixels` fits 12 MP photos; 24 MP and 48 MP photos need a larger `max_pixels` and `memory_limit`. Animated WebP images are refused with their own message; animated GIFs keep their first frame.
+- PHP's `upload_max_filesize` and `post_max_size` must be at least `max_kb`, and `memory_limit` must hold a decoded image: about 4 bytes per pixel, so a 12 MP phone photo (4032 × 3024) needs roughly 64 MB more. Before decoding, the upload is refused with `DIMENSIONS` if the image would not fit in the memory still free (twice as much for a JPEG that has to be turned upright). The default `max_pixels` fits 12 MP photos; the editor shrinks larger JPEG, PNG and WebP photos to 12.5 million pixels before uploading them (`downscale`), so 24 MP and 48 MP phone photos also fit. Uploads that do not come from the editor still need a larger `max_pixels` and `memory_limit`. Animated WebP images are refused with their own message; animated GIFs keep their first frame.
 - Removing an image from the text does not delete its file. Clean up unused files with your own job if you need to.
 - After changing `uri` or `middleware` with cached routes, run `php artisan route:cache` again. Turning `enabled` off takes effect at once, also with cached routes: the address answers `404`.
 

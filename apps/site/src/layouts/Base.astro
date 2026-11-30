@@ -21,8 +21,6 @@ type Props = {
   ogImage?: string
   ogType?: 'website' | 'article'
   jsonLd?: Record<string, unknown>[]
-  navSolid?: boolean
-  hero?: boolean
   noindex?: boolean
   markdownPath?: string
 }
@@ -36,8 +34,6 @@ const {
   ogImage,
   ogType = 'website',
   jsonLd = [],
-  navSolid = false,
-  hero = false,
   noindex = false,
   markdownPath,
 } = Astro.props
@@ -56,7 +52,7 @@ const ldJson = (data: Record<string, unknown>) => JSON.stringify(data).replace(/
 <title>{title}</title>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content={description}>
-<link rel="canonical" href={canonical}>
+{!noindex && <link rel="canonical" href={canonical}>}
 {links.map((l) => <link rel="alternate" hreflang={l.hreflang} href={l.href}>)}
 {noindex && <meta name="robots" content="noindex">}
 <meta name="theme-color" content="#EAF2FB">
@@ -64,7 +60,7 @@ const ldJson = (data: Record<string, unknown>) => JSON.stringify(data).replace(/
 <meta property="og:type" content={ogType}>
 <meta property="og:title" content={title}>
 <meta property="og:description" content={description}>
-<meta property="og:url" content={canonical}>
+{!noindex && <meta property="og:url" content={canonical}>}
 <meta property="og:image" content={image}>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -93,7 +89,7 @@ const ldJson = (data: Record<string, unknown>) => JSON.stringify(data).replace(/
 <a class="skip" href="#main">{ui.skip}</a>
 <Sprite />
 <div class="atmo" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
-<Nav lang={lang} alternates={alternates} solid={navSolid} hero={hero} />
+<Nav lang={lang} alternates={alternates} />
 <slot />
 <Footer lang={lang} />
 <slot name="after" />

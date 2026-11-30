@@ -135,6 +135,36 @@ describe('exportDocx and importDocx', () => {
     expect(new TextDecoder().decode(parts['word/styles.xml'])).toContain('w:styleId="Caption"')
   })
 
+  it('reads an image caption and alignment back from Word', async () => {
+    const editor = await editorWith(
+      `<figure data-align="right"><img src="${PNG_DATA}" alt="nokta" width="20" height="10"><figcaption>Şekil 1: Kütüphane</figcaption></figure><p>son</p>`,
+    )
+
+    const result = await importDocx(await exportDocx(editor), { allowBase64: true })
+    const reloaded = await editorWith(result.html)
+
+    expect(reloaded.getHTML()).toBe(editor.getHTML())
+  })
+
+  it('reads a caption by its built-in style name in a localized document', async () => {
+    const styles = strToU8(
+      `<w:styles xmlns:w="${W}"><w:style w:type="paragraph" w:styleId="ResimYazs"><w:name w:val="caption"/></w:style></w:styles>`,
+    )
+    const caption = (text: string) =>
+      `<w:p><w:pPr><w:pStyle w:val="ResimYazs"/></w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`
+    const file = docx(
+      `${caption('Başlıksız alt yazı')}<w:p><w:r><w:drawing><wp:inline><wp:extent cx="190500" cy="95250"/><wp:docPr id="1" name="Resim 1" descr="nokta"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill><a:blip r:embed="rIdImage"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>${caption('Şekil 2')}${caption('ikinci satır')}`,
+      `<Relationship Id="rIdImage" Type="${R}/image" Target="media/nokta.png"/>`,
+      { 'word/styles.xml': styles, 'word/media/nokta.png': PNG },
+    )
+
+    const result = await importDocx(file, { allowBase64: true })
+
+    expect(result.html).toContain('<p>Başlıksız alt yazı</p>')
+    expect(result.html).toMatch(/<figure><img [^>]*><figcaption>Şekil 2<\/figcaption><\/figure>/)
+    expect(result.html).toContain('<p>ikinci satır</p>')
+  })
+
   it('writes check boxes, players and code marks as plain Word content', async () => {
     const editor = await editorWith(
       '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><div><p>bitti</p></div></li></ul><div data-embed="youtube" data-id="dQw4w9WgXcQ" data-title="Tanıtım"></div><p><code>kod</code></p>',

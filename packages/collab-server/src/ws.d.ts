@@ -26,7 +26,8 @@ declare module 'ws' {
     close(code?: number, reason?: string): void
     terminate(): void
     ping(): void
-    on(event: 'open' | 'pong', listener: () => void): this
+    pong(): void
+    on(event: 'open' | 'ping' | 'pong', listener: () => void): this
     on(event: 'message', listener: (data: Buffer, isBinary: boolean) => void): this
     on(event: 'close', listener: (code: number, reason: Buffer) => void): this
     on(event: 'error', listener: (error: Error) => void): this

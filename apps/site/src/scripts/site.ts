@@ -83,3 +83,37 @@ addEventListener(
   },
   { passive: true },
 )
+
+const REVEAL = [
+  '.sec-head > *',
+  '.feature-grid > li',
+  '.points > li',
+  '.qa',
+  '.doc-card',
+  '.install',
+  '.cta',
+  '.foot-grid > *',
+]
+
+function reveal() {
+  if (still || !('IntersectionObserver' in window)) return
+  const seen = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('in')
+        seen.unobserve(entry.target)
+      }
+    },
+    { rootMargin: '0px 0px -8% 0px' },
+  )
+  for (const el of document.querySelectorAll<HTMLElement>(REVEAL.join(','))) {
+    const siblings = el.parentElement ? [...el.parentElement.children] : [el]
+    el.style.setProperty('--i', String(Math.min(siblings.indexOf(el), 7)))
+    el.classList.add('rv')
+    seen.observe(el)
+  }
+  root.classList.add('js')
+}
+
+reveal()

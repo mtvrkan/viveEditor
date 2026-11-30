@@ -2,6 +2,10 @@ import { Extension } from "@viveeditor/core";
 import { Command, Plugin, PluginKey } from "prosemirror-state";
 import { Slice } from "prosemirror-model";
 import { Decoration, DecorationSet } from "prosemirror-view";
+interface ImageDownscaleOptions {
+  maxPixels: number;
+  quality: number;
+}
 interface ImageSize {
   width: number;
   height: number;
@@ -77,6 +81,7 @@ export interface ImageOptions {
   concurrency: number;
   timeout: number;
   maxPreviewPixels: number;
+  downscale: ImageDownscaleOptions | false;
   requireAlt: "off" | "warn" | "block";
   resizable: boolean;
   labels: ImageLabels;
@@ -118,4 +123,4 @@ declare module "@viveeditor/core" {
   }
 }
 export declare const Image: Extension<ImageOptions>;
-export type { ImageAlign, ImageAttributes, ImageError, ImageErrorCode, ImageRehoster, ImageSize, ImageSizeChange, ImageSourcePolicy, ImageUploader, UploadContext, UploadResult };
+export type { ImageAlign, ImageAttributes, ImageDownscaleOptions, ImageError, ImageErrorCode, ImageRehoster, ImageSize, ImageSizeChange, ImageSourcePolicy, ImageUploader, UploadContext, UploadResult };

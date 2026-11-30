@@ -2,8 +2,8 @@
 import { type Alternates, docsIndexPath, homePath, LOCALES, type Locale, REPO_URL } from '../i18n'
 import { ANCHORS, UI } from '../i18n/ui'
 
-type Props = { lang: Locale; alternates: Alternates; solid: boolean; hero: boolean }
-const { lang, alternates, solid, hero } = Astro.props
+type Props = { lang: Locale; alternates: Alternates }
+const { lang, alternates } = Astro.props
 const ui = UI[lang]
 const a = ANCHORS[lang]
 const home = homePath(lang)
@@ -16,8 +16,8 @@ const langHref = (l: Locale) => alternates[l] ?? homePath(l)
 const other = LOCALES.find((l) => l !== lang) as Locale
 ---
 <header class="nav-wrap" id="top">
-  <nav class:list={["nav glass", { solid }]} aria-label={ui.mainMenu} data-hero={hero ? "" : undefined}>
-    <a class="brand" href={home} aria-label={ui.homeLabel}><svg aria-hidden="true"><use href="#logo"/></svg><span>viveEditor</span></a>
+  <nav class="nav" aria-label={ui.mainMenu}>
+    <a class="brand" href={home} aria-label={ui.homeLabel}><svg aria-hidden="true"><use href="#logo"/></svg><span>vive<b>Editor</b></span></a>
     <ul class="nav-links">
       {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
     </ul>
@@ -31,7 +31,7 @@ const other = LOCALES.find((l) => l !== lang) as Locale
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mnav" aria-label={ui.openMenu} data-open={ui.openMenu} data-close={ui.closeMenu}><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
     </div>
   </nav>
-  <div class="mnav glass" id="mnav" hidden>
+  <div class="mnav" id="mnav" hidden>
     {links.map((l) => <a href={l.href}>{l.label}<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>)}
     <a href={REPO_URL}>GitHub<svg class="ic" aria-hidden="true"><use href="#i-gh"/></svg></a>
     <a href={langHref(other)} hreflang={other} lang={other}>{ui.otherLanguage}<span class="kbd" aria-hidden="true">{other.toUpperCase()}</span></a>

@@ -26,7 +26,8 @@ const data = entry.data
 const faq = data.faq ?? []
 const toc = [
   ...headings.map((h) => ({ depth: h.depth, slug: h.slug, text: h.text })),
-  ...faq.map((f) => ({ depth: 2, slug: headingId(f.q, lang), text: f.q })),
+  ...(faq.length ? [{ depth: 2, slug: headingId(ui.docs.faq, lang), text: ui.docs.faq }] : []),
+  ...faq.map((f) => ({ depth: 3, slug: headingId(f.q, lang), text: f.q })),
 ]
 const path = docPath(lang, doc.slug[lang])
 const titles = await docTitles(lang)
@@ -47,6 +48,7 @@ const jsonLd: Record<string, unknown>[] = [
     description: data.description,
     inLanguage: lang,
     dateModified: updatedIso,
+    author: { '@id': `${SITE_URL}/#organization` },
     url: absoluteUrl(path),
     mainEntityOfPage: absoluteUrl(path),
     articleSection: groupName,
@@ -88,7 +90,7 @@ if (faq.length) {
   })
 }
 ---
-<Docs lang={lang} title={`${data.title} · viveEditor`} description={data.description} path={path} alternates={docAlternates(doc)} jsonLd={jsonLd} ogImage={ogImage} markdownPath={docMarkdownPath(lang, doc.slug[lang])} current={doc} headings={toc}>
+<Docs lang={lang} title={`${data.title} · ${ui.docs.titleSuffix}`} description={data.description} path={path} alternates={docAlternates(doc)} jsonLd={jsonLd} ogImage={ogImage} markdownPath={docMarkdownPath(lang, doc.slug[lang])} current={doc} headings={toc}>
   <nav class="crumbs" aria-label={ui.docs.breadcrumb}>
     <ol>
       <li><a class="ul" href={docsIndexPath(lang)}>{ui.docs.title}</a></li>

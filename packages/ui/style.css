@@ -8,7 +8,7 @@
   --ve-accent-fg: color-mix(in oklab, var(--ve-primary) 75%, var(--ve-fg));
   --ve-code-bg: hsl(220 14% 97%);
   --ve-border: color-mix(in oklab, var(--ve-fg) 10%, transparent);
-  --ve-glass: color-mix(in oklab, var(--ve-card) 90%, transparent);
+  --ve-glass: color-mix(in oklab, var(--ve-card) 96%, transparent);
   --ve-glass-edge: linear-gradient(
     135deg,
     hsl(0 0% 100% / 0.7),
@@ -127,6 +127,7 @@
 }
 
 .ve-root:focus-within {
+  z-index: 1;
   border-color: color-mix(in oklab, var(--ve-primary) 45%, transparent);
   box-shadow:
     0 0 0 4px color-mix(in oklab, var(--ve-primary) 12%, transparent),
@@ -2700,4 +2701,8 @@ div.ve-review-quote {
 
 .ve-root.ve-sheet-open .vive-content {
   padding-bottom: var(--ve-sheet-space);
+}
+
+.ve-root[data-input="pointer"] :not(input):focus-visible {
+  outline: none;
 }

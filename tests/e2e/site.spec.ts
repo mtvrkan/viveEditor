@@ -80,6 +80,48 @@ test.describe('site home', () => {
 
     await expect(words).not.toHaveText(before ?? '')
   })
+
+  test('marks the section being read in the page index', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/')
+    const index = page.getByRole('navigation', { name: 'On this page' })
+    await expect(index.getByRole('link', { name: /Intro/ })).toHaveAttribute('aria-current', 'true')
+
+    await index.getByRole('link', { name: /Install/ }).click()
+
+    await expect(index.getByRole('link', { name: /Install/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    await expect(index.getByRole('link', { name: /Intro/ })).not.toHaveAttribute('aria-current')
+  })
+
+  test('shows the live score above the hero editor on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const score = page.locator('.num[data-k="score"]')
+    const editor = page.locator('[data-hero-editor]')
+
+    await score.scrollIntoViewIfNeeded()
+
+    await expect(score).toBeInViewport()
+    const scoreBox = await score.boundingBox()
+    const editorBox = await editor.boundingBox()
+    expect(scoreBox?.y ?? Infinity).toBeLessThan(editorBox?.y ?? -Infinity)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  })
+})
+
+test.describe('site faq', () => {
+  test('keeps only one answer open at a time', async ({ page }) => {
+    await page.goto('/')
+    const answers = page.locator('#faq details')
+
+    await answers.nth(2).locator('summary').click()
+
+    await expect(answers.nth(2)).toHaveAttribute('open', '')
+    await expect(page.locator('#faq details[open]')).toHaveCount(1)
+  })
 })
 
 test.describe('site demo', () => {

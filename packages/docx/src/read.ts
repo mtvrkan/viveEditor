@@ -200,6 +200,7 @@ interface ParagraphStyle {
   heading: number | null
   quote: boolean
   code: boolean
+  caption: boolean
   listParagraph: boolean
   numId: string | null
   ilvl: number
@@ -384,6 +385,7 @@ function readStyles(doc: Document | null): StyleSheet {
       heading,
       quote: name === 'quote' || name === 'intense quote',
       code: name === 'html preformatted' || name === 'code' || name.includes('source code'),
+      caption: name === 'caption',
       listParagraph: name === 'list paragraph',
       numId: wAttr(child(numPr, NS.w, 'numId'), 'val'),
       ilvl: clampInt(wAttr(child(numPr, NS.w, 'ilvl'), 'val'), 0, 8, 0),
@@ -406,6 +408,7 @@ function resolveStyle(
     result.heading ??= current.heading
     result.quote ||= current.quote
     result.code ||= current.code
+    result.caption ||= current.caption
     result.listParagraph ||= current.listParagraph
     result.size ??= current.size
     if (result.numId === null) {
@@ -863,6 +866,10 @@ class Reader {
       target.code(content.textContent ?? '')
       return
     }
+    if (style?.caption && !incoming && !content.querySelector('img')) {
+      const caption = (content.textContent ?? '').trim()
+      if (caption && target.caption(caption)) return
+    }
     const heading = style?.heading ?? null
     const jc = wAttr(child(pPr, NS.w, 'jc'), 'val') ?? ''
     const align = Object.hasOwn(ALIGNMENTS, jc) ? ALIGNMENTS[jc] : undefined
@@ -1259,6 +1266,16 @@ class BlockWriter {
       this.parent.append(this.quoteElement)
     }
     this.quoteElement.append(element)
+  }
+
+  caption(text: string): boolean {
+    const figure = this.parent.lastElementChild
+    if (figure?.localName !== 'figure' || figure.querySelector('figcaption')) return false
+    const caption = this.doc.createElement('figcaption')
+    caption.append(text)
+    figure.append(caption)
+    this.reset(null)
+    return true
   }
 
   code(text: string): void {

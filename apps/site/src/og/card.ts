@@ -7,13 +7,12 @@ export const CARD_WIDTH = 1200
 export const CARD_HEIGHT = 630
 
 const PALETTE = {
-  wash: '#EAF2FB',
-  washTwo: '#F4F8FD',
+  wash: '#F5F8FC',
+  washTwo: '#FFFFFF',
   deep: '#0A1A33',
   inkTwo: '#34496A',
   inkThree: '#53678A',
-  blueInk: '#1A62B0',
-  blue: '#2F8FE6',
+  amberInk: '#8A5100',
   sky: '#7FD0FF',
   amber: '#FFC46B',
   line: '#DCE5F0',
@@ -79,18 +78,15 @@ export function cardSvg(card: Card): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${PALETTE.washTwo}"/><stop offset="1" stop-color="${PALETTE.wash}"/></linearGradient>
-<radialGradient id="sky" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${PALETTE.sky}" stop-opacity="0.55"/><stop offset="1" stop-color="${PALETTE.sky}" stop-opacity="0"/></radialGradient>
-<radialGradient id="amber" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${PALETTE.amber}" stop-opacity="0.4"/><stop offset="1" stop-color="${PALETTE.amber}" stop-opacity="0"/></radialGradient>
-<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${PALETTE.blue}"/><stop offset="1" stop-color="${PALETTE.sky}"/></linearGradient>
+<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${PALETTE.sky}"/><stop offset="1" stop-color="${PALETTE.amber}"/></linearGradient>
 <clipPath id="logo"><rect x="${SIDE}" y="56" width="60" height="60" rx="14"/></clipPath>
 </defs>
 <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="url(#bg)"/>
-<circle cx="1060" cy="90" r="360" fill="url(#sky)"/>
-<circle cx="1120" cy="600" r="300" fill="url(#amber)"/>
+<rect x="${CARD_WIDTH - 16}" width="16" height="${CARD_HEIGHT}" fill="${PALETTE.deep}"/>
 <image x="${SIDE}" y="56" width="60" height="60" href="${icon}" xlink:href="${icon}" clip-path="url(#logo)"/>
-<text x="${SIDE + 78}" y="97" font-family="Geist" font-weight="700" font-size="32" fill="${PALETTE.deep}">viveEditor</text>
+<text x="${SIDE + 78}" y="97" font-family="Geist" font-weight="400" font-size="32" fill="${PALETTE.inkTwo}">vive<tspan font-weight="700" fill="${PALETTE.deep}">Editor</tspan></text>
 <rect x="${SIDE}" y="${eyebrowY - 8}" width="40" height="3" rx="1.5" fill="url(#rule)"/>
-<text x="${SIDE + 56}" y="${eyebrowY}" font-family="Geist Mono" font-weight="500" font-size="22" letter-spacing="2" fill="${PALETTE.blueInk}">${escapeXml(card.eyebrow.toLocaleUpperCase(card.lang))}</text>
+<text x="${SIDE + 56}" y="${eyebrowY}" font-family="Geist Mono" font-weight="500" font-size="22" letter-spacing="2" fill="${PALETTE.amberInk}">${escapeXml(card.eyebrow.toLocaleUpperCase(card.lang))}</text>
 <text x="${SIDE}" y="${titleTop}" font-family="Geist" font-weight="700" font-size="${title.size}" letter-spacing="${-title.size * 0.03}" fill="${PALETTE.deep}">${tspans(title.lines, SIDE, titleLine)}</text>
 <text x="${SIDE}" y="${descriptionTop}" font-family="Geist" font-weight="400" font-size="30" fill="${PALETTE.inkTwo}">${tspans(description, SIDE, 42)}</text>
 <line x1="${SIDE}" y1="548" x2="${CARD_WIDTH - SIDE}" y2="548" stroke="${PALETTE.line}" stroke-width="2"/>

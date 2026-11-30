@@ -42,7 +42,7 @@ const groups = DOC_GROUPS.map((g) => ({
 })).filter((g) => g.items.length)
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3)
 ---
-<Base lang={lang} title={title} description={description} path={path} alternates={alternates} jsonLd={jsonLd} ogImage={ogImage} ogType={current ? "article" : "website"} markdownPath={markdownPath} navSolid>
+<Base lang={lang} title={title} description={description} path={path} alternates={alternates} jsonLd={jsonLd} ogImage={ogImage} ogType={current ? "article" : "website"} markdownPath={markdownPath}>
   <script is:inline slot="head" set:html={INLINE_SCRIPTS.keys} />
   <div class="docs-shell wrap">
     <button type="button" class="docs-menu-btn btn btn-ghost" aria-expanded="false" aria-controls="docsSide" data-side-toggle>

@@ -8,6 +8,7 @@ import {
   TextSelection,
 } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
+import type { ImageDownscaleOptions } from './downscale.js'
 import { fitNatural, type ImageSizeChange, nextSize, type StoredSize } from './size.js'
 import {
   cleanAlign,
@@ -38,6 +39,7 @@ import {
   scaledHeight,
 } from './view.js'
 
+export type { ImageDownscaleOptions } from './downscale.js'
 export { clampSize, fitNatural, type ImageSizeChange, MIN_IMAGE_SIZE, nextSize } from './size.js'
 export { type ImageSize, imageSize, sniffImageType } from './sniff.js'
 export {
@@ -79,6 +81,7 @@ export interface ImageOptions {
   concurrency: number
   timeout: number
   maxPreviewPixels: number
+  downscale: ImageDownscaleOptions | false
   requireAlt: 'off' | 'warn' | 'block'
   resizable: boolean
   labels: ImageLabels
@@ -372,6 +375,7 @@ export const Image: Extension<ImageOptions> = defineExtension({
     concurrency: 3,
     timeout: 60_000,
     maxPreviewPixels: 25_000_000,
+    downscale: { maxPixels: 12_500_000, quality: 0.9 },
     requireAlt: 'warn',
     resizable: true,
     labels: {
@@ -438,6 +442,7 @@ export const Image: Extension<ImageOptions> = defineExtension({
       concurrency: Math.max(1, options.concurrency),
       timeout: options.timeout,
       maxPreviewPixels: options.maxPreviewPixels,
+      downscale: options.downscale || null,
       labels: options.labels,
       onError: options.onError,
     })

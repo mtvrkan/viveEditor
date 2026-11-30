@@ -56,7 +56,7 @@ const jsonLd = [
       <ul class="doc-cards">
         {g.items.map((d) => (
           <li>
-            <a class="doc-card glass" href={docPath(lang, d.slug[lang])}>
+            <a class="doc-card" href={docPath(lang, d.slug[lang])}>
               <span class="dc-icon"><svg class="ic" aria-hidden="true"><use href={`#${d.icon}`}/></svg></span>
               <b>{titles.get(d.key)?.title}</b>
               <span>{titles.get(d.key)?.description}</span>
