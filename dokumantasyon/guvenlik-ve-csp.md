@@ -3,7 +3,7 @@
 > viveEditor güvensiz işaretlemeyi nasıl dışarıda tutar, sunucuda neden yeniden temizlersiniz ve CDN betiği hangi CSP ayarlarını ister.
 
 URL: https://editor.vivepdf.com/dokumantasyon/guvenlik-ve-csp/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
 viveEditor sizi iki katmanda korur: editör yalnızca bilinen bir HTML kümesi üretir, sunucunuz da gönderilen her belgeyi yeniden temizler. Bu sayfa iki katmanı, CDN betiğinin ve ek dosyalarının istediği İçerik Güvenliği Politikası (CSP) ayarlarını ve bir güvenlik açığını nasıl bildireceğinizi anlatıyor.
 
@@ -13,6 +13,7 @@ Belge şeması bir izin listesidir. Tanımadığı işaretleme çıktıya hiç u
 
 - Bağlantılar yalnızca izinli protokolleri kabul eder: `http`, `https`, `mailto` ve `tel`.
 - Her adres içerik yüklenirken ve çıktıya yazılırken yeniden denetlenir; çünkü JSON içerik HTML ayrıştırıcısından geçmez.
+- Belgedeki her öznitelik oluşturulduğu anda denetlenir; komuttan, JSON içerikten ya da işbirliği adımından gelmesi fark etmez. Belge değerleri yalnızca temizlenmiş halleriyle tutar; bu yüzden `getJSON()`, Markdown ve Word, HTML ile aynı değerleri alır. Temiz olmayan bir değer taşıyan JSON yine açılır: değer temizlenir (örneğin bağlantıdaki satır sonları silinir), varsayılanına döner ya da bağlantı veya bahsetme düşer, metni kalır. Markdown dışa aktarımı metindeki ve adreslerdeki `<` işaretini kaçırır, bu yüzden ham HTML içermez.
 - `style` özniteliği yalnızca editörün yazdığı değerleri taşır; denetlenmiş bir renk ya da hizalama gibi.
 - Görseller `https` adresi ister. `data:` adresleri yalnızca `allowBase64` ile çalışır, SVG hiçbir zaman. `javascript:`, `vbscript:`, `file:`, `blob:` ve `filesystem:` her zaman reddedilir.
 - Video oynatıcıları verilen adresi saklamaz. Editör sağlayıcıyı ve video kimliğini saklar, oynatıcı adresini sabit `sandbox`, `allow` ve `referrerpolicy` değerleriyle yeniden kurar.
@@ -34,7 +35,7 @@ Kaydederken temizleyin; kayıtlı HTML'i sayfaya basarken de bir temizleme yard�
 
 ### CDN betiği ve ek dosyaları
 
-CDN betiği üç ek dosyayı ilk kullanımda kendi klasöründen yükler: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` ve `viveeditor.panels.iife.js`. Her biri ana betiğe gömülü bir `sha384` parmak iziyle denetlenir.
+CDN betiği beş ek dosyayı ilk kullanımda kendi klasöründen yükler: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` ve `viveeditor.collab.iife.js`. Her biri ana betiğe gömülü bir `sha384` parmak iziyle denetlenir. Canlı ortak çalışma ayrıca ortak çalışma sunucusunun `wss://` adresi için `connect-src` ister; anahtar (token) adresi sayfayla aynı kaynakta olmalıdır.
 
 - `script-src`, betiklerin bulunduğu klasöre izin vermelidir; örneğin tam sürümünüzle `https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/`.
 - `nonce` kullanıyorsanız onu ana betiğe koyun. Ek dosyalara da aynısı kopyalanır.

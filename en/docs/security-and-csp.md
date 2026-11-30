@@ -3,7 +3,7 @@
 > How viveEditor keeps unsafe markup out, why you sanitize again on the server, and the CSP settings the CDN script needs.
 
 URL: https://editor.vivepdf.com/en/docs/security-and-csp/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 viveEditor protects you in two layers: the editor only produces a known set of HTML, and your server cleans every posted document again. This page explains both layers, the Content Security Policy settings the CDN script and its add-ons need, and how to report a vulnerability.
 
@@ -13,6 +13,7 @@ The document schema is an allowlist. Markup it does not know never reaches the o
 
 - Links accept only allowed protocols: `http`, `https`, `mailto` and `tel`.
 - Every address is checked when content is loaded and again when it is written out, because JSON content skips the HTML parser.
+- Every attribute in the document is checked when it is created, whether it comes from a command, JSON content or a collaboration step. The document only holds values in their clean form, so `getJSON()`, Markdown and Word get the same values as the HTML. JSON with an unclean value still opens: the value is cleaned, for example a link loses its line breaks, or falls back to its default, or the link or mention is dropped and its text kept. Markdown export escapes `<` in text and in addresses, so it holds no raw HTML.
 - A `style` attribute only carries values the editor wrote, such as a checked colour or an alignment.
 - Images need `https` addresses. `data:` addresses work only with `allowBase64`, and SVG never does. `javascript:`, `vbscript:`, `file:`, `blob:` and `filesystem:` are always refused.
 - Video players never keep the address they were given. The editor stores the provider and the video id and rebuilds the player address with a fixed `sandbox`, `allow` and `referrerpolicy`.
@@ -34,7 +35,7 @@ Clean when you save, and print stored HTML through a cleaning helper too, so row
 
 ### The CDN script and its add-ons
 
-The CDN script loads three add-ons on first use from its own folder: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` and `viveeditor.panels.iife.js`. Each one is checked against a `sha384` fingerprint built into the main script.
+The CDN script loads five add-ons on first use from its own folder: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` and `viveeditor.collab.iife.js`. Each one is checked against a `sha384` fingerprint built into the main script. Live collaboration also needs `connect-src` for the collaboration server's `wss://` address; the token address must be on the page's own origin.
 
 - `script-src` must allow the folder that holds the scripts, for example `https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/` with your exact version.
 - If you use a `nonce`, put it on the main script. It is copied to the add-ons.

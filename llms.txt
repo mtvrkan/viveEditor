@@ -21,20 +21,24 @@ Key facts:
 
 ## Features
 
-- [Toolbar and shortcuts](https://editor.vivepdf.com/en/docs/toolbar-and-shortcuts.md): The floating toolbar, selection bubble, / menu, block menu, word count, readability score and every keyboard shortcut.
-- [Images and uploads](https://editor.vivepdf.com/en/docs/images-and-uploads.md): Set up the image extension, write the upload function, handle progress and abort, secure your server and track alt text.
+- [Toolbar and shortcuts](https://editor.vivepdf.com/en/docs/toolbar-and-shortcuts.md): The toolbar, font and spacing controls, right-click and / menus, block menu, outline, accessibility check, word count and every keyboard shortcut.
+- [Images and uploads](https://editor.vivepdf.com/en/docs/images-and-uploads.md): Set up the image extension, write the upload function, resize and crop images, secure your server and track alt text.
 - [Video and audio embeds](https://editor.vivepdf.com/en/docs/video-embeds.md): Turn YouTube, Vimeo and Spotify links into safe players, with the preview card, activateEmbeds, server checks and CSP settings.
-- [Tables](https://editor.vivepdf.com/en/docs/tables.md): Tables with merged cells, header rows, column widths you can drag, and the table tools in the toolbar.
-- [Code blocks](https://editor.vivepdf.com/en/docs/code-blocks.md): Code blocks with a language picker, the default language list and optional Shiki syntax colouring, including a setup without WebAssembly.
+- [Tables](https://editor.vivepdf.com/en/docs/tables.md): Tables with merged cells, header rows, draggable column widths and row heights, cell alignment and colour, borders, striped rows and the table panel.
+- [Code blocks](https://editor.vivepdf.com/en/docs/code-blocks.md): Code blocks with a language picker, a Copy button, the default language list and optional Shiki syntax colouring, including a setup without WebAssembly.
 - [Find and replace](https://editor.vivepdf.com/en/docs/find-and-replace.md): Find and replace that matches Turkish capitals correctly, with match case, whole word and replace all options.
 - [Character limit](https://editor.vivepdf.com/en/docs/character-limit.md): Count characters and set a limit; typing stops at the limit, pasted text is trimmed and the toolbar shows how much is left.
 - [Open, save and print](https://editor.vivepdf.com/en/docs/open-save-print.md): Use the File menu to open Word, Markdown, HTML and text files, save as Word, Markdown or HTML, and print the document.
+- [Drafts and autosave](https://editor.vivepdf.com/en/docs/autosave-and-drafts.md): Keep a draft of unsaved text in the browser, offer it back after a reload or crash, and save to your server while the writer pauses.
 - [Paste from Office](https://editor.vivepdf.com/en/docs/paste-from-office.md): Clean paste from Word, Google Docs and LibreOffice; fake bullets become real lists, and pasted Markdown text becomes formatted content.
+- [Comments](https://editor.vivepdf.com/en/docs/comments.md): Let writers comment on a selection, reply, resolve threads and keep the comments when saving as Word, with the thread data stored next to the HTML.
+- [Track changes](https://editor.vivepdf.com/en/docs/track-changes.md): Let writers suggest edits instead of changing the text, then accept or reject each suggestion, with the suggestions kept when saving and in Word files.
+- [Real-time collaboration](https://editor.vivepdf.com/en/docs/collaboration.md): Several people edit one document at once, see each other's cursors and share comments and suggestions through a collaboration server you host.
 
 ## Extras
 
 - [Mentions](https://editor.vivepdf.com/en/docs/mentions.md): Add @mentions with the Mention extension and mentionMenu, store checked ids, and verify every mention again on your server.
-- [Emoji](https://editor.vivepdf.com/en/docs/emoji.md): Add an emoji picker that opens on a colon, with a compact English emoji list that loads only on first use.
+- [Emoji](https://editor.vivepdf.com/en/docs/emoji.md): Add an emoji picker that opens on a colon, with compact English and Turkish emoji lists that load only on first use.
 - [Formulas (LaTeX)](https://editor.vivepdf.com/en/docs/formulas.md): Write LaTeX formulas with MathExtension and your own KaTeX 0.18.2 or newer, then draw them on published pages with renderMath.
 - [Footnotes](https://editor.vivepdf.com/en/docs/footnotes.md): Add footnotes that writers edit in place, then number them and list them at the end of published pages with renderFootnotes.
 - [Templates](https://editor.vivepdf.com/en/docs/templates.md): Offer ready-made content blocks in the slash menu with templateMenu; every template goes through the editor schema before it lands.
@@ -50,7 +54,7 @@ Key facts:
 - [Packages](https://editor.vivepdf.com/en/docs/packages.md): Every viveEditor package, what it does, which entry points it has and where its public API report lives.
 - [Security and CSP](https://editor.vivepdf.com/en/docs/security-and-csp.md): How viveEditor keeps unsafe markup out, why you sanitize again on the server, and the CSP settings the CDN script needs.
 - [Accessibility](https://editor.vivepdf.com/en/docs/accessibility.md): How viveEditor meets WCAG 2.2 AA, which keys control it, what screen readers hear, and what you still need to provide.
-- [Versioning](https://editor.vivepdf.com/en/docs/versioning.md): How viveEditor versions its packages before 1.0, what stays compatible, and why the CDN script needs an exact version.
+- [Versioning](https://editor.vivepdf.com/en/docs/versioning.md): How viveEditor versions its packages, what counts as a breaking change from 1.0, how deprecation works and how to upgrade from 0.x.
 - [Frequently asked questions](https://editor.vivepdf.com/en/docs/faq.md): Short answers about viveEditor's licence, setup, frameworks, safety, Word support, languages, extras and versions.
 - [Troubleshooting](https://editor.vivepdf.com/en/docs/troubleshooting.md): Fixes for common viveEditor problems, from CDN add-ons that fail to load to refused files, blocked players and sanitizer errors.
 
@@ -59,17 +63,21 @@ Key facts:
 - [Kurulum](https://editor.vivepdf.com/dokumantasyon/kurulum.md): viveEditor'ü tek bir CDN betiğiyle ya da npm'den kurun, ihtiyacınız olan paketleri seçin ve doğru stil dosyalarını yükleyin.
 - [İlk editör](https://editor.vivepdf.com/dokumantasyon/ilk-editor.md): Bir textarea'yı editöre çevirin, editörü herhangi bir öğeye yerleştirin ya da Editor.create ve createUI ile kendiniz kurun.
 - [Çerçeveler](https://editor.vivepdf.com/dokumantasyon/cerceveler.md): viveEditor'ü React, Vue, Svelte ve Angular'da ya da <vive-editor> form alanı olarak kullanın; sunucu tarafı işleme notlarıyla.
-- [Araç çubuğu ve kısayollar](https://editor.vivepdf.com/dokumantasyon/arac-cubugu-ve-kisayollar.md): Yüzen araç çubuğu, seçim balonu, / menüsü, blok menüsü, kelime sayacı, okunabilirlik ölçümü ve tüm klavye kısayolları.
-- [Görseller ve yükleme](https://editor.vivepdf.com/dokumantasyon/gorseller-ve-yukleme.md): Görsel eklentisini kurun, yükleme fonksiyonunu yazın, ilerleme ve iptali yönetin, sunucuyu güvene alın ve alternatif metni takip edin.
+- [Araç çubuğu ve kısayollar](https://editor.vivepdf.com/dokumantasyon/arac-cubugu-ve-kisayollar.md): Araç çubuğu, yazı tipi, boyut ve satır aralığı, liste stili, sağ tık menüsü, / menüsü, blok menüsü, kelime sayacı ve tüm klavye kısayolları.
+- [Görseller ve yükleme](https://editor.vivepdf.com/dokumantasyon/gorseller-ve-yukleme.md): Görsel eklentisini kurun, yükleme fonksiyonunu yazın, görselleri boyutlandırıp kırpın, sunucuyu güvene alın ve alternatif metni takip edin.
 - [Video ve ses ekleme](https://editor.vivepdf.com/dokumantasyon/video.md): YouTube, Vimeo ve Spotify bağlantılarını güvenli oynatıcılara çevirin; ön yüz kartı, activateEmbeds, sunucu kontrolü ve CSP ayarları.
-- [Tablolar](https://editor.vivepdf.com/dokumantasyon/tablolar.md): Tablo eklentisiyle birleştirilmiş hücreler, başlık satırları, sürüklenebilir sütun genişlikleri ve araç çubuğundaki tablo araçları.
-- [Kod blokları](https://editor.vivepdf.com/dokumantasyon/kod-bloklari.md): Dil seçicili kod blokları, varsayılan dil listesi ve Shiki ile isteğe bağlı sözdizimi renklendirme; CSP için WebAssembly'siz kurulum.
+- [Tablolar](https://editor.vivepdf.com/dokumantasyon/tablolar.md): Birleşik hücreler, başlık satırı, sürüklenen sütun ve satır boyutları, hücre hizası ve rengi, kenarlıklar, renkli satırlar ve tablo paneli.
+- [Kod blokları](https://editor.vivepdf.com/dokumantasyon/kod-bloklari.md): Dil seçicili ve Kopyala düğmeli kod blokları, varsayılan dil listesi ve Shiki ile isteğe bağlı sözdizimi renklendirme; CSP için WebAssembly'siz kurulum.
 - [Bul ve değiştir](https://editor.vivepdf.com/dokumantasyon/bul-ve-degistir.md): Türkçe büyük harfleri doğru eşleştiren bul ve değiştir; büyük/küçük harf duyarlılığı, tam kelime ve tümünü değiştir seçenekleri.
 - [Karakter sınırı](https://editor.vivepdf.com/dokumantasyon/karakter-siniri.md): Karakter sayısını izleyin ve bir sınır koyun; yazma sınırda durur, yapıştırılan metin kısaltılır, araç çubuğu kalan alanı gösterir.
 - [Dosya aç, kaydet, yazdır](https://editor.vivepdf.com/dokumantasyon/dosya-ac-kaydet-yazdir.md): Dosya menüsüyle Word, Markdown, HTML ve metin dosyalarını açın, belgeyi Word, Markdown ya da HTML olarak kaydedin ve yazdırın.
+- [Otomatik taslak](https://editor.vivepdf.com/dokumantasyon/otomatik-taslak.md): Kaydedilmemiş metnin taslağını tarayıcıda tutun, sayfa yenilenince ya da çökünce geri önerin, yazar duraksadıkça sunucunuza kaydedin.
 - [Word'den yapıştırma](https://editor.vivepdf.com/dokumantasyon/word-den-yapistirma.md): Word, Google Docs ve LibreOffice'ten temiz yapıştırma; sahte madde işaretleri gerçek listelere dönüşür, Markdown metni biçimlenir.
+- [Yorumlar](https://editor.vivepdf.com/dokumantasyon/yorumlar.md): Seçili metne yorum ekleyin, yanıtlayın ve konuşmayı çözüldü olarak işaretleyin; yorumlar Word'e kaydederken korunur, verisi HTML'in yanında saklanır.
+- [Değişiklik izleme](https://editor.vivepdf.com/dokumantasyon/degisiklik-izleme.md): Yazarlar metni değiştirmek yerine öneride bulunur, her öneri tek tek kabul edilir ya da reddedilir; öneriler kaydederken ve Word dosyalarında korunur.
+- [Gerçek zamanlı işbirliği](https://editor.vivepdf.com/dokumantasyon/isbirligi.md): Birden çok kişi aynı belgeyi aynı anda düzenler, birbirinin imlecini görür, yorum ve önerileri paylaşır; hepsi kendi işbirliği sunucunuz üzerinden.
 - [Bahsetme (@)](https://editor.vivepdf.com/dokumantasyon/bahsetme.md): Mention eklentisi ve mentionMenu ile @ bahsetme ekleyin, denetlenen kimlikleri saklayın ve her bahsetmeyi sunucuda yeniden doğrulayın.
-- [Emoji](https://editor.vivepdf.com/dokumantasyon/emoji.md): İki nokta yazınca açılan bir emoji menüsü ekleyin; küçük İngilizce emoji listesi yalnızca ilk kullanımda yüklenir.
+- [Emoji](https://editor.vivepdf.com/dokumantasyon/emoji.md): İki nokta yazınca açılan bir emoji menüsü ekleyin; küçük İngilizce ve Türkçe emoji listeleri yalnızca ilk kullanımda yüklenir.
 - [Formüller (LaTeX)](https://editor.vivepdf.com/dokumantasyon/formul.md): MathExtension ve kendi KaTeX 0.18.2 ya da yeni sürümünüzle LaTeX formül yazın, yayındaki sayfada renderMath ile çizin.
 - [Dipnotlar](https://editor.vivepdf.com/dokumantasyon/dipnot.md): Yazarın yerinde düzenlediği dipnotlar ekleyin; yayındaki sayfada renderFootnotes ile numaralayıp sayfa sonunda listeleyin.
 - [Şablonlar](https://editor.vivepdf.com/dokumantasyon/sablonlar.md): templateMenu ile / menüsünde hazır içerik blokları sunun; her şablon eklenmeden önce editör şemasından geçer.
@@ -79,7 +87,7 @@ Key facts:
 - [Paketler](https://editor.vivepdf.com/dokumantasyon/paketler.md): viveEditor'ün tüm paketleri, ne işe yaradıkları, hangi giriş noktalarını sundukları ve genel API raporlarının yeri.
 - [Güvenlik ve CSP](https://editor.vivepdf.com/dokumantasyon/guvenlik-ve-csp.md): viveEditor güvensiz işaretlemeyi nasıl dışarıda tutar, sunucuda neden yeniden temizlersiniz ve CDN betiği hangi CSP ayarlarını ister.
 - [Erişilebilirlik](https://editor.vivepdf.com/dokumantasyon/erisilebilirlik.md): viveEditor WCAG 2.2 AA'yı nasıl karşılar, hangi tuşlarla yönetilir, ekran okuyucular ne duyar ve sizin eklemeniz gerekenler.
-- [Sürüm politikası](https://editor.vivepdf.com/dokumantasyon/surum-politikasi.md): viveEditor paketlerini 1.0 öncesinde nasıl sürümler, neler uyumlu kalır ve CDN betiği neden tam sürüm numarası ister.
+- [Sürüm politikası](https://editor.vivepdf.com/dokumantasyon/surum-politikasi.md): viveEditor paketlerini nasıl sürümler, 1.0'dan itibaren hangi değişiklik uyumu bozar, kullanımdan kaldırma nasıl işler ve 0.x'ten nasıl geçilir.
 - [Sık sorulan sorular](https://editor.vivepdf.com/dokumantasyon/sss.md): viveEditor'ün lisansı, kurulumu, çerçeveleri, güvenliği, Word desteği, dilleri, ekstraları ve sürümleri hakkında kısa yanıtlar.
 - [Sorun giderme](https://editor.vivepdf.com/dokumantasyon/sorun-giderme.md): Yüklenmeyen CDN ek dosyalarından reddedilen dosyalara, çalışmayan oynatıcılardan temizleyici hatalarına sık görülen sorunlar ve çözümleri.
 

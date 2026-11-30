@@ -1,9 +1,9 @@
 # Emoji
 
-> Add an emoji picker that opens on a colon, with a compact English emoji list that loads only on first use.
+> Add an emoji picker that opens on a colon, with compact English and Turkish emoji lists that load only on first use.
 
 URL: https://editor.vivepdf.com/en/docs/emoji/
-Last updated: 2026-11-01
+Last updated: 2026-11-29
 
 The emoji menu lets a writer type `:` and two letters, then pick an emoji by name or keyword. The emoji goes into the text as an ordinary character, so the stored HTML needs no extra element and the menu needs no editor extension.
 
@@ -29,11 +29,21 @@ createUI(editor, {
 - The menu opens when the writer types `:` at the start of a line or after a space, followed by at least two letters or digits.
 - It searches names and keywords. An exact name comes first, then names that start with the typed text, then keyword matches.
 - It shows at most 8 results. `Enter` or `Tab` inserts the emoji and `Esc` closes the menu.
+- Search ignores case and accents, with Turkish casing: `istanbul`, `İSTANBUL` and `ıstanbul` find the same emoji, and `gulen` finds `gülen`.
 - The list loads once, on first use. If loading fails, the next attempt tries again.
 
 ## The data package
 
-`@viveeditor/emoji-data/en` is a compact English list of about 39 KB. It is generated from [emojibase-data](https://www.npmjs.com/package/emojibase-data) 18.0.0 and only English names are available.
+`@viveeditor/emoji-data/en` is a compact English list of about 39 KB. It is generated from [emojibase-data](https://www.npmjs.com/package/emojibase-data) 18.0.0.
+
+`@viveeditor/emoji-data/tr` adds Turkish names and keywords (about 33 KB). It is generated from the Unicode CLDR annotations 49.0.0, licensed under the Unicode License v3 (see the package's `NOTICE`). Pass it in `locales`: when the editor's `locale` is `tr`, the menu loads it together with the English list, shows the Turkish name and finds both Turkish and English words. In English editors it is never downloaded.
+
+```ts
+emojiMenu({
+  load: () => import('@viveeditor/emoji-data/en'),
+  locales: { tr: () => import('@viveeditor/emoji-data/tr') },
+})
+```
 
 Each row has three parts: the emoji, its name and its keywords. The menu checks the list when it loads. It refuses a list with more than 5,000 rows, or a row in another shape, and an emoji longer than 16 code points.
 

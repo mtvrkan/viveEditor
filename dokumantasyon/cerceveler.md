@@ -3,7 +3,7 @@
 > viveEditor'ü React, Vue, Svelte ve Angular'da ya da <vive-editor> form alanı olarak kullanın; sunucu tarafı işleme notlarıyla.
 
 URL: https://editor.vivepdf.com/dokumantasyon/cerceveler/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-29
 
 viveEditor'ün React, Vue, Svelte ve Angular için küçük birer bileşen paketi, herhangi bir sayfa için de `<vive-editor>` özel öğesi var. Hepsi tek betikli sürümdeki editörün aynısını, tüm eklentiler ve araç çubuğuyla birlikte verir; kendilerine ait editör mantığı taşımazlar.
 
@@ -106,6 +106,13 @@ export class ArticleForm {
 - Girdiler: `extensions`, `ui`, `locale`, `label`, `readonly`.
 - Çıktılar: `ready`, `editorFocus` ve `editorBlur`. Bileşenin `editor` özelliği editörü verir.
 - `node_modules/viveeditor/dist/viveeditor.css` dosyasını `angular.json` içindeki `styles` listesine ekleyin.
+- Editörü ilk sayfasında taşıyan yeni bir `ng new` uygulaması yaklaşık 700 kB (sıkıştırılmış 190 kB) tutar ve Angular'ın varsayılan 500 kB'lık `initial` bütçesini aşar. Bütçeyi büyütmek yerine formu kendi rotasında yükleyin ya da editörü `@defer` içine alın:
+
+```ts
+export const routes: Routes = [
+  { path: 'yaz', loadComponent: () => import('./article-form').then((m) => m.ArticleForm) },
+]
+```
 
 ## `<vive-editor>` öğesi
 
@@ -128,6 +135,75 @@ export class ArticleForm {
 - `defineViveEditor('my-editor')` öğeyi başka bir etiket adıyla kaydeder.
 
 Öğe bir npm paketidir; CDN betiğinde yer almaz.
+
+## Gerçek zamanlı işbirliği
+
+Her bileşen [gerçek zamanlı işbirliğiyle](https://editor.vivepdf.com/dokumantasyon/isbirligi/) `extensions` ve `ui.plugins` üzerinden çalışır. Bunlar editör açılırken bir kez okunur, bu yüzden:
+
+- Sağlayıcıyı ve paylaşılan yorum deposunu bileşenden önce oluşturun, bileşen kalkınca yok edin.
+- Belge değişince yeni bir bileşen başlatın; örneğin React'te `key={documentId}`, Svelte'te `{#key documentId}` ile.
+- Paylaşılan metin sunucuya aittir. Yeni bir `value`, `v-model`, `bind:value` ya da form değeri onun yerine asla geçmez; yalnızca sunucunun hiç saklamadığı bir belgenin başlangıç değeri kullanılır. Diğer kişilerin değişiklikleri de `onChange` tetikler.
+- Editör hazır olunca `followCollabUser(editor, provider)` çağırın; öneriler oturum açmış kişinin adını taşısın.
+
+```tsx
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Collaboration,
+  type CollabProvider,
+  createCollabProvider,
+  followCollabUser,
+} from '@viveeditor/collab'
+import { createSharedThreads, type SharedThreads } from '@viveeditor/collab/threads'
+import { ViveEditor } from '@viveeditor/react'
+import { collabPresence } from '@viveeditor/ui/collab'
+import { commentsPanel } from '@viveeditor/ui/review'
+import { classicPreset, type Editor } from 'viveeditor'
+
+type Shared = { provider: CollabProvider; threads: SharedThreads }
+
+function useShared(document: string) {
+  const [shared, setShared] = useState<Shared | null>(null)
+  useEffect(() => {
+    const provider = createCollabProvider({
+      url: 'wss://collab.example.com/collab',
+      document,
+      getToken: () => askToken(document),
+    })
+    const threads = createSharedThreads(provider)
+    setShared({ provider, threads })
+    return () => {
+      threads.destroy()
+      provider.destroy()
+    }
+  }, [document])
+  return shared
+}
+
+function SharedEditor({ provider, threads }: Shared) {
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const options = useMemo(
+    () => ({
+      extensions: [...classicPreset('tr'), Collaboration.configure({ provider })],
+      ui: {
+        plugins: [
+          collabPresence({ provider }),
+          commentsPanel({ threads, user: () => threads.author }),
+        ],
+      },
+    }),
+    [provider, threads],
+  )
+  useEffect(() => (editor ? followCollabUser(editor, provider) : undefined), [editor, provider])
+  return <ViveEditor {...options} locale="tr" label="Ortak rapor" onReady={setEditor} />
+}
+
+export function Report({ document }: { document: string }) {
+  const shared = useShared(document)
+  return shared ? <SharedEditor key={document} {...shared} /> : null
+}
+```
+
+Sağlayıcıyı yalnızca tarayıcıda oluşturun: Vue'da `onMounted` içinde oluşturup `onBeforeUnmount` içinde, Svelte'te bir `$effect` içinde oluşturup temizliğinde, Angular'da `afterNextRender` içinde oluşturup `DestroyRef` ile yok edin. Editörü sağlayıcı hazır olunca gösterin. `extensions` ve `ui` değerlerini bileşene yukarıdaki gibi verin. `<vive-editor>` öğesinin işbirliği öznitelikleri yoktur; onun yerine bir bileşen ya da `viveeditor` paketindeki `mountEditor` kullanın.
 
 ## Sunucu tarafı işleme
 

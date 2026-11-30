@@ -3,7 +3,7 @@
 > Use viveEditor in React, Vue, Svelte and Angular, or as a <vive-editor> form field, with notes for server rendering.
 
 URL: https://editor.vivepdf.com/en/docs/frameworks/
-Last updated: 2026-11-01
+Last updated: 2026-11-29
 
 viveEditor has a small component package for React, Vue, Svelte and Angular, and a `<vive-editor>` custom element for any page. Each one gives you the same editor as the one-script build, with every extension and the toolbar, and keeps no editor logic of its own.
 
@@ -106,6 +106,13 @@ export class ArticleForm {
 - Inputs: `extensions`, `ui`, `locale`, `label`, `readonly`.
 - Outputs: `ready`, `editorFocus` and `editorBlur`. The component's `editor` property gives the editor.
 - Add `node_modules/viveeditor/dist/viveeditor.css` to `styles` in `angular.json`.
+- A new `ng new` app with the editor on its first page comes to about 700 kB (190 kB compressed), past Angular's default 500 kB `initial` budget. Load the form on its own route, or wrap the editor in `@defer`, instead of raising the budget:
+
+```ts
+export const routes: Routes = [
+  { path: 'write', loadComponent: () => import('./article-form').then((m) => m.ArticleForm) },
+]
+```
 
 ## The `<vive-editor>` element
 
@@ -128,6 +135,75 @@ export class ArticleForm {
 - `defineViveEditor('my-editor')` registers it under another tag name.
 
 The element is an npm package; the CDN script does not include it.
+
+## Collaboration
+
+Every component works with [real-time collaboration](https://editor.vivepdf.com/en/docs/collaboration/) through `extensions` and `ui.plugins`. They are read once, when the editor starts, so:
+
+- Create the provider and the shared thread store before the component, and destroy them when it goes away.
+- Start a new component when the document changes, for example with `key={documentId}` in React or `{#key documentId}` in Svelte.
+- The shared text belongs to the server. A new `value`, `v-model`, `bind:value` or form value never replaces it; only the starting value of a document the server has never stored is used. Changes from other people also fire `onChange`.
+- Call `followCollabUser(editor, provider)` once the editor is ready, so suggestions carry the signed-in person.
+
+```tsx
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Collaboration,
+  type CollabProvider,
+  createCollabProvider,
+  followCollabUser,
+} from '@viveeditor/collab'
+import { createSharedThreads, type SharedThreads } from '@viveeditor/collab/threads'
+import { ViveEditor } from '@viveeditor/react'
+import { collabPresence } from '@viveeditor/ui/collab'
+import { commentsPanel } from '@viveeditor/ui/review'
+import { classicPreset, type Editor } from 'viveeditor'
+
+type Shared = { provider: CollabProvider; threads: SharedThreads }
+
+function useShared(document: string) {
+  const [shared, setShared] = useState<Shared | null>(null)
+  useEffect(() => {
+    const provider = createCollabProvider({
+      url: 'wss://collab.example.com/collab',
+      document,
+      getToken: () => askToken(document),
+    })
+    const threads = createSharedThreads(provider)
+    setShared({ provider, threads })
+    return () => {
+      threads.destroy()
+      provider.destroy()
+    }
+  }, [document])
+  return shared
+}
+
+function SharedEditor({ provider, threads }: Shared) {
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const options = useMemo(
+    () => ({
+      extensions: [...classicPreset('en'), Collaboration.configure({ provider })],
+      ui: {
+        plugins: [
+          collabPresence({ provider }),
+          commentsPanel({ threads, user: () => threads.author }),
+        ],
+      },
+    }),
+    [provider, threads],
+  )
+  useEffect(() => (editor ? followCollabUser(editor, provider) : undefined), [editor, provider])
+  return <ViveEditor {...options} locale="en" label="Shared report" onReady={setEditor} />
+}
+
+export function Report({ document }: { document: string }) {
+  const shared = useShared(document)
+  return shared ? <SharedEditor key={document} {...shared} /> : null
+}
+```
+
+Create the provider only in the browser: in Vue in `onMounted`, destroyed in `onBeforeUnmount`; in Svelte in an `$effect`, destroyed in its cleanup; in Angular in `afterNextRender`, destroyed through `DestroyRef`. Render the editor once the provider exists. Pass `extensions` and `ui` to the component as above. The `<vive-editor>` element has no collaboration attributes; use a component or `mountEditor` from `viveeditor` instead.
 
 ## Server rendering
 

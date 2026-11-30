@@ -3,7 +3,7 @@
 > Fixes for common viveEditor problems, from CDN add-ons that fail to load to refused files, blocked players and sanitizer errors.
 
 URL: https://editor.vivepdf.com/en/docs/troubleshooting/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 This page lists the problems people run into most often with viveEditor and what causes them. Find the symptom, check the causes in order, and follow the link if you need the full setup.
 
@@ -11,10 +11,10 @@ This page lists the problems people run into most often with viveEditor and what
 
 ### Word, Markdown or a panel does not load
 
-The CDN script loads `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` and `viveeditor.panels.iife.js` from its own folder on first use. The File menu then says "The converter could not be loaded", or a panel shows "This panel could not be loaded" with a Try again button. Check these causes:
+The CDN script loads `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` and `viveeditor.collab.iife.js` from its own folder on first use. The File menu then says "The converter could not be loaded", or a panel shows "This panel could not be loaded" with a Try again button. Check these causes:
 
 - The script address has no exact version, such as `cdn.jsdelivr.net/npm/viveeditor`. Use `viveeditor@x.y.z` with your exact version.
-- The files were renamed or combined. The main script must keep the name `viveeditor.classic.iife.js`, and the add-ons must sit next to it with their own names.
+- The files were renamed or combined. The main script must keep the name `viveeditor.classic.iife.js`, and the add-ons must sit next to it with their own names, unless the script tag names their folder with `data-addon-base` (see [Installation](https://editor.vivepdf.com/en/docs/installation/)).
 - You host the files yourself without `Access-Control-Allow-Origin`, so the fingerprint check cannot run.
 - Your Content Security Policy blocks the folder in `script-src`, or Trusted Types is enforced without the `viveeditor` policy name in `trusted-types`.
 

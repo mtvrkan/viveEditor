@@ -3,7 +3,7 @@
 > viveEditor'ü tek bir CDN betiğiyle ya da npm'den kurun, ihtiyacınız olan paketleri seçin ve doğru stil dosyalarını yükleyin.
 
 URL: https://editor.vivepdf.com/dokumantasyon/kurulum/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
 viveEditor'ü bir sayfaya CDN'den tek bir betikle ekleyebilir ya da npm'den kurup kendi paketleyicinizle derleyebilirsiniz. Bu sayfa iki yolu, hangi paketleri seçmeniz gerektiğini ve hangi stil dosyalarını yüklemeniz gerektiğini anlatıyor.
 
@@ -27,7 +27,7 @@ Betikte temel biçimlendirme, listeler, hizalama ve renkler, yapılacaklar liste
 
 > **Sürümü tam yazın, dosya adlarını değiştirmeyin**
 >
-> Word ve Markdown dönüştürücüleri ile paneller ana betiğin yanındaki ek dosyalardadır: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` ve `viveeditor.panels.iife.js`. İlk kullanımda aynı klasörden yüklenir ve o sürümün içine gömülü `sha384` parmak izleriyle denetlenirler. `cdn.jsdelivr.net/npm/viveeditor` gibi kısa adresler ya da adı değiştirilmiş veya birleştirilmiş betikler bu dosyaları bulamaz.
+> Word ve Markdown dönüştürücüleri, paneller, yorum paneli ve canlı ortak çalışma ana betiğin yanındaki ek dosyalardadır: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` ve `viveeditor.collab.iife.js`. İlk kullanımda aynı klasörden yüklenir ve o sürümün içine gömülü `sha384` parmak izleriyle denetlenirler. Ana betiği başka bir adla sunuyor, başka betiklerle birleştiriyor ya da `cdn.jsdelivr.net/npm/viveeditor@x.y.z` gibi kısa bir adres kullanıyorsanız ek dosyaların bulunduğu klasörü betik etiketinde `data-addon-base` ile belirtin; örneğin `data-addon-base="https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/"`. Adres `https` ya da `http` olmalı, `/` ile bitmeli; kullanıcı adı, parola, `?` ya da `#` içermemelidir; göreli bir adres betiğin kendi adresine göre okunur. Parmak izleri yine denetlenir; bu klasör yalnızca bu sürümün dosyalarını sunabilir.
 
 Sitenizde İçerik Güvenliği Politikası (CSP) varsa yayına almadan önce [Güvenlik ve CSP](https://editor.vivepdf.com/dokumantasyon/guvenlik-ve-csp/) sayfasını okuyun.
 
@@ -87,7 +87,8 @@ Formüller için KaTeX'in kendi stil dosyası `katex/dist/katex.min.css` de gere
 
 ## Gereksinimler
 
-- Derleme araçlarınız için Node.js 20.19 veya üstü. npm paketleri bunu `engines` alanında belirtir.
+- Derleme araçlarınız için Node.js 22.12 veya üstü. npm paketleri bunu `engines` alanında belirtir.
+- npm paketleri ES modülüdür. Node.js 22.12 veya üstündeki CommonJS kodu da onları `require()` ile yükleyebilir; tarayıcı ya da kendi çerçevesinin derleyicisini isteyen `@viveeditor/element`, `@viveeditor/svelte` ve `@viveeditor/angular` bunun dışındadır.
 - Bileşen paketleri için React 18 ya da 19, Vue 3.5, Svelte 5 veya Angular 21 ya da 22.
 - Formül kullanıyorsanız KaTeX 0.18.2 veya üstü. Daha eski sürümler reddedilir.
 - `viveeditor/sanitizer` için PHP 8.4 veya üstü, `viveeditor/laravel` için Laravel 12 veya üstü.

@@ -3,19 +3,29 @@
 > Dosya menüsüyle Word, Markdown, HTML ve metin dosyalarını açın, belgeyi Word, Markdown ya da HTML olarak kaydedin ve yazdırın.
 
 URL: https://editor.vivepdf.com/dokumantasyon/dosya-ac-kaydet-yazdir/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
 Araç çubuğunda bir Dosya menüsü vardır. `.docx`, `.md`, `.html` ve `.txt` dosyalarını açar, metni Word, Markdown ya da HTML olarak kaydeder ve yazdırır (PDF için yazdırma penceresinde "PDF olarak kaydet" seçin). Bu sayfa menüyü açıp kapatmayı, dönüştürücüleri yüklemeyi ve Word ile Markdown dosyalarında nelerin korunup nelerin düştüğünü anlatır.
 
 ## Dosya menüsü
 
-Menüde şu öğeler bulunur: "Dosya aç…", "Word olarak kaydet (.docx)", "Markdown olarak kaydet (.md)", "HTML olarak kaydet (.html)" ve "Yazdır veya PDF".
+Menüde şu öğeler bulunur: "Dosya aç…", "Word olarak kaydet (.docx)", "Markdown olarak kaydet (.md)", "HTML olarak kaydet (.html)", "Yazdır veya PDF" ve "Belgeyi toparla".
 
 - Açılan dosya boş bir belgenin yerini alır. Belgede metin varsa dosya imlecin olduğu yere eklenir. Tek bir geri al işlemi bunu geri alır.
 - Metin dosyalarında boş satırlar paragrafları ayırır, tek satır sonları satır sonu olarak kalır.
 - Açılan her dosya, yapıştırılan içerikle aynı belge kurallarından geçer; bilinmeyen biçimlendirme çıktıya hiçbir zaman ulaşmaz. Kaydedilen HTML'i sunucuda da temizleyin.
 - Kaydedilen dosyanın adı `fileName` seçeneğinden gelir (verilmezse "belge"). Dosya adlarında kullanılamayan karakterler değiştirilir, ad en fazla 100 karakter olur.
 - Hatalar görünür bir bildirimle gösterilir. "Dosya açılıyor…" gibi ilerleme mesajları ekran okuyuculara duyurulur.
+
+## Belgeyi toparla
+
+"Belgeyi toparla" bütün belgeyi tek adımda temizler; tek bir geri al işlemi hepsini geri getirir:
+
+- paragrafların başındaki ve sonundaki boşluklar ile kelimeler arasındaki tekrarlanan boşluklar silinir; bilerek yazılmış bölünmez boşluklar kalır,
+- paragrafın sonundaki satır sonları silinir,
+- belgenin başındaki ve sonundaki boş paragraflar silinir, art arda gelen boş paragraflar teke iner; belgenin en sonunda tablo, çizgi gibi bir blok varsa altına yazabilmeniz için bir boş paragraf kalır.
+
+Kod bloklarına hiç dokunulmaz. Bir bildirim kaç boşluk, satır sonu ve boş paragrafın silindiğini gösterir. Bu öğe `@viveeditor/ext-format` paketindeki `CleanDocument` eklentisinden gelir (`formatExtensions` içinde); kodda `editor.query.documentCleanup()` hiçbir şeyi değiştirmeden sayıları döndürür, `editor.commands.cleanDocument()` temizliği uygular.
 
 ## Tek betikli kurulumda
 
@@ -75,19 +85,21 @@ Kendi düğmeniz için `@viveeditor/ui` paketinden `printDocument(editor, { titl
 
 Başlıklar, kalın, italik, üstü çizili, satır içi kod, bağlantılar, görseller, madde işaretli, numaralı ve iç içe listeler, görev listeleri, alıntılar, yatay çizgiler, dil bilgisiyle çitli kod blokları ve tablolar okunur ve yazılır.
 
-Markdown'da yazı rengi, vurgu, altı çizili ve hizalama için bir karşılık yoktur, bu yüzden kaydederken atlanır. Video oynatıcıları bağlantı olarak kaydedilir. Markdown içindeki ham HTML hiçbir zaman geçirilmez.
+Markdown'da yazı rengi, vurgu, altı çizili, hizalama, yazı boyutu, girinti, görsel konumu ve tablo hücresi rengi için bir karşılık yoktur, bu yüzden kaydederken atlanır; metnin kendisi her zaman korunur. Video oynatıcıları bağlantı olarak kaydedilir. Markdown içindeki ham HTML hiçbir zaman geçirilmez.
 
 ## Word (.docx)
 
 | Açarken ve kaydederken korunur | Atlanır |
 | --- | --- |
-| Başlıklar (Word'deki konu başlığı 1. düzey başlık olarak açılır), kalın, italik, altı çizili, üstü çizili, yazı rengi, vurgu, hizalama | Yorumlar, dipnotlar, üst ve alt bilgiler, metin kutuları, denklemler |
-| Madde işaretli, numaralı ve iç içe listeler | Silinmiş izlenen değişiklikler (eklemeler korunur), gizli metin |
-| Web ve e-posta adreslerine giden bağlantılar | Diğer bağlantılar düz metne dönüşür; alan kodlarından yalnızca görünen metin kalır |
-| Birleştirilmiş hücreli ve başlık satırlı tablolar, alıntılar, kod | Kod bloğunun dili |
-| Görseller (açarken yükleme fonksiyonunuz ya da `allowBase64` gerekir) | Bunlar yoksa görseller atlanır ve menü kaç tane olduğunu söyler |
+| Başlıklar (Word'deki konu başlığı 1. düzey başlık olarak açılır), kalın, italik, altı çizili, üstü çizili, yazı rengi, vurgu, hizalama, girinti, punto cinsinden yazı boyutu, editörün listesindeki yazı tipleri, satır aralığı | Yorumlar, dipnotlar, üst ve alt bilgiler, metin kutuları, denklemler |
+| Madde işaretli, numaralı ve iç içe listeler, numaralandırma türü (1, a, A, i, I), başlangıç numarası ve madde işareti biçimi | Silinmiş izlenen değişiklikler (eklemeler korunur), gizli metin |
+| Web ve e-posta adreslerine giden bağlantılar, yeni sekmede açılanlar dahil | Diğer bağlantılar düz metne dönüşür; alan kodlarından yalnızca görünen metin kalır |
+| Birleştirilmiş hücreli ve başlık satırlı tablolar, hücre rengi ve hizası, tablo genişliği ve hizası, kenarlıklar, kenarlık rengi ve renkli satırlar; alıntılar, kod | Kod bloğunun dili |
+| Görseller ve bağlantılı görseller, hizaları ve alt yazılarıyla (resmin hemen ardından gelen Word resim yazısı paragrafı alt yazı olarak açılır; açarken yükleme fonksiyonunuz ya da `allowBase64` gerekir) | Bunlar yoksa görseller atlanır ve menü kaç tane olduğunu söyler |
 
 Görev listeleri ☐ ve ☑ karakterleriyle, video oynatıcıları bağlantı olarak kaydedilir. Kaydedilen dosya A4 boyutundadır ve içinde yazar bilgisi bulunmaz.
+
+Yazı boyutları punto olarak yazılır; eski göreli boyutlar da bu sırada puntoya çevrilir. Satır aralığı editörün dört değeri için (tek, 1,15, 1,5 ve çift) korunur. Her girinti düzeyi, Word'ün kendi girinti adımı olan yarım inç olarak yazılır; açarken paragrafın sol girintisi en yakın düzeye, en fazla 8'e yuvarlanır, liste paragraflarının girintisi listede kalır. Word dosyasındaki bir yazı tipi ancak editörün yazı tipi listesindeki bir girdiyle eşleşirse korunur; listede adı geçen yazı tipi yoksa ama `sans-serif`, `serif` ya da `monospace` varsa Arial, Times New Roman ve Courier New bunlara düşer, diğer yazı tipleri atılır. `FontFamily` için kendi `fontFamilies` listenizi tanımladıysanız `importDocx` fonksiyonunu kendiniz çağırırken aynı listeyi verin: `importDocx(file, { fontFamilies })`. Tablo kenarlık rengi, ancak tablonun görünen bütün kenarlıkları aynı rengi taşıyorsa geri okunur.
 
 > **Word'e kaydedilen görseller**
 >

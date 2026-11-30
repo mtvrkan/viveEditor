@@ -3,19 +3,29 @@
 > Use the File menu to open Word, Markdown, HTML and text files, save as Word, Markdown or HTML, and print the document.
 
 URL: https://editor.vivepdf.com/en/docs/open-save-print/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 The toolbar has a File menu. It opens `.docx`, `.md`, `.html` and `.txt` files, saves the text as Word, Markdown or HTML, and prints it (choose "Save as PDF" in the print dialog for a PDF). This page covers turning the menu on and off, loading the converters, and what Word and Markdown files keep and drop.
 
 ## The File menu
 
-The menu holds: "Open file…", "Save as Word (.docx)", "Save as Markdown (.md)", "Save as HTML (.html)" and "Print or PDF".
+The menu holds: "Open file…", "Save as Word (.docx)", "Save as Markdown (.md)", "Save as HTML (.html)", "Print or PDF" and "Tidy up document".
 
 - An opened file replaces an empty document. If there is text, the file goes in at the cursor. One undo takes it back.
 - In text files, blank lines separate paragraphs and single line breaks stay as line breaks.
 - Every opened file goes through the same document rules as pasted content, so unknown markup never reaches the output. Sanitize the saved HTML on the server as well.
 - Saved files are named from the `fileName` option ("document" if not set). Characters that file names cannot hold are replaced, and the name is at most 100 characters.
 - Errors appear in a visible notice. Progress messages such as "Opening file…" are announced to screen readers.
+
+## Tidy up document
+
+"Tidy up document" cleans the whole document in one step that a single undo takes back:
+
+- spaces at the start and end of paragraphs and repeated spaces between words are removed; non-breaking spaces typed on purpose stay,
+- line breaks at the end of a paragraph are removed,
+- empty paragraphs at the start and end of the document are removed, and a run of empty paragraphs becomes one; after a table, rule or other block at the very end one empty paragraph stays so you can type below it.
+
+Code blocks are never changed. A notice lists how many spaces, line breaks and empty paragraphs were removed. The item comes from `CleanDocument` in `@viveeditor/ext-format` (part of `formatExtensions`); in code, `editor.query.documentCleanup()` returns the counts without changing anything and `editor.commands.cleanDocument()` applies them.
 
 ## With the one-script build
 
@@ -75,19 +85,21 @@ For your own button, call `printDocument(editor, { title, css })` from `@viveedi
 
 Headings, bold, italic, strikethrough, inline code, links, images, bullet, numbered and nested lists, checklists, quotes, rules, fenced code with its language and tables are read and written.
 
-Markdown has no form for text colour, highlight, underline and alignment, so they are left out when saving. Video players are saved as links. Raw HTML inside Markdown is never let through.
+Markdown has no form for text colour, highlight, underline, alignment, font size, indent, image position and table cell colour, so they are left out when saving; the text itself is always kept. Video players are saved as links. Raw HTML inside Markdown is never let through.
 
 ## Word (.docx)
 
 | Kept when opening and saving | Left out |
 | --- | --- |
-| Headings (a Word title opens as a level 1 heading), bold, italic, underline, strikethrough, text colour, highlight, alignment | Comments, footnotes, headers and footers, text boxes, equations |
-| Bullet, numbered and nested lists | Tracked deletions (insertions are kept), hidden text |
-| Links to web and mail addresses | Other links become plain text; field codes keep only their visible text |
-| Tables with merged cells and header rows, quotes, code | Code block language |
-| Images (opening needs your upload function or `allowBase64`) | Without one, images are dropped and the menu says how many |
+| Headings (a Word title opens as a level 1 heading), bold, italic, underline, strikethrough, text colour, highlight, alignment, indent, font size in points, fonts from the editor's list, line spacing | Comments, footnotes, headers and footers, text boxes, equations |
+| Bullet, numbered and nested lists, numbering type (1, a, A, i, I), start number and bullet style | Tracked deletions (insertions are kept), hidden text |
+| Links to web and mail addresses, including links that open in a new tab | Other links become plain text; field codes keep only their visible text |
+| Tables with merged cells and header rows, cell colour and alignment, table width and alignment, borders, border colour and striped rows; quotes, code | Code block language |
+| Images and linked images with their alignment and caption (a Word caption paragraph right after a picture opens as its caption; opening needs your upload function or `allowBase64`) | Without one, images are dropped and the menu says how many |
 
 Checklists are saved as ☐ and ☑ text and video players as links. The saved file uses A4 pages and carries no author.
+
+Font sizes are written in points, and the older relative sizes are turned into points on the way. Line spacing is kept for the four editor values (single, 1.15, 1.5 and double). Each indent level is written as half an inch, Word's own indent step; when opening, a paragraph's left indent goes to the nearest level, up to 8, and list paragraphs keep their indent on the list. A font in a Word file is kept only when it matches an entry of the editor's font list; Arial, Times New Roman and Courier New fall back to `sans-serif`, `serif` and `monospace` when the list has those but not the named font, and other fonts are dropped. If you set your own `fontFamilies` on `FontFamily`, pass the same list when you call `importDocx(file, { fontFamilies })` yourself. A table border colour is read back only when all the visible borders of the table share it.
 
 > **Images saved to Word**
 >

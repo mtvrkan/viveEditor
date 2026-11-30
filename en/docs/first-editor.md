@@ -23,7 +23,7 @@ This is the shortest way, and it works with the CDN script or with npm.
 </form>
 ```
 
-The textarea stays in the form, hidden, and always holds the latest HTML (`''` when the document is empty). It fires `input` on every change. With `required`, an empty editor cancels the submit, marks itself `aria-invalid="true"`, fires a `vive:invalid` event on the textarea and takes the focus. While images are still uploading, the submit waits and goes out once they are done. Add `data-files="false"` to a textarea to hide its File menu.
+The textarea stays in the form, hidden, and always holds the latest HTML (`''` when the document is empty). It fires `input` on every change. With `required`, an empty editor cancels the submit, marks itself `aria-invalid="true"`, fires a `vive:invalid` event on the textarea and takes the focus. While images are still uploading, the submit waits and goes out once they are done. Add `data-files="false"` to a textarea to hide its File menu. Add `data-autosave="post-42"` to keep a draft of unsaved text in the browser under that key; the draft is removed once the form is sent. See [Drafts and autosave](https://editor.vivepdf.com/en/docs/autosave-and-drafts/).
 
 ### From your own code
 

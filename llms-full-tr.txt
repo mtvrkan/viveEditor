@@ -11,7 +11,7 @@ URL: https://editor.vivepdf.com/dokumantasyon/
 > viveEditor'ü tek bir CDN betiğiyle ya da npm'den kurun, ihtiyacınız olan paketleri seçin ve doğru stil dosyalarını yükleyin.
 
 URL: https://editor.vivepdf.com/dokumantasyon/kurulum/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
 viveEditor'ü bir sayfaya CDN'den tek bir betikle ekleyebilir ya da npm'den kurup kendi paketleyicinizle derleyebilirsiniz. Bu sayfa iki yolu, hangi paketleri seçmeniz gerektiğini ve hangi stil dosyalarını yüklemeniz gerektiğini anlatıyor.
 
@@ -35,7 +35,7 @@ Betikte temel biçimlendirme, listeler, hizalama ve renkler, yapılacaklar liste
 
 > **Sürümü tam yazın, dosya adlarını değiştirmeyin**
 >
-> Word ve Markdown dönüştürücüleri ile paneller ana betiğin yanındaki ek dosyalardadır: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` ve `viveeditor.panels.iife.js`. İlk kullanımda aynı klasörden yüklenir ve o sürümün içine gömülü `sha384` parmak izleriyle denetlenirler. `cdn.jsdelivr.net/npm/viveeditor` gibi kısa adresler ya da adı değiştirilmiş veya birleştirilmiş betikler bu dosyaları bulamaz.
+> Word ve Markdown dönüştürücüleri, paneller, yorum paneli ve canlı ortak çalışma ana betiğin yanındaki ek dosyalardadır: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` ve `viveeditor.collab.iife.js`. İlk kullanımda aynı klasörden yüklenir ve o sürümün içine gömülü `sha384` parmak izleriyle denetlenirler. Ana betiği başka bir adla sunuyor, başka betiklerle birleştiriyor ya da `cdn.jsdelivr.net/npm/viveeditor@x.y.z` gibi kısa bir adres kullanıyorsanız ek dosyaların bulunduğu klasörü betik etiketinde `data-addon-base` ile belirtin; örneğin `data-addon-base="https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/"`. Adres `https` ya da `http` olmalı, `/` ile bitmeli; kullanıcı adı, parola, `?` ya da `#` içermemelidir; göreli bir adres betiğin kendi adresine göre okunur. Parmak izleri yine denetlenir; bu klasör yalnızca bu sürümün dosyalarını sunabilir.
 
 Sitenizde İçerik Güvenliği Politikası (CSP) varsa yayına almadan önce [Güvenlik ve CSP](https://editor.vivepdf.com/dokumantasyon/guvenlik-ve-csp/) sayfasını okuyun.
 
@@ -95,7 +95,8 @@ Formüller için KaTeX'in kendi stil dosyası `katex/dist/katex.min.css` de gere
 
 ## Gereksinimler
 
-- Derleme araçlarınız için Node.js 20.19 veya üstü. npm paketleri bunu `engines` alanında belirtir.
+- Derleme araçlarınız için Node.js 22.12 veya üstü. npm paketleri bunu `engines` alanında belirtir.
+- npm paketleri ES modülüdür. Node.js 22.12 veya üstündeki CommonJS kodu da onları `require()` ile yükleyebilir; tarayıcı ya da kendi çerçevesinin derleyicisini isteyen `@viveeditor/element`, `@viveeditor/svelte` ve `@viveeditor/angular` bunun dışındadır.
 - Bileşen paketleri için React 18 ya da 19, Vue 3.5, Svelte 5 veya Angular 21 ya da 22.
 - Formül kullanıyorsanız KaTeX 0.18.2 veya üstü. Daha eski sürümler reddedilir.
 - `viveeditor/sanitizer` için PHP 8.4 veya üstü, `viveeditor/laravel` için Laravel 12 veya üstü.
@@ -136,7 +137,7 @@ En kısa yol budur; CDN betiğiyle de npm ile de çalışır.
 </form>
 ```
 
-Textarea gizlenir ama formda kalır ve her zaman en güncel HTML'i tutar (belge boşsa `''`). Her değişiklikte `input` olayı tetiklenir. `required` varsa boş editör gönderimi durdurur, kendini `aria-invalid="true"` olarak işaretler, textarea üzerinde `vive:invalid` olayını tetikler ve odağı alır. Görseller hâlâ yükleniyorsa gönderim bekler ve yüklemeler bitince yapılır. Bir textarea'nın Dosya menüsünü gizlemek için ona `data-files="false"` ekleyin.
+Textarea gizlenir ama formda kalır ve her zaman en güncel HTML'i tutar (belge boşsa `''`). Her değişiklikte `input` olayı tetiklenir. `required` varsa boş editör gönderimi durdurur, kendini `aria-invalid="true"` olarak işaretler, textarea üzerinde `vive:invalid` olayını tetikler ve odağı alır. Görseller hâlâ yükleniyorsa gönderim bekler ve yüklemeler bitince yapılır. Bir textarea'nın Dosya menüsünü gizlemek için ona `data-files="false"` ekleyin. Kaydedilmemiş metnin taslağını tarayıcıda tutmak için `data-autosave="yazi-42"` ekleyin; taslak bu anahtarla saklanır ve form gönderilince silinir. Ayrıntılar [Otomatik taslak](https://editor.vivepdf.com/dokumantasyon/otomatik-taslak/) sayfasında.
 
 ### Kendi kodunuzdan
 
@@ -248,7 +249,7 @@ Arayüz Türkçe ve İngilizce konuşur. Dili `locale` ile seçin. Verilmezse ed
 > viveEditor'ü React, Vue, Svelte ve Angular'da ya da <vive-editor> form alanı olarak kullanın; sunucu tarafı işleme notlarıyla.
 
 URL: https://editor.vivepdf.com/dokumantasyon/cerceveler/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-29
 
 viveEditor'ün React, Vue, Svelte ve Angular için küçük birer bileşen paketi, herhangi bir sayfa için de `<vive-editor>` özel öğesi var. Hepsi tek betikli sürümdeki editörün aynısını, tüm eklentiler ve araç çubuğuyla birlikte verir; kendilerine ait editör mantığı taşımazlar.
 
@@ -351,6 +352,13 @@ export class ArticleForm {
 - Girdiler: `extensions`, `ui`, `locale`, `label`, `readonly`.
 - Çıktılar: `ready`, `editorFocus` ve `editorBlur`. Bileşenin `editor` özelliği editörü verir.
 - `node_modules/viveeditor/dist/viveeditor.css` dosyasını `angular.json` içindeki `styles` listesine ekleyin.
+- Editörü ilk sayfasında taşıyan yeni bir `ng new` uygulaması yaklaşık 700 kB (sıkıştırılmış 190 kB) tutar ve Angular'ın varsayılan 500 kB'lık `initial` bütçesini aşar. Bütçeyi büyütmek yerine formu kendi rotasında yükleyin ya da editörü `@defer` içine alın:
+
+```ts
+export const routes: Routes = [
+  { path: 'yaz', loadComponent: () => import('./article-form').then((m) => m.ArticleForm) },
+]
+```
 
 ## `<vive-editor>` öğesi
 
@@ -374,6 +382,75 @@ export class ArticleForm {
 
 Öğe bir npm paketidir; CDN betiğinde yer almaz.
 
+## Gerçek zamanlı işbirliği
+
+Her bileşen [gerçek zamanlı işbirliğiyle](https://editor.vivepdf.com/dokumantasyon/isbirligi/) `extensions` ve `ui.plugins` üzerinden çalışır. Bunlar editör açılırken bir kez okunur, bu yüzden:
+
+- Sağlayıcıyı ve paylaşılan yorum deposunu bileşenden önce oluşturun, bileşen kalkınca yok edin.
+- Belge değişince yeni bir bileşen başlatın; örneğin React'te `key={documentId}`, Svelte'te `{#key documentId}` ile.
+- Paylaşılan metin sunucuya aittir. Yeni bir `value`, `v-model`, `bind:value` ya da form değeri onun yerine asla geçmez; yalnızca sunucunun hiç saklamadığı bir belgenin başlangıç değeri kullanılır. Diğer kişilerin değişiklikleri de `onChange` tetikler.
+- Editör hazır olunca `followCollabUser(editor, provider)` çağırın; öneriler oturum açmış kişinin adını taşısın.
+
+```tsx
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Collaboration,
+  type CollabProvider,
+  createCollabProvider,
+  followCollabUser,
+} from '@viveeditor/collab'
+import { createSharedThreads, type SharedThreads } from '@viveeditor/collab/threads'
+import { ViveEditor } from '@viveeditor/react'
+import { collabPresence } from '@viveeditor/ui/collab'
+import { commentsPanel } from '@viveeditor/ui/review'
+import { classicPreset, type Editor } from 'viveeditor'
+
+type Shared = { provider: CollabProvider; threads: SharedThreads }
+
+function useShared(document: string) {
+  const [shared, setShared] = useState<Shared | null>(null)
+  useEffect(() => {
+    const provider = createCollabProvider({
+      url: 'wss://collab.example.com/collab',
+      document,
+      getToken: () => askToken(document),
+    })
+    const threads = createSharedThreads(provider)
+    setShared({ provider, threads })
+    return () => {
+      threads.destroy()
+      provider.destroy()
+    }
+  }, [document])
+  return shared
+}
+
+function SharedEditor({ provider, threads }: Shared) {
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const options = useMemo(
+    () => ({
+      extensions: [...classicPreset('tr'), Collaboration.configure({ provider })],
+      ui: {
+        plugins: [
+          collabPresence({ provider }),
+          commentsPanel({ threads, user: () => threads.author }),
+        ],
+      },
+    }),
+    [provider, threads],
+  )
+  useEffect(() => (editor ? followCollabUser(editor, provider) : undefined), [editor, provider])
+  return <ViveEditor {...options} locale="tr" label="Ortak rapor" onReady={setEditor} />
+}
+
+export function Report({ document }: { document: string }) {
+  const shared = useShared(document)
+  return shared ? <SharedEditor key={document} {...shared} /> : null
+}
+```
+
+Sağlayıcıyı yalnızca tarayıcıda oluşturun: Vue'da `onMounted` içinde oluşturup `onBeforeUnmount` içinde, Svelte'te bir `$effect` içinde oluşturup temizliğinde, Angular'da `afterNextRender` içinde oluşturup `DestroyRef` ile yok edin. Editörü sağlayıcı hazır olunca gösterin. `extensions` ve `ui` değerlerini bileşene yukarıdaki gibi verin. `<vive-editor>` öğesinin işbirliği öznitelikleri yoktur; onun yerine bir bileşen ya da `viveeditor` paketindeki `mountEditor` kullanın.
+
 ## Sunucu tarafı işleme
 
 Next.js, Nuxt, SvelteKit ya da Angular SSR ile sunucu boş bir öğe üretir ve editör tarayıcıda başlar. Her paket editörü yalnızca orada kurar: React `useEffect` içinde, Vue `onMounted` içinde, Svelte eylemiyle, Angular `afterNextRender` içinde, özel öğe de `connectedCallback` içinde. React paketi `'use client'` olarak işaretlidir.
@@ -384,12 +461,12 @@ Kayıtlı HTML'i bir sayfada gösterirken önce sunucu temizleyicisinden geçiri
 
 # Araç çubuğu ve kısayollar
 
-> Yüzen araç çubuğu, seçim balonu, / menüsü, blok menüsü, kelime sayacı, okunabilirlik ölçümü ve tüm klavye kısayolları.
+> Araç çubuğu, yazı tipi, boyut ve satır aralığı, liste stili, sağ tık menüsü, / menüsü, blok menüsü, kelime sayacı ve tüm klavye kısayolları.
 
 URL: https://editor.vivepdf.com/dokumantasyon/arac-cubugu-ve-kisayollar/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
-viveEditor'ün arayüzü `@viveeditor/ui` paketinden gelir: metnin altında duran yüzen bir araç çubuğu, metin seçince açılan küçük bir balon, `/` ile açılan blok menüsü ve kelime sayacı. Bu sayfa her parçanın ne yaptığını, nasıl kapatılacağını ve klavye kısayollarını anlatır. Tek betikli kurulumda ve çerçeve bileşenlerinde araç çubuğu zaten açıktır; npm paketleriyle kendiniz kuruyorsanız `createUI` çağırırsınız.
+viveEditor'ün arayüzü `@viveeditor/ui` paketinden gelir: metnin altında duran yüzen bir araç çubuğu, metin seçince açılan küçük bir balon, tablo, görsel gibi nesnelerde açılan sağ tık menüsü, `/` ile açılan blok menüsü ve kelime sayacı. Bu sayfa her parçanın ne yaptığını, nasıl kapatılacağını ve klavye kısayollarını anlatır. Tek betikli kurulumda ve çerçeve bileşenlerinde araç çubuğu zaten açıktır; npm paketleriyle kendiniz kuruyorsanız `createUI` çağırırsınız.
 
 ## Arayüzü kurmak
 
@@ -410,8 +487,11 @@ const ui = createUI(editor, { locale: 'tr', theme: 'auto' })
 | `readability` | `'atesman'`, `'flesch'` ya da `false`. Varsayılan dile göre seçilir. |
 | `bubble` | `false` seçim balonunu kapatır. |
 | `slash` | `false` `/` menüsünü kapatır. |
+| `contextMenu` | `'objects'` (varsayılan) tabloya, görsele, bağlantıya, kod bloğuna, videoya ya da formüle sağ tıklayınca editörün menüsünü açar; `'always'` düz metinde de açar; `false` her yerde tarayıcının menüsünü bırakır. Ayrıntılar [Sağ tık menüsü](#sağ-tık-menüsü) bölümünde. |
 | `source` | `false` HTML kaynağı düğmesini kaldırır. |
 | `files` | Dosya menüsü; `false` gizler. Ayrıntılar [Dosya aç, kaydet, yazdır](https://editor.vivepdf.com/dokumantasyon/dosya-ac-kaydet-yazdir/) sayfasında. |
+| `exclude` | Gösterilmeyecek araçların adları, örneğin `['fullscreen', 'shortcuts']`. |
+| `autosave` | Kaydedilmemiş metnin taslağını tutar. Ayrıntılar [Otomatik taslak](https://editor.vivepdf.com/dokumantasyon/otomatik-taslak/) sayfasında. |
 | `plugins` | Bahsetme, emoji, şablon gibi ek menüler `@viveeditor/ui/extras` paketinden buraya takılır. |
 | `onError` | Arayüzde oluşan hataları alır. |
 
@@ -419,15 +499,96 @@ const ui = createUI(editor, { locale: 'tr', theme: 'auto' })
 
 Araç çubuğu yazı alanının altında durur ve uzun bir yazıda aşağı kaydırırken ekranın altında kalır. Telefonda ekran klavyesi açılınca onun üstüne çıkar.
 
-Soldan sağa şunlar vardır: blok türü düğmesi; kalın, italik, altı çizili, üstü çizili ve satır içi kod; yazı rengi ve vurgu; madde işaretli liste, numaralı liste, görev listesi, alıntı, tablo, görsel ve video; hizalama; bağlantı ile bul ve değiştir; geri al, yinele, Dosya ve HTML kaynağı. En sonda kelime sayacı durur.
+Soldan sağa şunlar vardır: blok türü düğmesi; yazı tipi ve yazı boyutu; kalın, italik, altı çizili, üstü çizili, satır içi kod, biçimi temizle ve biçim boyacısı; yazı rengi, vurgu ve yazı biçimi (üst simge, alt simge, büyük/küçük harf); madde işaretli liste, numaralı liste, liste stili, görev listesi, alıntı, tablo, görsel, video ve özel karakter; hizalama ve girinti ile satır aralığı; bağlantı ile bul ve değiştir; geri al, yinele, Dosya ve HTML kaynağı; ana hat, erişilebilirlik denetimi, klavye kısayolları ve tam ekran. En sonda kelime sayacı durur.
 
-Alan 560 pikselden darsa yalnızca kalın, italik ve bağlantı yerinde kalır, diğer araçlar "Diğer araçlar" menüsüne geçer. Daha geniş alanlarda sığmayan araçlar belirli bir sırayla bu menüye taşınır; menü yalnızca taşınan araçları gösterir.
+Alan 560 pikselden darsa yalnızca kalın, italik, bağlantı, geri al ve yinele yerinde kalır, diğer araçlar "Diğer araçlar" menüsüne geçer. Bunlar da sığmazsa önce bağlantı, sonra yinele, sonra geri al menüye geçer; bağlantı seçim araç kutusunda da vardır. Daha geniş alanlarda sığmayan araçlar belirli bir sırayla bu menüye taşınır, ama geri al, yinele ve Dosya hep araç çubuğunda kalır. Menü yalnızca taşınan araçları kategorilere ayırarak gösterir.
 
 HTML kaynağı düğmesi belgenin HTML'ini düzenlenebilir bir metin alanında açar. Kaynak açıkken diğer araçlar devre dışıdır; kapattığınızda değişiklikler editöre uygulanır.
 
+## Yazı tipi, boyut ve satır aralığı
+
+**Yazı tipi** her yazı tipini kendi görünümüyle gösteren bir liste açar; "Varsayılan yazı tipi" seçimdeki yazı tipini kaldırır. Varsayılan listede sekiz aile vardır: `serif`, `sans-serif`, `monospace`, `Arial, Helvetica, sans-serif`, `Georgia, serif`, `'Times New Roman', Times, serif`, `'Courier New', Courier, monospace` ve `Verdana, Geneva, sans-serif`. Kendi yazı tiplerinizi sunmak için `@viveeditor/ext-format` paketindeki `FontFamily` eklentisine `fontFamilies` verin:
+
+```ts
+import { Editor } from '@viveeditor/core'
+import { FontFamily, formatExtensions } from '@viveeditor/ext-format'
+
+const fontFamilies = ['Inter, sans-serif', 'Georgia, serif', "'Fira Code', monospace"]
+
+const editor = await Editor.create(document.querySelector('#editor'), {
+  extensions: [
+    ...formatExtensions.filter((extension) => extension.name !== 'fontFamily'),
+    FontFamily.configure({ fontFamilies }),
+  ],
+})
+```
+
+Her girdi, düz adlardan oluşan ve virgülle ayrılan bir aile listesidir: `Inter, sans-serif` ya da `'Fira Code', monospace` gibi. Başka bir şey içeren girdi editör başlarken `TypeError` fırlatır. Yalnızca listedeki yazı tipleri uygulanır: yapıştırılan ya da yüklenen metin, yazı tipi listedeki bir girdiyle eşleşirse ya da ilk yazı tipi adı bir girdinin ilk adıyla aynıysa yazı tipini korur (Word'den gelen `"Times New Roman", serif`, `'Times New Roman', Times, serif` olur); diğerleri atılır. Sunucu temizleyicisi de aynı kuralı uygular.
+
+> **Sunucuya aynı listeyi verin**
+>
+> Sunucu temizleyicisi yalnızca kendi `fontFamilies` seçeneğindeki yazı tiplerini tutar; varsayılan olarak aynı sekiz aile tanımlıdır. Editördeki listeyi değiştirirseniz temizleyiciye de birebir aynı listeyi verin, yoksa içerik kaydedilirken yazı tipleri kaybolur. Ayrıntılar [Sunucuda temizleme](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/) sayfasında.
+
+Kodda `setFontFamily(family)` listedeki bir girdiyi uygular, `unsetFontFamily()` yazı tipini kaldırır; `editor.query.fontFamily()` imlecin bulunduğu yerdeki girdiyi, `editor.query.fontFamilies()` ise tanımlı listeyi döndürür.
+
+**Yazı boyutu** imlecin bulunduğu yerdeki boyutu punto olarak gösterir. Panelinde 6 ile 96 punto arasında bir boyut yazabileceğiniz bir alan (10,5 gibi yarım puntolar da olur), yaygın boyutlar arasında adım adım ilerleyen − ve + düğmeleri, 8 ile 72 punto arasındaki hazır boyutlar ve boyutu kaldıran "Varsayılan boyut" bulunur. Metindeyken `Ctrl+Shift+.` ve `Ctrl+Shift+,` boyutu bir adım büyütür ya da küçültür; boyutu verilmemiş metin 12 punto sayılır.
+
+Boyutlar punto olarak kaydedilir: `<span style="font-size: 10.5pt">`. Kodda `setFontSize(14)` 6 ile 96 arasında bir sayı alır ve en yakın yarım puntoya yuvarlar; `stepFontSize(1)` ve `stepFontSize(-1)` `FONT_POINT_PRESETS` listesinde (8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48 ve 72) ilerler; `unsetFontSize()` boyutu kaldırır, `editor.query.fontSizePoints()` boyutu sayı olarak ya da `null` döndürür. Eski `'tiny'`, `'small'`, `'big'` ve `'huge'` adımları `setFontSize` ile hâlâ çalışır, bunlarla kaydedilmiş belgeler de olduğu gibi açılır.
+
+**Satır aralığı** seçili paragraf ve başlıkların satır yüksekliğini ayarlar: Tek (1), 1,15, 1,5, Çift (2) ya da aralığı kaldıran Varsayılan. Değer paragrafa ya da başlığa `line-height` olarak yazılır. Yapıştırılan metin bu dört değeri korur; Word'ün %100, %115, %150 ve %200 değerleri 1, 1,15, 1,5 ve 2 olur, diğer satır aralıkları atılır. Kodda `setLineHeight('1' | '1.15' | '1.5' | '2' | null)` kullanın; `editor.query.lineHeight()` imlecin bulunduğu yerdeki değeri döndürür.
+
+Bunlardan istemediklerinizi `exclude: ['fontFamily', 'fontSize', 'lineHeight']` ile kaldırabilirsiniz.
+
+## Liste stili ve bağlantılar
+
+**Liste stili** imleç bir listenin içindeyken bir panel açar. Madde işaretli listede işaretin biçimini seçersiniz: Dolu daire, Boş daire ya da Kare. Numaralı listede numaralandırmayı (1, 2, 3; a, b, c; A, B, C; i, ii, iii; I, II, III) ve 0 ile 99999 arasında bir başlangıç numarasını ayarlarsınız. Listeye uymayan grup devre dışı kalır. Değerler `ul` üzerinde `list-style-type`, `ol` üzerinde `type` ve `start` olarak kaydedilir. Kodda `setBulletStyle('disc' | 'circle' | 'square' | null)`, `setListType('1' | 'a' | 'A' | 'i' | 'I')` ve `setListStart(5)` kullanın; `editor.query.listStyle()` `{ kind: 'bullet', style }` ya da `{ kind: 'ordered', type, start }`, liste dışında `null` döndürür. `exclude: ['listStyle']` düğmeyi kaldırır.
+
+**Bağlantı** panelinde "Yeni sekmede aç" kutusu vardır. İşaretlenen bağlantı `target="_blank"` ile kaydedilir; her bağlantı ayrıca `rel="noopener noreferrer nofollow"` taşır. Kodda `setLink({ href, title, newTab: true })` kullanın; `editor.query.link()` imlecin bulunduğu bağlantı için `{ href, title, newTab }`, bağlantı yoksa `null` döndürür.
+
+## Ana hat, erişilebilirlik denetimi ve tam ekran
+
+**Ana hat** belgedeki başlıkları düzeylerine göre girintili listeler. Birini seçtiğinizde imleç o başlığa gider ve sayfa oraya kayar. Düğme yalnızca başlık eklentisi yüklüyse görünür.
+
+**Erişilebilirlik denetimi** ekran okuyucu kullanan birinin karşılaşacağı sorunları arar ve belgedeki sırasıyla listeler:
+
+- boş bir başlık ya da düzey atlayan bir başlık (Başlık 2'den sonra Başlık 4);
+- alt metni olmayan bir görsel ya da başlığı olmayan bir video;
+- başlık satırı olmayan bir tablo;
+- metni olmayan ya da "buraya tıklayın" gibi belirsiz metinli bir bağlantı;
+- arkasındaki zemine göre karşıtlığı 4,5:1'in altında kalan bir yazı rengi: sayfa, tablo hücresinin rengi ya da vurgu. Koyu tema açıkken sayfa koyu zemindir.
+
+Sorunun yanındaki "Göster" onu metinde seçer; alt metni ya da başlığı olmayan görselde ve videoda nesnenin tamamını seçer. "Yeniden denetle" değişikliklerinizden sonra denetimi tekrarlar. Denetim yazara yardım eder, tam bir incelemenin yerini tutmaz.
+
+**Klavye kısayolları** yüklü araçların kısayollarını işletim sisteminize uygun tuşlarla gösterir. Metindeyken `Alt+0` listeyi açar; Mac'te `⌃+⌥+0`.
+
+**Tam ekran** editörü tarayıcı penceresine yayar ve metni okunaklı bir sütunda tutar. Arkadaki sayfa kaymaz. Metindeyken `Esc` ya da düğmeye yeniden basmak tam ekrandan çıkar; açık bir menü ya da panel varsa `Esc` önce onu kapatır.
+
+Bunlardan istemediklerinizi `exclude: ['outline', 'accessibility', 'shortcuts', 'fullscreen']` ile kaldırabilirsiniz. Kodda `editor.query.findNodes(['heading'])` ve `editor.query.findMarks(['link'])` panellerin kullandığı listeleri belgedeki sırasıyla `{ name, attrs, text, from, to }` olarak verir (en çok 2000).
+
 ## Seçim balonu
 
-Metin seçince seçimin hemen üstünde küçük bir araç çubuğu açılır. Dokunmatik ekranlarda, parmağınızın altında kalmaması için seçimin altında açılır. İçinde kalın, italik, bağlantı ve satır içi kod düğmeleri bulunur; [yapay zeka asistanı](https://editor.vivepdf.com/dokumantasyon/yapay-zeka/) gibi eklentiler kendi düğmelerini buraya ekler. Bir görsel seçiliyken balon açılmaz. `Esc` balonu kapatır, `bubble: false` tamamen kaldırır.
+Metin seçince seçimin hemen üstünde küçük bir araç çubuğu açılır. Dokunmatik ekranlarda, parmağınızın altında kalmaması için seçimin altında açılır. İçinde kalın, italik, bağlantı, satır içi kod ve biçimi temizle düğmeleri bulunur; [yapay zeka asistanı](https://editor.vivepdf.com/dokumantasyon/yapay-zeka/) gibi eklentiler kendi düğmelerini buraya ekler. Bir görsel seçiliyken balon açılmaz. `Esc` balonu kapatır, `bubble: false` tamamen kaldırır.
+
+## Sağ tık menüsü
+
+Metindeki bir nesneye sağ tıklayınca o nesneye ait işlemleri içeren bir menü açılır. Editör önce nesneyi seçer, böylece işlemler tıkladığınız şeye uygulanır.
+
+| Nesne | Menü |
+| --- | --- |
+| Tablo | "Hücre", "Satır" ve "Sütun" alt menüleri, "Tablo özellikleri…" ve "Tabloyu sil"; ayrıntılar [Tablolar](https://editor.vivepdf.com/dokumantasyon/tablolar/) sayfasında |
+| Görsel | "Görseli düzenle…", Sola hizala, Ortala, Sağa hizala, "Görsel adresini kopyala", "Görseli sil" |
+| Bağlantı | "Bağlantıyı aç" (yeni sekmede), "Bağlantıyı düzenle…", "Bağlantı adresini kopyala", "Bağlantıyı kaldır" |
+| Kod bloğu | "Dil" alt menüsü, "Kodu kopyala", "Kod bloğunu sil" |
+| Video | "Videoyu düzenle…", "Bağlantıyı kopyala", "Sil" |
+| Formül | "Formülü düzenle…", "Sil" |
+
+- Düz metinde tarayıcının kendi menüsü açılır, böylece yazım önerileri kaybolmaz. `contextMenu: 'always'` ile düz metinde de editörün menüsü açılır: Kes, Kopyala, Kalın, İtalik, Bağlantı ve Biçimi temizle.
+- `Shift` basılıyken sağ tıklamak her zaman tarayıcının menüsünü gösterir.
+- Klavyeden `Shift+F10` ya da menü tuşu, imlecin bulunduğu nesnenin menüsünü açar. `↑` ve `↓` ile gezinilir, `→` alt menüyü açar, `←` kapatır, `Esc` menüyü kapatır.
+- Dokunmatik ekranlarda editör uzun basmaya karışmaz, onu tarayıcıya bırakır.
+- Salt okunur editörde yalnızca kopyalayan ya da açan seçenekler görünür; tablo ve formülde tarayıcının menüsü açılır.
+
+`contextMenu: false` menüyü kapatır.
 
 ## / menüsü
 
@@ -476,6 +637,8 @@ Mac'te `Ctrl` yerine `⌘`, `Alt` yerine `⌥` kullanılır. Araç çubuğundaki
 | Üstü çizili | `Ctrl+Shift+S` | `⌘+⇧+S` |
 | Satır içi kod | `Ctrl+E` | `⌘+E` |
 | Vurgu | `Ctrl+Shift+H` | `⌘+⇧+H` |
+| Biçimi temizle | `Ctrl+&#92;` | `⌘+&#92;` |
+| Düz metin olarak yapıştır | `Ctrl+Shift+V` | `⌘+⇧+V` ya da `⌘+⌥+⇧+V` |
 | Başlık 1–6 | `Ctrl+Alt+1` … `6` | `⌘+⌥+1` … `6` |
 | Madde işaretli liste | `Ctrl+Shift+8` | `⌘+⇧+8` |
 | Numaralı liste | `Ctrl+Shift+7` | `⌘+⇧+7` |
@@ -487,14 +650,39 @@ Mac'te `Ctrl` yerine `⌘`, `Alt` yerine `⌥` kullanılır. Araç çubuğundaki
 | Sağa hizala | `Ctrl+Shift+R` | `⌘+⇧+R` |
 | İki yana yasla | `Ctrl+Shift+J` | `⌘+⇧+J` |
 | Bağlantı | `Ctrl+K` | `⌘+K` |
+| Üst simge | `Ctrl+.` | `⌘+.` |
+| Alt simge | `Ctrl+,` | `⌘+,` |
+| Yazıyı büyüt (bir sonraki hazır boyut) | `Ctrl+Shift+.` | `⌘+⇧+.` |
+| Yazıyı küçült | `Ctrl+Shift+,` | `⌘+⇧+,` |
+| Girintiyi artır | `Ctrl+]` | `⌘+]` |
+| Girintiyi azalt | `Ctrl+[` | `⌘+[` |
+| Büyük/küçük harf değiştir | `Shift+F3` | `⇧+F3` |
 | Bul ve değiştir | `Ctrl+F` | `⌘+F` |
 | Geri al | `Ctrl+Z` | `⌘+Z` |
 | Yinele | `Ctrl+Shift+Z` ya da `Ctrl+Y` | `⌘+⇧+Z` ya da `⌘+Y` |
 | Aynı paragrafta yeni satır | `Shift+Enter` | `⇧+Enter` |
 | Araç çubuğuna geç | `Alt+F10` | `⌥+F10` |
+| Sağ tık menüsünü aç | `Shift+F10` ya da menü tuşu | `⇧+F10` |
+| Klavye kısayolları listesi | `Alt+0` | `⌃+⌥+0` |
 | Yapay zeka asistanı | `Ctrl+J` | `⌘+J` |
 
+Biçimi temizle; seçimdeki kalın, italik, altı çizili, üstü çizili, satır içi kod, yazı rengi, vurgu, yazı tipi, yazı boyutu, üst ve alt simgeyi kaldırır, seçili paragraf ve başlıkların hizalamasını ve satır aralığını sıfırlar. Bağlantılar ve başlık, liste gibi blok türleri olduğu gibi kalır. Yalnızca imleç varsa, sonra yazdığınız metin düz olur. `@viveeditor/ext-format` paketindeki `ClearFormatting.configure({ keepMarks: ['link', 'code'] })` daha fazla biçimi korur; komutu `editor.commands.clearFormatting()`.
+
+Biçim boyacısı, imlecin bulunduğu ya da seçimin başındaki metnin biçimini kopyalar. Ardından başka bir metni fareyle ya da `Shift` ve ok tuşlarıyla seçin; bıraktığınız anda biçim uygulanır. Hedef metin aynı kalın, italik, altı çizili, üstü çizili, satır içi kod, renk ve vurguyu alır, bağlantılar korunur. Boyacı açıkken imleç kopyalama imlecine döner; `Esc` ya da düğmeye ikinci kez tıklamak boyacıyı kapatır. Kodda komutları `copyFormat()`, `applyFormat()` ve `cancelFormat()`; açık olup olmadığını `editor.query.isPaintingFormat()` söyler.
+
+Düz metin olarak yapıştır, panodaki tüm biçimi atar ve imlecin bulunduğu yerdeki metnin biçimini alır; her satır bir paragraf olur. Yapıştırılan bağlantılar video gömmeye dönüşmez, Markdown da çevrilmez. Safari'de `⌘+⇧+V` kendiliğinden çalışmadığı için editör panoyu kendisi okur ve Safari onay için küçük bir Yapıştır düğmesi gösterir; `⌘+⌥+⇧+V` bu adım olmadan yapıştırır.
+
+Yazı biçimi menüsü üst ya da alt simgeyi ve harf düzenini ayarlar. Yazı boyutunun artık kendi denetimi var (bkz. [Yazı tipi, boyut ve satır aralığı](#yazı-tipi-boyut-ve-satır-aralığı)); bu yüzden menüde boyutlar yer almaz ve `messages` içindeki `fontTiny`, `fontSmall`, `fontNormal`, `fontBig` ve `fontHuge` anahtarları kaldırıldı. Harf değiştirme metnin diline göre çalışır: Türkçe metinde `i` harfi `İ`, `I` harfi `ı` olur. Yalnızca imleç varsa harf değiştirme ve `Shift+F3` imlecin bulunduğu kelimeye uygulanır; kısayola yeniden basmak BÜYÜK HARF, küçük harf ve Her Kelimenin İlk Harfi Büyük arasında döner.
+
+Girinti, paragraf ve başlıkları 2 em adımlarla, en çok sekiz düzey içeri alır; listelerde `Tab` yine listeyi iç içe sokar. Biçimi temizle girintiyi de sıfırlar.
+
+Yazarken düz tırnaklar kıvrık tırnağa, `--` uzun tireye, `...` üç noktaya, `(c)`, `(r)` ve `(tm)` sırasıyla ©, ® ve ™ işaretine, `->` ve `<-` de oka dönüşür. Değişiklikten hemen sonra `Backspace` yazdığınızı geri getirir. Kodun içinde hiçbir şey değişmez. `@viveeditor/ext-format` paketindeki `Typography.configure({ quotes: null })` tırnak değişimini kapatır; `quotes: ['«', '»', '‹', '›']` başka tırnak işaretleri seçer.
+
+Özel karakter paneli noktalama, para birimleri (₺, € …), matematik, oklar, aksanlı harfler, Yunan harfleri ve simgeleri gruplar. Ok tuşları karakterler arasında gezinir, `Enter` seçileni ekler.
+
 Yapay zeka kısayolu yalnızca [yapay zeka asistanı](https://editor.vivepdf.com/dokumantasyon/yapay-zeka/) eklentisi takılıysa çalışır.
+
+Mac'te birçok klavye düzeninde `⌥+0` `º` yazar; bu yüzden kısayol listesi orada `⌃+⌥+0` ile açılır ve `⌥+0` karakterini yazmaya devam eder.
 
 ### Gezinme
 
@@ -504,6 +692,7 @@ Yapay zeka kısayolu yalnızca [yapay zeka asistanı](https://editor.vivepdf.com
 - Kod bloğunda `Tab` girinti ekler, `Shift+Tab` geri alır.
 - Tablodan ya da kod bloğundan klavyeyle çıkmak için önce `Esc`, sonra `Tab` tuşuna basın; odak editörden sonraki öğeye geçer.
 - Paneller ve menüler `Esc` ile kapanır, odak açıldıkları düğmeye ya da metne döner.
+- Tam ekrandayken metinde `Esc` tam ekrandan çıkar.
 
 ### Yazarken dönüşenler
 
@@ -533,14 +722,18 @@ Puan en az 10 kelimeden sonra hesaplanır. Daha kısa metinlerde panel "Puan iç
 
 Araç çubuğu yalnızca komutu kayıtlı araçları gösterir. Örneğin tablo eklentisi yüklü değilse tablo düğmesi de çıkmaz. Dar alanlarda bazı araçlar Diğer araçlar menüsüne taşınır.
 
+## Düz metne sağ tıklayınca neden tarayıcının menüsü açılıyor?
+
+Tarayıcının yazım önerileri kaybolmasın diye. Editörün kendi menüsü yalnızca tablo, görsel, bağlantı, kod bloğu, video ve formülde açılır. Düz metinde de açılmasını istiyorsanız contextMenu değerini 'always' yapın.
+
 ---
 
 # Görseller ve yükleme
 
-> Görsel eklentisini kurun, yükleme fonksiyonunu yazın, ilerleme ve iptali yönetin, sunucuyu güvene alın ve alternatif metni takip edin.
+> Görsel eklentisini kurun, yükleme fonksiyonunu yazın, görselleri boyutlandırıp kırpın, sunucuyu güvene alın ve alternatif metni takip edin.
 
 URL: https://editor.vivepdf.com/dokumantasyon/gorseller-ve-yukleme/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
 `@viveeditor/ext-image` görsel eklemeyi, dosya yüklemeyi ve görsel boyutlarını yönetir. Her görsel adresi ve her dosya belgeye girmeden önce denetlenir; dosyaları sunucunuza sizin yazdığınız bir yükleme fonksiyonu gönderir. Bu sayfa eklentiyi kurmayı, yükleme fonksiyonunun sözleşmesini, sunucu tarafında yapmanız gerekenleri ve alternatif metin uyarılarını anlatır.
 
@@ -576,12 +769,14 @@ Tek betikli kurulumda görsel eklentisi yükleyicisiz gelir: görseller yalnızc
 | `insecure` | `'upgrade'` | `http:` adresleri `https:` yapar; `'block'` reddeder. |
 | `allowRelative` | `false` | Göreli görsel adreslerine izin verir. |
 | `mimeTypes` | png, jpeg, gif, webp, avif | Kabul edilen dosya türleri. |
-| `maxSize` | 10 MB | Bir dosyanın en büyük boyutu. |
+| `maxSize` | 10 MB | Bir dosyanın en büyük boyutu; küçültmeden sonra denetlenir. |
 | `maxFiles` | `10` | Tek seferde eklenebilecek dosya sayısı. |
 | `concurrency` | `3` | Aynı anda kaç dosyanın yükleneceği. |
 | `timeout` | 60 sn | Bir yüklemenin en uzun süresi. |
 | `maxPreviewPixels` | 25 milyon | Bu piksel sayısının üstündeki dosyalar için önizleme gösterilmez. |
+| `downscale` | 12,5 milyon piksel, kalite `0.9` | Daha büyük JPEG, PNG ve WebP fotoğrafları yüklemeden önce tarayıcıda küçültür; oranı ve türü korunur. `false` olduğu gibi yükler. GIF ve AVIF hiç değiştirilmez. |
 | `requireAlt` | `'warn'` | Alternatif metni eksik görsellerde uyarı rozeti; `'off'` kapatır. |
+| `resizable` | `true` | Seçili görselde köşe boyutlandırma tutamaklarını gösterir; `false` gizler. |
 | `labels` | İngilizce | Yükleme, hata ve eksik alternatif metin etiketleri. |
 | `onError` | `null` | Başarısız bir dosya için `{ code, fileName }` alır. |
 
@@ -702,7 +897,29 @@ Kaydedilen her görsel `width` ve `height` taşır, böylece sayfa yüklenirken 
 - yükleme fonksiyonunun döndürdüğü boyut her zaman önceliklidir,
 - döndürülmezse PNG, GIF ve WebP dosyalarının boyutu dosyadan okunur.
 
-Editörde görselin köşesindeki tutamakla genişliği sürükleyerek değiştirebilirsiniz; yükseklik orana göre ayarlanır. Görsel panelindeki %25, %50, %75 ve %100 düğmeleri görseli içerik genişliğine göre ölçekler.
+Görsel panelindeki %25, %50, %75 ve %100 düğmeleri görseli içerik genişliğine göre ölçekler.
+
+## Boyutlandırma
+
+Seçili görselde dört köşe tutamağı ve "640 × 360" gibi boyutu görünür. Herhangi bir köşeyi sürükleyin: görsel en-boy oranını korur, önizleme imleci izler ve bıraktığınızda tam piksel `width` ve `height` tek adımda kaydedilir; tek bir geri alma bunu geri çevirir. Boyut 16 piksel ile içerik genişliği arasında kalır. Bir tutamağa çift tıklamak görseli doğal boyutuna, en fazla içerik genişliğine döndürür.
+
+Dokunmatik ekranlarda her tutamağın 44 piksellik dokunma alanı vardır ve sayfanın kaymasını yalnızca tutamaklar engeller. Tutamaklar bağlantılı bir görselin bağlantısını açmaz, editör salt okunurken gizlenir. `Image.configure({ resizable: false })` tutamakları kapatır.
+
+Tutamaklar fare ve dokunma içindir. Klavye kullananlar için görsel panelinde "Genişlik" ve "Yükseklik" alanları, varsayılan olarak işaretli "En-boy oranını koru" kutusu ve "Boyutu sıfırla" düğmesi vardır. Aynı işlemler komut olarak da var:
+
+```ts
+editor.commands.resizeImage({ width: 480 })
+editor.commands.resizeImage({ width: 480, height: 200 }, false)
+editor.commands.resetImageSize()
+```
+
+## Kırpma
+
+Görsel panelindeki "Kırp" düğmesi ya da görselin sağ tık menüsündeki "Kırp…" kırpma penceresini açar. Çerçeveyi sürükleyerek taşıyın, köşe ve kenar tutamaklarıyla boyutlandırın ya da bir oran seçin: Serbest, 1:1, 4:3, 16:9 veya Orijinal. Klavyede ok tuşları çerçeveyi taşır, Shift ile ok tuşları boyutunu değiştirir. "Uygula" kırpmayı kaydeder, Escape ya da "İptal" hiçbir şeyi değiştirmeden kapatır.
+
+Kırpma görselin tam çözünürlüğünde çizilir ve özgün türünde kaydedilir (PNG, JPEG ya da WebP; diğer türler PNG olur). Yeni dosya her zamanki ilerleme ve hata kutusuyla `upload` fonksiyonunuzdan geçer; fonksiyon yoksa `allowBase64: true` onu veri adresi olarak gömer. İkisi de yoksa kırpma kapalıdır ve nedenini söyler. Yeni `src` eskisinin yerine geçer, genişlik ve yükseklik aynı görüntüleme ölçeğini korur, tek geri alma özgün görseli geri getirir. Kodda `editor.commands.replaceImage(file, { width, height })` değiştirmeyi yapar, `editor.query.imageReplaceMode()` ise `'upload'`, `'base64'` ya da `null` döndürür.
+
+Başka bir siteden gelen görsel, ancak o site görsel için CORS başlıkları (`Access-Control-Allow-Origin`) gönderiyorsa kırpılabilir; yoksa tarayıcı sayfanın piksellerini okumasına izin vermez. Pencere bunu görseli göstermeden önce denetler ve hata vermek yerine sorunu açıklar. Kırpmak için görseli kendi sunucunuza yükleyin ya da görselin sunucusunda CORS'a izin verin.
 
 Kaydedilen görsel `loading="lazy"`, `decoding="async"` ve `referrerpolicy="no-referrer"` ile yazılır. İçeriği gösteren sayfalara şu kuralı ekleyin:
 
@@ -715,7 +932,44 @@ img {
 
 ## Görsel paneli
 
-Araç çubuğundaki görsel düğmesi ya da `/` menüsündeki "Görsel" girişi paneli açar. Yükleme fonksiyonu varsa "Bilgisayardan seç" düğmesi görünür; görseli editöre sürükleyip bırakabilir ya da yapıştırabilirsiniz. Adres alanına `https` ile başlayan bir görsel adresi girin; kullanılamayan bir adreste panel uyarı gösterir. Seçili bir görselde panel alternatif metni ve boyutu değiştirmenizi sağlar.
+Araç çubuğundaki görsel düğmesi ya da `/` menüsündeki "Görsel" girişi paneli açar. Yükleme fonksiyonu varsa "Bilgisayardan seç" düğmesi görünür; görseli editöre sürükleyip bırakabilir ya da yapıştırabilirsiniz. Adres alanına `https` ile başlayan bir görsel adresi girin; kullanılamayan bir adreste panel uyarı gösterir. Seçili bir görselde panel alternatif metni, altyazıyı, yerleşimi, bağlantıyı ve boyutu değiştirmenizi sağlar. Görsele sağ tıklayınca "Görseli düzenle…", "Kırp…", üç hizalama, "Görsel adresini kopyala" ve "Görseli sil" seçeneklerinden oluşan bir menü açılır; ayrıntılar [Araç çubuğu ve kısayollar](https://editor.vivepdf.com/dokumantasyon/arac-cubugu-ve-kisayollar/) sayfasında.
+
+## Altyazı ve yerleşim
+
+"Altyazı" alanı görselin altına kısa, düz metin bir satır ekler. "Yerleşim" görselin yerini belirler: "Yok" görseli kendi satırında bırakır, "Sola" ve "Sağa" metnin görselin yanından akmasını sağlar, "Ortaya" görseli ortalar. 480 pikselden dar ekranlarda sola ya da sağa yaslanmış görsel yeniden kendi satırına geçer.
+
+Altyazısı ya da yerleşimi olan görsel bir `figure` içinde kaydedilir; ikisi de yoksa eskisi gibi yalın bir `img` olarak kalır:
+
+```html
+<figure data-align="right">
+  <img src="https://cdn.example.com/grafik.png" alt="Satış grafiği" width="640" height="360">
+  <figcaption>Şekil 1: aylara göre satışlar</figcaption>
+</figure>
+```
+
+Editörün stil dosyası bu kuralları zaten içerir. Aynı yerleşimi kendi sayfalarınızda göstermek için onları oraya da ekleyin:
+
+```css
+figure { width: fit-content; max-width: 100%; margin: 0 0 1em; }
+figure[data-align="center"] { margin-inline: auto; }
+figure[data-align="left"] { float: left; max-width: 50%; margin: 0.2em 1.25em 0.6em 0; }
+figure[data-align="right"] { float: right; max-width: 50%; margin: 0.2em 0 0.6em 1.25em; }
+figcaption { width: 0; min-width: 100%; font-size: 0.875em; text-align: center; }
+```
+
+Aynı değerler komutla da verilebilir: `editor.commands.setImageAttributes({ caption: 'Şekil 1', align: 'right' })`. `align` değeri `'left'`, `'center'`, `'right'` ya da `null` olabilir. Altyazı düz metindir; Word'e "Caption" (Resim Yazısı) paragrafı olarak, Markdown'a görselin altında italik bir satır olarak yazılır.
+
+## Bağlantılı görseller
+
+Görsel panelindeki "Bağlantı" alanı görseli bir bağlantıya çevirir. Alan, metin bağlantılarının kabul ettiği adresleri kabul eder ve yazdığınız adresin kullanılıp kullanılamayacağını söyler; `example.com` gibi yalın bir alan adının başına `https://` eklenir. Bağlantıyı kaldırmak için alanı boşaltın. Görsel bir `a` öğesinin içinde kaydedilir:
+
+```html
+<a rel="noopener noreferrer nofollow" href="https://example.com/rapor">
+  <img src="https://cdn.example.com/grafik.png" alt="Satış grafiği" width="640" height="360">
+</a>
+```
+
+Altyazısı ya da yerleşimi olan görselde bağlantı `figure` içindeki görseli sarar, altyazıyı kapsamaz. Kodda `editor.commands.setImageLink('https://example.com/rapor')` kullanın, bağlantıyı kaldırmak için `setImageLink(null)` verin; `editor.query.selectedImage()` bağlantıyı `href` olarak döndürür. Word dosyaları açılırken ve kaydedilirken bağlantılı görseller korunur.
 
 ## Yükleme fonksiyonu vermezsem ne olur?
 
@@ -847,12 +1101,12 @@ YouTube, Referer bilgisi olmayan gömülü oynatıcıları reddeder. Sayfa genel
 
 # Tablolar
 
-> Tablo eklentisiyle birleştirilmiş hücreler, başlık satırları, sürüklenebilir sütun genişlikleri ve araç çubuğundaki tablo araçları.
+> Birleşik hücreler, başlık satırı, sürüklenen sütun ve satır boyutları, hücre hizası ve rengi, kenarlıklar, renkli satırlar ve tablo paneli.
 
 URL: https://editor.vivepdf.com/dokumantasyon/tablolar/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
-`@viveeditor/ext-table` editöre tablo ekler: hücreleri birleştirme, başlık satırları, sürükleyerek sütun genişliği ayarlama ve hücreler arasında `Tab` ile gezinme. Kaydedilen HTML sütun genişliklerini taşır, böylece tablo her sitede aynı görünür. Bu sayfa eklentiyi kurmayı, tablo araçlarını ve klavye kullanımını anlatır.
+`@viveeditor/ext-table` editöre tablo ekler: hücreleri birleştirme, başlık satırları, sürükleyerek sütun genişliği ayarlama, hücre hizası ve rengi, tablo genişliği, kenarlıklar, renkli satırlar ve hücreler arasında `Tab` ile gezinme. Kaydedilen HTML sütun genişliklerini taşır, böylece tablo her sitede aynı görünür. Bu sayfa eklentiyi kurmayı, tablo panelini, sağ tık menüsünü ve klavye kullanımını anlatır.
 
 ## Kurulum
 
@@ -872,7 +1126,7 @@ Tek betikli kurulumda tablo eklentisi zaten yüklüdür.
 
 | Seçenek | Varsayılan | Açıklama |
 | --- | --- | --- |
-| `resizable` | `true` | Sütun kenarını sürükleyerek genişlik ayarlamayı açar. |
+| `resizable` | `true` | Sütun kenarını sürükleyerek genişlik, satırın alt kenarını sürükleyerek yükseklik ayarlamayı açar. |
 | `cellMinWidth` | `48` | Bir sütunun piksel olarak en küçük genişliği. |
 | `maxSize` | `20` | `insertTable` ile eklenebilecek en fazla satır ve sütun sayısı. |
 
@@ -884,37 +1138,91 @@ Tek betikli kurulumda tablo eklentisi zaten yüklüdür.
 
 Boş bir paragrafta eklenen tablo o paragrafın yerini alır. Tablonun içine ikinci bir tablo eklenemez.
 
-## Tablo araçları
+## Tablo paneli
 
-İmleç bir tablonun içindeyken araç çubuğundaki tablo düğmesi ızgara yerine tablo araçlarını açar:
+İmleç bir tablonun içindeyken araç çubuğundaki tablo düğmesi ızgara yerine tablo panelini açar. Panelde iki sekme vardır:
 
-| Grup | Araçlar |
+| Sekme | Araçlar |
 | --- | --- |
-| Ekle | Üste satır ekle, Alta satır ekle, Sola sütun ekle, Sağa sütun ekle |
-| Düzen | Hücreleri birleştir, Hücreyi böl, Başlık satırı, Sütunu genişlet, Sütunu daralt |
-| Sil | Satırı sil, Sütunu sil, Tabloyu sil |
+| Hücre | Yatay hizalama (Sola, Ortala, Sağa, İki yana), Dikey hizalama (Üst, Orta, Alt), Hücre rengi; Hücreleri birleştir, Hücreyi böl, Satırı seç, Sütunu seç; Üste satır ekle, Alta satır ekle, Sola sütun ekle, Sağa sütun ekle; Satırı sil, Sütunu sil; Başlık satırı, Başlık sütunu |
+| Tablo | Genişlik (Otomatik, Tam genişlik), Tablo hizası (Sola, Ortala), Kenarlıklar (Tüm kenarlıklar, Yalnızca satırlar, Kenarlıksız), Satırları renklendir, Kenarlık rengi; Sütunları eşitle, Sütunu genişlet, Sütunu daralt, Satırı yükselt, Satırı alçalt, Satır yüksekliğini sıfırla, Tabloyu seç; Tabloyu sil |
 
-O an uygulanamayan araçlar devre dışı görünür. Örneğin tek bir hücre seçiliyken "Hücreleri birleştir" kullanılamaz. Panel `Esc` ile kapanır.
+Panel siz çalışırken açık kalır, böylece birkaç şeyi art arda değiştirebilirsiniz; her değişiklik hemen uygulanır ve tek bir geri alma onu geri getirir. O an uygulanamayan araçlar devre dışı görünür. Örneğin tek bir hücre seçiliyken "Hücreleri birleştir" kullanılamaz. "Tabloyu sil" paneli kapatır. Sekmeler arasında `←` ve `→` ile geçilir, panel `Esc` ile kapanır.
+
+## Hücre hizası ve rengi
+
+"Yatay hizalama" hücrenin tüm içeriğini sola, ortaya, sağa ya da iki yana yaslar. "Dikey hizalama" içeriği üste, ortaya ya da alta yerleştirir. Araç çubuğundaki hizalama menüsü hücre içindeki tek tek paragrafları hizalamaya devam eder.
+
+"Hücre rengi" hücreye yedi açık arka plan renginden birini verir; üstü çizili daire rengi kaldırır. Paletin altından renk seçiciyle istediğiniz rengi seçebilir ya da `#1a73e8` gibi bir renk kodu yazabilirsiniz; son kullandığınız renkler de orada listelenir.
+
+Hücre araçlarının hepsi imlecin bulunduğu hücreye ya da seçili hücrelerin tümüne uygulanır. Hücre seçmek için fareyle sürükleyin ya da "Satırı seç" ve "Sütunu seç" seçeneklerini kullanın. Değerler her hücrede stil olarak kaydedilir: `<td style="text-align: center; background-color: #cde8ff; vertical-align: middle">`. Word ve Google Dokümanlar'dan yapıştırılan arka plan renkleri, düz beyaz dışında korunur.
+
+Komutlar `setCellTextAlign('center' | 'right' | 'justify' | null)`, `setCellVerticalAlign('middle' | 'bottom' | null)` ve `setCellBackground(color)`; `null` sırasıyla sola, üste ve renksiz hale döndürür. `editor.query.cellStyle()` imlecin bulunduğu hücre için `{ background, verticalAlign, textAlign }` döndürür.
+
+## Tablo genişliği, hizası ve kenarlıkları
+
+"Tablo" sekmesi tablonun bütününe ait ayarları içerir:
+
+- **Genişlik**: "Otomatik" verdiğiniz sütun genişliklerini korur; "Tam genişlik" tabloyu metin sütunu boyunca uzatır.
+- **Tablo hizası**: tablolar varsayılan olarak solda durur; "Ortala" metin sütunundan dar bir tabloyu ortaya alır.
+- **Kenarlıklar**: "Tüm kenarlıklar" (varsayılan), "Yalnızca satırlar" (satırlar arasında çizgi var, sütunlar arasında yok) ya da "Kenarlıksız". Kenarlıksız tablo, hücreler görünsün diye editörde kesik çizgili bir kılavuz taşır; bu kılavuz yayın sayfasında çıkmaz.
+- **Satırları renklendir**: satırları birer atlayarak gölgeler. Kendi rengi olan hücre rengini korur.
+- **Kenarlık rengi**: tablo çizgilerinin rengi; kısa bir paletten ya da herhangi bir renk koduyla verilir. "Varsayılan" stil dosyasındaki renge döner.
+- **Sütunları eşitle** bütün sütunlara aynı genişliği verir. En az bir sütunun genişliği verilmişse çalışır.
+
+Tablo bu değerleri data öznitelikleri olarak, kenarlık rengini de bir CSS değişkeni olarak taşır:
+
+```html
+<table data-width="full" data-align="center" data-border="rows" data-striped="true" style="--vive-table-border-color: #98a2b3">
+```
+
+Editörün stil dosyası bunları zaten çizer. Aynı görünümü kendi sayfalarınızda göstermek için şu kuralları oraya da ekleyin:
+
+```css
+table[data-width="full"] { width: 100%; }
+table[data-align="center"] { margin-inline: auto; }
+td, th { border: 1px solid var(--vive-table-border-color, hsl(220 13% 85%)); }
+table[data-border="rows"] :is(td, th) { border-inline-width: 0; }
+table[data-border="none"] :is(td, th) { border-width: 0; }
+table[data-striped="true"] tr:nth-child(even) > td { background-color: hsl(220 14% 95%); }
+```
+
+[Sunucu temizleyicisi](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/) bu değerlerin hepsini korur. Kodda `setTableWidth('full' | null)`, `setTableAlign('center' | null)`, `setTableBorder('rows' | 'none' | null)`, `setTableStriped(true | false)` ve `setTableBorderColor(color | null)` kullanın; `editor.query.tableStyle()` `{ width, align, border, striped, borderColor }` döndürür.
+
+## Sağ tık menüsü
+
+Bir tabloya sağ tıklayınca "Hücre", "Satır" ve "Sütun" alt menüleri, tablo panelini açan "Tablo özellikleri…" ve "Tabloyu sil" seçeneklerinden oluşan bir menü açılır. Hücre alt menüsünde yatay ve dikey hizalama, birleştirme ve bölme; Satır ve Sütun alt menülerinde ekleme, silme, seçme ve başlık yapma bulunur; Satır menüsünde ayrıca "Satırı yükselt", "Satırı alçalt" ve "Satır yüksekliğini sıfırla", Sütun menüsünde "Sütunları eşitle" vardır. Klavyeden `Shift+F10` ya da menü tuşu aynı menüyü açar. Menünün nasıl çalıştığı [Araç çubuğu ve kısayollar](https://editor.vivepdf.com/dokumantasyon/arac-cubugu-ve-kisayollar/) sayfasında.
 
 ## Birleştirilmiş hücreler
 
-Fareyle sürükleyerek birden fazla hücre seçin ve "Hücreleri birleştir" seçeneğine basın. Birleşik bir hücreyi eski haline getirmek için içine tıklayıp "Hücreyi böl" seçeneğini kullanın. Birleştirilmiş hücreler Word dosyasına kaydedilirken de korunur.
+Fareyle sürükleyerek birden fazla hücre seçin ve tablo panelinden ya da sağ tık menüsünden "Hücreleri birleştir" seçeneğine basın. Birleşik bir hücreyi eski haline getirmek için içine tıklayıp "Hücreyi böl" seçeneğini kullanın. Birleştirilmiş hücreler Word dosyasına kaydedilirken de korunur.
 
 ## Başlık satırı ve sütunu
 
-"Başlık satırı" ilk satırı başlık hücrelerine çevirir ya da geri alır. Başlık hücreleri HTML'de `th` olarak yazılır, ekran okuyucular bu sayede sütun başlıklarını duyurur. İlk sütunu başlık yapmak için arayüzde düğme yoktur; `editor.commands.toggleHeaderColumn()` komutunu kullanın.
+"Başlık satırı" ilk satırı başlık hücrelerine çevirir ya da geri alır; "Başlık sütunu" aynısını ilk sütun için yapar. Başlık hücreleri HTML'de `th` olarak yazılır, ekran okuyucular bu sayede satır ve sütun başlıklarını duyurur. Kodda `toggleHeaderRow()` ve `toggleHeaderColumn()` komutlarını kullanın.
 
 ## Sütun genişlikleri
 
-`resizable` açıkken bir sütunun sağ kenarını sürükleyerek genişliğini değiştirin. Klavyeyle çalışıyorsanız tablo araçlarındaki "Sütunu genişlet" ve "Sütunu daralt" imlecin bulunduğu sütunu 40 piksel değiştirir. Sütun `cellMinWidth` değerinden daha dar olamaz.
+`resizable` açıkken bir sütunun sağ kenarını sürükleyerek genişliğini değiştirin. Klavyeyle çalışıyorsanız tablo panelindeki "Sütunu genişlet" ve "Sütunu daralt" imlecin bulunduğu sütunu 40 piksel değiştirir. Sütun `cellMinWidth` değerinden daha dar olamaz.
 
-Genişlik verilmiş tablolar kaydedilen HTML'de bir `colgroup` ve sütun başına `width` stili taşır. Tablonun kendisine de toplam genişlik yazılır; bazı sütunların genişliği yoksa bu değer en küçük genişlik olarak kullanılır. Hiç genişlik verilmemiş tablolar stil taşımaz.
+Genişlik verilmiş tablolar kaydedilen HTML'de bir `colgroup` ve sütun başına `width` stili taşır. Tablonun kendisine de toplam genişlik yazılır; bazı sütunların genişliği yoksa ya da tablo tam genişlikteyse bu değer en küçük genişlik olarak kullanılır. Hiç genişlik verilmemiş tablolar stil taşımaz.
+
+## Satır yükseklikleri
+
+`resizable` açıkken bir satırın alt kenarına gelin: yatay bir tutamaç belirir. Satırı yükseltmek ya da alçaltmak için tutamacı sürükleyin, fareyi bırakınca yükseklik kalır; tek bir geri alma onu geri getirir. Tutamaca çift tıklamak satırı otomatik yüksekliğe döndürür. Sütun kenarına yakın yerde sütun tutamacı önceliklidir. Klavyeyle tablo panelinin Tablo sekmesindeki ya da sağ tık menüsünün Satır alt menüsündeki "Satırı yükselt" ve "Satırı alçalt" seçeneklerini kullanın. Bunlar imlecin bulunduğu ya da seçili satırları 16 piksel değiştirir; "Satır yüksekliğini sıfırla" yüksekliği kaldırır.
+
+Yükseklik bir en küçük yüksekliktir: satır içeriğinden kısa olamaz, daha çok yazdıkça uzar. Yükseklikler 24 ile 2000 piksel arasındadır ve satıra stil olarak kaydedilir: `<tr style="height: 48px">`. [Sunucu temizleyicisi](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/) bunları korur, Word de "en az" satır yüksekliği olarak kaydeder.
+
+## Dokunmatik ekranlarda
+
+Telefonda ya da tablette bir hücreye dokunun: sağ kenarında ve alt kenarında birer küçük tutamaç belirir. Sütun genişliği için sağdaki tutamacı yana, satır yüksekliği için alttakini yukarı ya da aşağı sürükleyin; parmağınızı kaldırınca boyut kalır, tek bir geri alma onu geri getirir. Birleştirilmiş ya da seçili hücrelerde tutamaçlar dış sağ ve alt kenarda durur. Tutamaçlar yalnızca parmak ya da kalemle dokununca çıkar, fareyle hiç çıkmaz; yazarken, kaydırırken, salt okunur modda ve `resizable` kapalıyken gizlenir. Başka bir yerde kaydırmak sayfayı kaydırır, uzun basmak yine metin seçer. Ekran okuyucular tutamaçları atlar; aynı işlemler klavyeyle tablo panelinde ve sağ tık menüsünde vardır.
 
 ## Klavye
 
 - `Tab` sonraki hücreye geçer. Son hücrede yeni bir satır ekler.
 - `Shift+Tab` önceki hücreye döner.
 - `Esc` ve ardından `Tab` odağı tablodan ve editörden çıkarır.
+- `Shift+F10` ya da menü tuşu tablonun sağ tık menüsünü açar.
 
 ## Komutlar
 
@@ -927,10 +1235,22 @@ Genişlik verilmiş tablolar kaydedilen HTML'de bir `colgroup` ve sütun başın
 | `mergeCells()`, `splitCell()` | Hücreleri birleştirir ya da böler. |
 | `toggleHeaderRow()`, `toggleHeaderColumn()` | Başlık satırını ya da sütununu açıp kapatır. |
 | `resizeColumn(delta)` | İmlecin bulunduğu sütunu piksel olarak genişletir ya da daraltır. |
+| `setRowHeight(height)` | İmlecin bulunduğu ya da seçili satırların en küçük yüksekliğini piksel olarak verir; `null` otomatiğe döner. |
+| `resizeRow(delta)` | Bu satırları şu anki yüksekliklerinden başlayarak piksel olarak yükseltir ya da alçaltır. |
+| `setCellBackground(color)` | Seçili hücrelerin arka plan rengini verir ya da (`null` ile) kaldırır. |
+| `setCellVerticalAlign(align)` | Seçili hücrelerin dikey hizasını verir: `'middle'`, `'bottom'` ya da üst için `null`. |
+| `setCellTextAlign(align)` | Seçili hücrelerin yatay hizasını verir: `'center'`, `'right'`, `'justify'` ya da sol için `null`. |
+| `setTableWidth(width)` | `'full'` tabloyu metin sütunu boyunca uzatır; `null` otomatik genişliğe döner. |
+| `setTableAlign(align)` | `'center'` tabloyu ortalar; `null` sola geri alır. |
+| `setTableBorder(border)` | `'rows'` ya da `'none'`; `null` tüm kenarlıklara döner. |
+| `setTableStriped(striped)` | Renkli satırları açar (`true`) ya da kapatır (`false`). |
+| `setTableBorderColor(color)` | Kenarlık rengini verir ya da (`null` ile) kaldırır. |
+| `selectRow()`, `selectColumn()`, `selectTable()` | Satırı, sütunu ya da tablonun bütün hücrelerini seçer. |
+| `distributeColumns()` | Bütün sütunlara aynı genişliği verir. |
 
-`editor.query.inTable()` imleç bir tablonun içindeyse `true` döner. Komutları önce denemek için `editor.can.mergeCells()` gibi `can` biçimini kullanın.
+`editor.query.inTable()` imleç bir tablonun içindeyse `true` döner; `cellStyle()` ve `tableStyle()` hücrenin ve tablonun değerlerini, tablo dışında `null` döndürür. `rowHeight()` seçili satırların yüksekliğini, yükseklik yoksa ya da satırlar farklıysa `null` döndürür. Komutları önce denemek için `editor.can.mergeCells()` gibi `can` biçimini kullanın.
 
-Tablolar Markdown ve Word dosyalarına da kaydedilir; ayrıntılar [Dosya aç, kaydet, yazdır](https://editor.vivepdf.com/dokumantasyon/dosya-ac-kaydet-yazdir/) sayfasında.
+Tablolar Markdown ve Word dosyalarına da kaydedilir. Word hücre hizasını ve rengini, satır yüksekliklerini, tablo genişliğini, hizasını, kenarlıklarını, kenarlık rengini ve renkli satırları korur; ayrıntılar [Dosya aç, kaydet, yazdır](https://editor.vivepdf.com/dokumantasyon/dosya-ac-kaydet-yazdir/) sayfasında.
 
 ## Sütun genişlikleri yayın sayfasında korunur mu?
 
@@ -938,22 +1258,26 @@ Evet. Genişlikler kaydedilen HTML'e colgroup ve stil olarak yazılır, bu yüzd
 
 ## Tablonun içine tablo eklenebilir mi?
 
-Hayır. İmleç bir tablonun içindeyken tablo ekleme komutu çalışmaz; araç çubuğundaki tablo düğmesi o sırada tablo araçlarını açar.
+Hayır. İmleç bir tablonun içindeyken tablo ekleme komutu çalışmaz; araç çubuğundaki tablo düğmesi o sırada tablo panelini açar.
 
 ## Klavyeyle tablodan nasıl çıkarım?
 
 Önce Esc, sonra Tab tuşuna basın. Tab tek başına hücreler arasında gezdiği için bu sıra odağı editörden sonraki öğeye taşır.
 
+## Kenarlıklar ve renkli satırlar sitemde neden farklı görünüyor?
+
+Genişlik, hiza, kenarlık ve renkli satır bilgisi tabloya data öznitelikleri olarak yazılır; bunları editörün stil dosyası çizer. İçeriği gösteren sayfalara "Tablo genişliği, hizası ve kenarlıkları" bölümündeki CSS kurallarını ekleyin.
+
 ---
 
 # Kod blokları
 
-> Dil seçicili kod blokları, varsayılan dil listesi ve Shiki ile isteğe bağlı sözdizimi renklendirme; CSP için WebAssembly'siz kurulum.
+> Dil seçicili ve Kopyala düğmeli kod blokları, varsayılan dil listesi ve Shiki ile isteğe bağlı sözdizimi renklendirme; CSP için WebAssembly'siz kurulum.
 
 URL: https://editor.vivepdf.com/dokumantasyon/kod-bloklari/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
-`@viveeditor/ext-code-block` dil seçicili kod blokları ekler. Sözdizimi renklendirme isteğe bağlıdır: `CodeHighlight` sizin verdiğiniz renklendiriciyi yalnızca sayfada kod olduğunda yükler ve renkler kaydedilen HTML'e hiç girmez. Bu sayfa kod bloğunu, dil listesini ve Shiki ile renklendirmeyi anlatır.
+`@viveeditor/ext-code-block` dil seçicili ve Kopyala düğmeli kod blokları ekler. Sözdizimi renklendirme isteğe bağlıdır: `CodeHighlight` sizin verdiğiniz renklendiriciyi yalnızca sayfada kod olduğunda yükler ve renkler kaydedilen HTML'e hiç girmez. Bu sayfa kod bloğunu, dil listesini ve Shiki ile renklendirmeyi anlatır.
 
 ## Kurulum
 
@@ -965,7 +1289,12 @@ import '@viveeditor/ext-code-block/style.css'
 
 const editor = await Editor.create(document.querySelector('#editor'), {
   extensions: [
-    CodeBlock.configure({ languageLabel: 'Dil', plainTextLabel: 'Düz metin' }),
+    CodeBlock.configure({
+      languageLabel: 'Dil',
+      plainTextLabel: 'Düz metin',
+      copyLabel: 'Kodu kopyala',
+      copiedLabel: 'Kopyalandı',
+    }),
     CodeHighlight.configure({ highlighter: shikiHighlighter(() => import('shiki')) }),
   ],
 })
@@ -978,6 +1307,8 @@ Tek betikli kurulumda kod bloğu renklendiricisiz olarak zaten yüklüdür.
 | `languages` | `DEFAULT_LANGUAGES` | Dil seçicideki diller. |
 | `languageLabel` | `'Language'` | Dil seçicinin erişilebilir adı. |
 | `plainTextLabel` | `'Plain text'` | Dilsiz blok için seçenek adı. |
+| `copyLabel` | `'Copy code'` | Kopyala düğmesinin metni. |
+| `copiedLabel` | `'Copied'` | Kopyaladıktan sonra düğmede kısa bir süre görünen metin; ekran okuyucular da bunu duyurur. |
 | `tabSize` | `2` | `Tab` tuşunun eklediği boşluk sayısı. |
 
 ## Kod bloğu eklemek
@@ -1013,6 +1344,12 @@ const codeBlock = CodeBlock.configure({
   languages: [...DEFAULT_LANGUAGES, { value: 'dart', label: 'Dart' }],
 })
 ```
+
+## Kopyala düğmesi
+
+Her bloğun dil seçicisinin yanında bir Kopyala düğmesi vardır. Bloğun kodunu renkler olmadan düz metin olarak kopyalar ve kısa bir süre "Kopyalandı" yazar. Düğme yalnızca editörün görünümüne aittir, kaydedilen HTML'e girmez. Tek betikli kurulum ve çerçeve bileşenleri düğmeye arayüz diline göre Türkçe ya da İngilizce etiket verir; npm ile kuruyorsanız `copyLabel` ve `copiedLabel` değerlerini kendiniz verin.
+
+Kod bloğu [sağ tık menüsünde](https://editor.vivepdf.com/dokumantasyon/arac-cubugu-ve-kisayollar/) de "Dil", "Kodu kopyala" ve "Kod bloğunu sil" seçenekleriyle yer alır.
 
 ## Kod bloğunda klavye
 
@@ -1267,19 +1604,29 @@ Evet. Metindeki her karakter, boşluklar dahil, sayılır. Görseller, videolar 
 > Dosya menüsüyle Word, Markdown, HTML ve metin dosyalarını açın, belgeyi Word, Markdown ya da HTML olarak kaydedin ve yazdırın.
 
 URL: https://editor.vivepdf.com/dokumantasyon/dosya-ac-kaydet-yazdir/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
 Araç çubuğunda bir Dosya menüsü vardır. `.docx`, `.md`, `.html` ve `.txt` dosyalarını açar, metni Word, Markdown ya da HTML olarak kaydeder ve yazdırır (PDF için yazdırma penceresinde "PDF olarak kaydet" seçin). Bu sayfa menüyü açıp kapatmayı, dönüştürücüleri yüklemeyi ve Word ile Markdown dosyalarında nelerin korunup nelerin düştüğünü anlatır.
 
 ## Dosya menüsü
 
-Menüde şu öğeler bulunur: "Dosya aç…", "Word olarak kaydet (.docx)", "Markdown olarak kaydet (.md)", "HTML olarak kaydet (.html)" ve "Yazdır veya PDF".
+Menüde şu öğeler bulunur: "Dosya aç…", "Word olarak kaydet (.docx)", "Markdown olarak kaydet (.md)", "HTML olarak kaydet (.html)", "Yazdır veya PDF" ve "Belgeyi toparla".
 
 - Açılan dosya boş bir belgenin yerini alır. Belgede metin varsa dosya imlecin olduğu yere eklenir. Tek bir geri al işlemi bunu geri alır.
 - Metin dosyalarında boş satırlar paragrafları ayırır, tek satır sonları satır sonu olarak kalır.
 - Açılan her dosya, yapıştırılan içerikle aynı belge kurallarından geçer; bilinmeyen biçimlendirme çıktıya hiçbir zaman ulaşmaz. Kaydedilen HTML'i sunucuda da temizleyin.
 - Kaydedilen dosyanın adı `fileName` seçeneğinden gelir (verilmezse "belge"). Dosya adlarında kullanılamayan karakterler değiştirilir, ad en fazla 100 karakter olur.
 - Hatalar görünür bir bildirimle gösterilir. "Dosya açılıyor…" gibi ilerleme mesajları ekran okuyuculara duyurulur.
+
+## Belgeyi toparla
+
+"Belgeyi toparla" bütün belgeyi tek adımda temizler; tek bir geri al işlemi hepsini geri getirir:
+
+- paragrafların başındaki ve sonundaki boşluklar ile kelimeler arasındaki tekrarlanan boşluklar silinir; bilerek yazılmış bölünmez boşluklar kalır,
+- paragrafın sonundaki satır sonları silinir,
+- belgenin başındaki ve sonundaki boş paragraflar silinir, art arda gelen boş paragraflar teke iner; belgenin en sonunda tablo, çizgi gibi bir blok varsa altına yazabilmeniz için bir boş paragraf kalır.
+
+Kod bloklarına hiç dokunulmaz. Bir bildirim kaç boşluk, satır sonu ve boş paragrafın silindiğini gösterir. Bu öğe `@viveeditor/ext-format` paketindeki `CleanDocument` eklentisinden gelir (`formatExtensions` içinde); kodda `editor.query.documentCleanup()` hiçbir şeyi değiştirmeden sayıları döndürür, `editor.commands.cleanDocument()` temizliği uygular.
 
 ## Tek betikli kurulumda
 
@@ -1339,19 +1686,21 @@ Kendi düğmeniz için `@viveeditor/ui` paketinden `printDocument(editor, { titl
 
 Başlıklar, kalın, italik, üstü çizili, satır içi kod, bağlantılar, görseller, madde işaretli, numaralı ve iç içe listeler, görev listeleri, alıntılar, yatay çizgiler, dil bilgisiyle çitli kod blokları ve tablolar okunur ve yazılır.
 
-Markdown'da yazı rengi, vurgu, altı çizili ve hizalama için bir karşılık yoktur, bu yüzden kaydederken atlanır. Video oynatıcıları bağlantı olarak kaydedilir. Markdown içindeki ham HTML hiçbir zaman geçirilmez.
+Markdown'da yazı rengi, vurgu, altı çizili, hizalama, yazı boyutu, girinti, görsel konumu ve tablo hücresi rengi için bir karşılık yoktur, bu yüzden kaydederken atlanır; metnin kendisi her zaman korunur. Video oynatıcıları bağlantı olarak kaydedilir. Markdown içindeki ham HTML hiçbir zaman geçirilmez.
 
 ## Word (.docx)
 
 | Açarken ve kaydederken korunur | Atlanır |
 | --- | --- |
-| Başlıklar (Word'deki konu başlığı 1. düzey başlık olarak açılır), kalın, italik, altı çizili, üstü çizili, yazı rengi, vurgu, hizalama | Yorumlar, dipnotlar, üst ve alt bilgiler, metin kutuları, denklemler |
-| Madde işaretli, numaralı ve iç içe listeler | Silinmiş izlenen değişiklikler (eklemeler korunur), gizli metin |
-| Web ve e-posta adreslerine giden bağlantılar | Diğer bağlantılar düz metne dönüşür; alan kodlarından yalnızca görünen metin kalır |
-| Birleştirilmiş hücreli ve başlık satırlı tablolar, alıntılar, kod | Kod bloğunun dili |
-| Görseller (açarken yükleme fonksiyonunuz ya da `allowBase64` gerekir) | Bunlar yoksa görseller atlanır ve menü kaç tane olduğunu söyler |
+| Başlıklar (Word'deki konu başlığı 1. düzey başlık olarak açılır), kalın, italik, altı çizili, üstü çizili, yazı rengi, vurgu, hizalama, girinti, punto cinsinden yazı boyutu, editörün listesindeki yazı tipleri, satır aralığı | Yorumlar, dipnotlar, üst ve alt bilgiler, metin kutuları, denklemler |
+| Madde işaretli, numaralı ve iç içe listeler, numaralandırma türü (1, a, A, i, I), başlangıç numarası ve madde işareti biçimi | Silinmiş izlenen değişiklikler (eklemeler korunur), gizli metin |
+| Web ve e-posta adreslerine giden bağlantılar, yeni sekmede açılanlar dahil | Diğer bağlantılar düz metne dönüşür; alan kodlarından yalnızca görünen metin kalır |
+| Birleştirilmiş hücreli ve başlık satırlı tablolar, hücre rengi ve hizası, tablo genişliği ve hizası, kenarlıklar, kenarlık rengi ve renkli satırlar; alıntılar, kod | Kod bloğunun dili |
+| Görseller ve bağlantılı görseller, hizaları ve alt yazılarıyla (resmin hemen ardından gelen Word resim yazısı paragrafı alt yazı olarak açılır; açarken yükleme fonksiyonunuz ya da `allowBase64` gerekir) | Bunlar yoksa görseller atlanır ve menü kaç tane olduğunu söyler |
 
 Görev listeleri ☐ ve ☑ karakterleriyle, video oynatıcıları bağlantı olarak kaydedilir. Kaydedilen dosya A4 boyutundadır ve içinde yazar bilgisi bulunmaz.
+
+Yazı boyutları punto olarak yazılır; eski göreli boyutlar da bu sırada puntoya çevrilir. Satır aralığı editörün dört değeri için (tek, 1,15, 1,5 ve çift) korunur. Her girinti düzeyi, Word'ün kendi girinti adımı olan yarım inç olarak yazılır; açarken paragrafın sol girintisi en yakın düzeye, en fazla 8'e yuvarlanır, liste paragraflarının girintisi listede kalır. Word dosyasındaki bir yazı tipi ancak editörün yazı tipi listesindeki bir girdiyle eşleşirse korunur; listede adı geçen yazı tipi yoksa ama `sans-serif`, `serif` ya da `monospace` varsa Arial, Times New Roman ve Courier New bunlara düşer, diğer yazı tipleri atılır. `FontFamily` için kendi `fontFamilies` listenizi tanımladıysanız `importDocx` fonksiyonunu kendiniz çağırırken aynı listeyi verin: `importDocx(file, { fontFamilies })`. Tablo kenarlık rengi, ancak tablonun görünen bütün kenarlıkları aynı rengi taşıyorsa geri okunur.
 
 > **Word'e kaydedilen görseller**
 >
@@ -1392,12 +1741,113 @@ Belge boşsa dosya onun yerini alır. Belgede metin varsa dosya imlecin olduğu 
 
 ---
 
+# Otomatik taslak
+
+> Kaydedilmemiş metnin taslağını tarayıcıda tutun, sayfa yenilenince ya da çökünce geri önerin, yazar duraksadıkça sunucunuza kaydedin.
+
+URL: https://editor.vivepdf.com/dokumantasyon/otomatik-taslak/
+Son güncelleme: 2026-11-21
+
+Otomatik taslak, yazarın yazdıklarının bir kopyasını tutar. Form gönderilmeden sayfa yenilenirse, tarayıcı çökerse ya da sekme kapanırsa editör bir sonraki açılışta taslağı geri önerir. Yazar duraksadıkça kendi sunucunuza da kaydedebilirsiniz. Bu sayfa tek betikli kurulumu, npm kurulumunu, sunucuya kaydetmeyi ve gizliliği anlatır.
+
+## Tek betikli kurulumda
+
+Textarea'ya, düzenlenen metne özgü bir anahtarla `data-autosave` ekleyin:
+
+```html
+<form method="post" action="/yazilar/42">
+  <label for="metin">Makale</label>
+  <textarea id="metin" name="metin" data-editor data-autosave="yazi-42"></textarea>
+  <button>Yayınla</button>
+</form>
+```
+
+Yazar yazmayı bıraktıktan bir saniye sonra taslak saklanır. Form gönderildiğinde ve gönderimi hiçbir şey durdurmadığında taslak silinir. Her kayıt için, örneğin yazının numarasıyla, ayrı bir anahtar kullanın; böylece farklı metinlerin taslakları karışmaz.
+
+## npm ile
+
+```ts
+import { createUI } from '@viveeditor/ui'
+
+const ui = createUI(editor, { locale: 'tr', autosave: { key: 'yazi-42' } })
+
+form.addEventListener('submit', () => ui.autosave?.clear())
+```
+
+| Seçenek | Ne yapar |
+| --- | --- |
+| `key` | Zorunlu. En çok 200 karakter; taslak `viveeditor:draft:<key>` adıyla saklanır. |
+| `wait` | Son değişiklikten sonra kaydetmeden önce beklenecek milisaniye. Varsayılan `1000`. |
+| `storage` | `'local'` (varsayılan), `'session'` ya da `false`. |
+| `save` | Her duraksamadan sonra çağrılan kendi kaydetme işleviniz. Aşağıya bakın. |
+| `onError` | Saklama ve kaydetme hatalarını alır. |
+
+Sekme arka plana geçtiğinde ya da sayfadan çıkılırken de taslak yazılır; hızlı bir yenileme son kelimeleri kaybettirmez.
+
+## Taslak çubuğu
+
+Saklanan taslak editörün açıldığı içerikten farklıysa, metnin üstündeki bir çubuk bunu ve taslağın ne zaman kaydedildiğini gösterir. "Taslağı geri yükle" taslağı tek bir geri alma adımı olarak editöre koyar; "Taslağı sil" onu kaldırır. Yüklenen içerikle aynı olan bir taslak hiç önerilmez; metni tamamen silmek de taslağı kaldırır.
+
+Otomatik kayıt açıkken araç çubuğu, kelime sayacının önünde kayıt durumunu gösterir: değişiklikler beklerken ya da kayıt başarısız olunca "Kaydedilmedi", sunucuya kayıt sürerken "Kaydediliyor…", ardından "Kaydedildi". Ekran okuyucular her değişikliği araya girmeden okur. Dar araç çubuğunda yalnızca renkli bir nokta görünür; metin yine okunur.
+
+`ui.autosave` aynı denetimleri kodda verir:
+
+| Yöntem | Ne yapar |
+| --- | --- |
+| `draft()` | Önerilen taslağın `{ savedAt }` bilgisi ya da `null`. |
+| `restore()` / `discard()` | Önerilen taslağı geri yükler ya da siler. |
+| `clear()` | Saklanan taslağı kaldırır, örneğin başarılı bir kayıttan sonra. |
+| `flush()` | Beklemeden hemen kaydeder. |
+| `status()` | `'idle'`, `'pending'`, `'saving'`, `'saved'` ya da `'error'`. |
+| `onChange(listener)` | Durum ya da taslak değişince `listener` işlevini çağırır; durdurmak için bir işlev döndürür. |
+
+Kendi arayüzünüzü kuruyorsanız `@viveeditor/ui` paketindeki `createAutosave(editor, options)` aynı nesneyi çubuk olmadan verir.
+
+## Sunucunuza kaydetmek
+
+```ts
+createUI(editor, {
+  autosave: {
+    key: 'yazi-42',
+    save: async (editor, { signal }) => {
+      const response = await fetch('/yazilar/42/taslak', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html: editor.getHTML() }),
+        signal,
+      })
+      if (!response.ok) throw new Error('Taslak kaydedilemedi')
+    },
+  },
+})
+```
+
+Kayıtlar sırayla, birer birer yapılır: bir kayıt sürerken yazar yazmaya devam ederse en son metinle bir kayıt daha yapılır. Başarısız bir kayıt durumu `'error'` yapar ve `onError` işlevine gider. Sunucuya kayıt beklerken ya da sürerken sayfadan çıkmak, tarayıcının "siteden ayrılmak istiyor musunuz?" uyarısını gösterir. Gelen HTML'i normal bir form gönderimindeki gibi sunucunuzda temizleyin; ayrıntılar [Sunucuda temizleme](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/) sayfasında.
+
+## Gizlilik
+
+Taslaklar yazarın tarayıcısında kalır ve aynı tarayıcı profilini kullanan herkes tarafından okunabilir. Ortak ya da herkese açık bilgisayarlarda `storage: 'session'` verin; taslak sekme kapanınca silinir. Yalnızca sunucu kayıtlarınızı tutmak için `storage: false` kullanın. Parola ya da sağlık kaydı gibi cihazda hiç saklanmaması gereken metinlerde otomatik taslağı kullanmayın.
+
+## Taslak nerede saklanır?
+
+Yazarın kendi cihazında, tarayıcının localStorage alanında viveeditor:draft:<anahtar> adıyla. Bir kaydetme işlevi eklemediğiniz sürece hiçbir yere gönderilmez.
+
+## Ortak kullanılan bir bilgisayarda taslak güvende mi?
+
+Aynı tarayıcı profilini kullanan herkes okuyabilir. Ortak bilgisayarlarda storage 'session' kullanın; taslak sekme kapanınca silinir. Yalnızca sunucuya kaydetmek için storage false verin.
+
+## Taslağı geri yüklemek metni kalıcı olarak değiştirir mi?
+
+Hayır. Geri yükleme tek bir geri alma adımıdır; Ctrl+Z (Mac'te ⌘+Z) yüklenen metni geri getirir.
+
+---
+
 # Word'den yapıştırma
 
 > Word, Google Docs ve LibreOffice'ten temiz yapıştırma; sahte madde işaretleri gerçek listelere dönüşür, Markdown metni biçimlenir.
 
 URL: https://editor.vivepdf.com/dokumantasyon/word-den-yapistirma/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-21
 
 `@viveeditor/ext-office-paste` Word, Google Docs ve LibreOffice'ten yapıştırılan içeriği temizler. Word'ün sahte madde işaretlerini ve numaralarını gerçek, iç içe listelere çevirir, Word'ün konu başlığı ve alıntı stillerini korur ve Google Docs'un yanlış iç içe koyduğu listeleri düzeltir. Bu sayfa ayrıca düz metin olarak yapıştırılan Markdown'ı biçimli içeriğe çeviren `MarkdownPaste` eklentisini anlatır.
 
@@ -1425,6 +1875,10 @@ Word'den gelen içerikte:
 - Word'ün listeleri gerçek liste değil, işaretli paragraflardır. Bu paragraflar gerçek, iç içe madde işaretli ve numaralı listelere çevrilir. Liste türü ve başlangıç numarası Word'ün liste tanımından, yoksa işaretin kendisinden alınır.
 - İşaret karakterleri her yerden kaldırılır.
 - Word'ün "Konu Başlığı" stili 1. düzey başlık, "Alıntı" stili alıntı olur.
+
+Word ve Google Docs'tan gelen içerikte:
+
+- Kenar boşluğuyla girintilenmiş paragraf ya da başlık (ilk satır girintisi değil) en yakın girinti düzeyini alır: her 36 pt (yarım inç) bir düzeydir, en çok `Indent` eklentisinin üst sınırı kadar. Liste paragrafları bunun yerine liste düzeyini korur.
 
 Tüm kaynaklarda:
 
@@ -1455,6 +1909,16 @@ Aynı temizliği yapıştırma dışında kullanmak için paket üç fonksiyon d
 | `cleanOffice(html)` | `{ html, source, droppedImages }` |
 | `cleanOfficeHtml(html)` | Yalnızca temizlenmiş HTML |
 
+## Yapıştırma seçenekleri
+
+Biçimli bir yapıştırmadan sonra imlecin yanında küçük bir pano düğmesi çıkar. Aynı pano içeriğini üç farklı biçimde yeniden yapıştırmanızı sağlar:
+
+- **Biçimi koru**: yapıştırma geldiği gibi kalır (yukarıdaki temizlikten sonra).
+- **Yalnızca başlık, liste ve bağlantıları koru**: başlıklar, listeler, tablolar ve bağlantılar kalır; kalın, italik, renk gibi karakter biçimleri gider.
+- **Yalnızca metin**: düz metin; her satır bir paragraf olur ve imlecin bulunduğu yerdeki metnin biçimini alır.
+
+Tek başına basıp bırakılan `Ctrl` tuşu menüyü klavyeden açar (Mac'te de); `Esc` düğmeyi gizler, bir şey yazınca düğme kaybolur. Seçim değiştirildiğinde pano içeriği aynı temizlikten yeniden geçer; normal yapıştırmanın içeri almayacağı hiçbir şey belgeye girmez. Düğme `@viveeditor/ext-format` paketindeki `PasteOptions` eklentisinden gelir (`formatExtensions` içinde); kodda `editor.query.lastPaste()` değiştirilebilecek bir yapıştırma olup olmadığını söyler, `editor.commands.pasteAs('keep' | 'clean' | 'plain')` yapıştırmayı değiştirir.
+
 ## Markdown yapıştırma
 
 `@viveeditor/markdown/paste` paketindeki `MarkdownPaste`, düz metin olarak yapıştırılan Markdown'ı biçimli içeriğe çevirir. Dönüştürücü yalnızca gerektiğinde yüklenir:
@@ -1469,7 +1933,8 @@ Dönüştürme yalnızca şu koşullarda yapılır:
 
 - panoda HTML yoktur, yalnızca düz metin vardır,
 - metin Markdown'a benzer: başlık, çitli kod, alıntı, tablo, kalın yazı, bağlantı, görev maddesi ya da en az iki liste satırı içerir,
-- imleç bir kod bloğunda değildir.
+- imleç bir kod bloğunda değildir,
+- yapıştırma düz metin yapıştırması (`Ctrl`/`⌘+Shift+V`) değildir; düz metin yapıştırması metni her zaman olduğu gibi bırakır.
 
 Dönüştürücü yüklenemezse metin düz metin olarak yapıştırılır. 1 milyon karakterden uzun metinler dönüştürülmez. Markdown içindeki ham HTML hiçbir zaman geçirilmez. Bir metnin dönüştürülüp dönüştürülmeyeceğini önceden görmek için aynı paketteki `looksLikeMarkdown(text)` fonksiyonunu kullanabilirsiniz.
 
@@ -1486,6 +1951,500 @@ Evet. Office yapıştırma eklentisi tek betikli kurulumda varsayılan olarak y�
 ## Markdown yapıştırma hangi durumda devreye girer?
 
 Yalnızca panoda HTML yoksa ve düz metin Markdown'a benziyorsa. Kod bloğunun içine yapıştırılan metin hiçbir zaman dönüştürülmez.
+
+---
+
+# Yorumlar
+
+> Seçili metne yorum ekleyin, yanıtlayın ve konuşmayı çözüldü olarak işaretleyin; yorumlar Word'e kaydederken korunur, verisi HTML'in yanında saklanır.
+
+URL: https://editor.vivepdf.com/dokumantasyon/yorumlar/
+Son güncelleme: 2026-11-29
+
+Yazarlar bir metni seçer, yorum ekler ve metnin yanındaki panelde konuşur. Diğer kişiler yanıt verir; iş bitince konuşma çözüldü olarak işaretlenir. Telefonda panel ekranın altından açılan bir sayfa olarak gelir.
+
+Yorumlar tek betikli kurulumun içindedir. npm ile eklentiyi ve paneli kendiniz eklersiniz.
+
+## Yorumları kullanma
+
+- Metni seçin ve seçimin üstündeki yorum düğmesine basın ya da `Ctrl+Alt+M` (Mac'te `⌘+⌥+M`) tuşlarına basın.
+- Araç çubuğundaki yorumlar aracı paneli açar. Üstündeki sayı açık konuşmaları sayar.
+- Panelde yanıt verebilir, kendi yorumlarınızı düzenleyip silebilir, bir konuşmayı çözebilir ve yeniden açabilirsiniz.
+- İmleci yorumlu metne koymak o konuşmayı öne çıkarır.
+- Yorumlar birbirinin üstüne binebilir ve birden çok paragrafa yayılabilir.
+- Salt okunur editörde araç çubuğunda yalnızca yorumlar aracı kalır; okurlar paneli açıp konuşmaları okuyabilir.
+
+## Tek betikli kurulum
+
+Yorum verisi için gizli bir alan ekleyin ve metin kutusunu `data-threads` ile bu alana bağlayın. `data-user-id` ve `data-user-name` yazan kişiyi tanıtır:
+
+```html
+<form method="post">
+  <textarea name="body" data-editor data-threads="body-threads"
+    data-user-id="42" data-user-name="Ayşe Yılmaz">…</textarea>
+  <input type="hidden" name="threads" id="body-threads" value="[]">
+</form>
+```
+
+- Panel ilk gerektiğinde `viveeditor.review.iife.js` dosyasından yüklenir. Diğer ek dosyalar gibi bir `sha384` parmak iziyle denetlenir.
+- Her değişiklik gizli alana JSON olarak yazılır; form HTML'i ve yorumları birlikte gönderir.
+- İki kullanıcı özniteliği birden yoksa panel salt okunurdur.
+- Alanda bozuk JSON varsa editör yorumsuz başlar. Formu sıfırlamak, sayfa açıldığındaki yorumları geri getirir.
+- Ek dosya yüklenemezse editör panelsiz çalışmaya devam eder.
+
+## npm ile
+
+1. Paketleri kurun: `npm install @viveeditor/ext-comments @viveeditor/ui @viveeditor/core`.
+2. `Comments` eklentisini editörün eklentilerine ekleyin ve stil dosyasını içe aktarın.
+3. Bir yorum deposu oluşturun ve `createUI` içindeki `plugins` listesine `commentsPanel()` ekleyin.
+
+```ts
+import { Editor } from '@viveeditor/core'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { Comments } from '@viveeditor/ext-comments'
+import { createThreadStore } from '@viveeditor/ext-comments/threads'
+import { createUI } from '@viveeditor/ui'
+import { commentsPanel } from '@viveeditor/ui/review'
+import '@viveeditor/ext-comments/style.css'
+
+const threads = createThreadStore(savedThreads)
+const editor = await Editor.create(document.querySelector('#editor'), {
+  extensions: [...basicExtensions, Comments],
+  content: savedHtml,
+})
+
+createUI(editor, {
+  plugins: [commentsPanel({ threads, user: { id: '42', name: 'Ayşe Yılmaz' } })],
+})
+
+threads.subscribe(() => save({ html: editor.getHTML(), threads: threads.toJSON() }))
+```
+
+- `user` oturum açan kişinin değişebildiği uygulamalar için bir fonksiyon da olabilir. `null` paneli salt okunur yapar.
+- `threads.load(value)` bütün konuşmaları değiştirir; örneğin başka bir belge açıldığında.
+- `threads.apply(action)` konuşmaları kendi kodunuzdan değiştirir ve reddettiği bir işlemde `false` döner.
+
+## Ne saklanır
+
+HTML yorumlanan metni işaretler:
+
+```html
+<p><span data-vive-comment="V1StGXR8_Z5jdHi6B-myT">Çıkış tarihi</span> kesinleşti.</p>
+```
+
+Konuşmalar HTML'in yanında saklanan bir JSON listesidir:
+
+```json
+[{
+  "id": "V1StGXR8_Z5jdHi6B-myT",
+  "resolved": false,
+  "comments": [{
+    "id": "q2Hk9…",
+    "author": { "id": "42", "name": "Ayşe Yılmaz" },
+    "body": "Bu kesin mi?",
+    "created": "2026-11-23T10:00:00.000Z"
+  }]
+}]
+```
+
+Yorum metinleri düz metindir ve en çok 5.000 karakter olabilir. Bir belgede en çok 1.000 konuşma, her konuşmada en çok 200 yorum bulunur. Kimlikler 1 ile 64 arasında harf, rakam, `-` ya da `_` karakterinden oluşur. Bu kurallara uymayan veri yüklenirken atılır.
+
+Yorumlu metni kopyalayıp başka yere yapıştırmak yorumu taşımaz. Markdown olarak kaydetmek metni yorumsuz yazar.
+
+## Sunucuda
+
+- [Sunucu temizleyicisi](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/) yorum işaretlerini varsayılan olarak kaldırır. Yeniden düzenlenecek HTML'i temizlerken `comments: 'keep'`, yayınlarken varsayılanı kullanın.
+- Yorum JSON'unu da temizleyin: Node'da `@viveeditor/ext-comments/threads` içindeki `cleanThreads`, PHP'de `Viveeditor\Sanitizer\Threads::clean()` ya da `Threads::cleanJson()`. İkisi de aynı kuralları uygular. `Threads::cleanJson()` okuyamadığı JSON'da boş liste kaydetmek yerine `SanitizeException` (`INVALID_JSON`) fırlatır; böylece bozuk bir istek saklanan yorumları silemez.
+- Laravel'de editör bileşeni yorumları ve kullanıcıyı alır, `ViveThreads` dönüştürücüsü temiz JSON saklar. Bkz. [Laravel](https://editor.vivepdf.com/dokumantasyon/laravel/).
+
+> **Yorumları kim değiştirebilir**
+>
+> Başkasının yorumunu düzenlemek ve silmek yalnızca panelde, yalnızca tarayıcıda engellenir. Belgeyi kaydedebilen herkes, başka adlar altındaki yorumlar dahil her türlü yorum verisini gönderebilir. Bir belgeyi kimin kaydedebileceğine sunucunuzda karar verin. Yazarlara güvenmeniz gerekiyorsa, kaydederken gelen yorumları `reconcileThreads` (Node) ya da `Threads::reconcile()` (PHP) ile saklananlarla birleştirin.
+
+```ts
+import { reconcileThreads } from '@viveeditor/ext-comments/threads'
+
+const threads = reconcileThreads(storedThreads, request.body.threads, {
+  user: { id: session.userId, name: session.userName },
+  moderator: session.isModerator,
+})
+```
+
+```php
+use Viveeditor\Sanitizer\Threads;
+
+$threads = Threads::reconcile($storedThreads, $request->input('threads', '[]'), [
+    'user' => ['id' => $user->id, 'name' => $user->name],
+    'moderator' => $user->isModerator(),
+]);
+```
+
+İkisi de önce iki listeyi temizler ve aynı kuralları uygular:
+
+- Yeni bir yorumun `author` değeri kaydeden kişi, `created` değeri sunucu saati olur; tarayıcının gönderdiği değerler kullanılmaz.
+- Var olan bir yorumun saklanan `author` ve `created` değerleri korunur. Değişen metin yalnızca yorumun yazarından ya da bir moderatörden kabul edilir ve `edited` sunucu saati olur; aksi halde saklanan metin kalır.
+- Gelen listede olmayan bir yorum yalnızca yazarı ya da bir moderatör kaydettiğinde silinir; aksi halde geri gelir. Kaybolan bir konuşma, başka kişilerin yorumlarını korur.
+- Kaydetme izni olan herkes bir konuşmayı çözebilir ya da yeniden açabilir.
+- Sonuç gelen listenin sırasını izler, geri gelen konuşmalar sona eklenir. 1.000 konuşma sınırına önce saklanan konuşmalar sayılır.
+- `now`, yeni ve düzenlenen yorumlarda kullanılacak zamanı belirler (varsayılan: şu an). Kullanıcı eksik ya da geçersizse hata fırlatılır.
+
+- `author.id` için uygulamanızın dışında anlamı olmayan bir kimlik kullanın, asla e-posta adresi kullanmayın: belgeyi açabilen herkes yorumları alır.
+- Konuşmaları belge başına saklayın. Bir konuşma kimliği yalnızca kendi belgesinde benzersizdir.
+- PHP temizleyicisi 2 MB'tan büyük yorum JSON'unu reddeder; alan boyutunu doğrulamanızda da sınırlayın.
+- Yayındaki HTML'i temizleyicinin varsayılanıyla ya da Laravel'de `@viveHtml` ile gösterin; okurlar hangi metne yorum yapıldığını görmesin.
+
+## Word dosyaları
+
+Dosya menüsü ve yorum paneli birlikte olduğunda:
+
+- **Word olarak kaydet** her konuşmayı yanıtları ve çözüldü durumuyla bir Word yorumu olarak yazar. Metni silinmiş konuşmalar dosyaya girmez.
+- Bir Word dosyası **açıldığında** yorumları yazarları, tarihleri, yanıtları ve çözüldü durumuyla panele gelir; sitenizdeki kişilerle karışmasınlar diye yazar adının yanında küçük bir Word rozeti görünür. Paneldeki mevcut konuşmalar yerinde kalır.
+
+Yorum paneli yoksa Word dosyası açılırken yorumları alınmaz. npm ile `exportDocx(editor, { threads })` ve `importDocx` sonucundaki `threads` alanı aynı işi yapar.
+
+## İlgili sayfalar
+
+- [Dosya açma, kaydetme ve yazdırma](https://editor.vivepdf.com/dokumantasyon/dosya-ac-kaydet-yazdir/)
+- [Sunucuda temizleme](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/)
+- [Laravel](https://editor.vivepdf.com/dokumantasyon/laravel/)
+- [Gerçek zamanlı işbirliği](https://editor.vivepdf.com/dokumantasyon/isbirligi/)
+
+## Yorumlar HTML'in içinde mi saklanıyor?
+
+HTML'de yalnızca yorumun ilgili olduğu yer, yorum kimliğini taşıyan bir span olarak saklanır. Yorum metni, yazarlar ve yanıtlar ayrı bir JSON olarak saklanır.
+
+## Bir yazar başkasının yorumunu değiştirebilir mi?
+
+Panel herkesin yalnızca kendi yorumunu düzenlemesine ve silmesine izin verir, ama bu tarayıcıdaki bir kuraldır. Belgeyi kaydedebilen herkes farklı yorum verisi gönderebilir; belgeyi kimin kaydedebileceğine sunucunuzda karar verin ve gönderilenleri `reconcileThreads` ya da `Threads::reconcile()` ile birleştirin.
+
+## Okurlar yayındaki sayfada yorumları görür mü?
+
+Hayır. Sunucu temizleyicisi yorum işaretlerini varsayılan olarak kaldırır, yayındaki sayfa düz metin gösterir.
+
+---
+
+# Değişiklik izleme
+
+> Yazarlar metni değiştirmek yerine öneride bulunur, her öneri tek tek kabul edilir ya da reddedilir; öneriler kaydederken ve Word dosyalarında korunur.
+
+URL: https://editor.vivepdf.com/dokumantasyon/degisiklik-izleme/
+Son güncelleme: 2026-11-26
+
+Öneri modunda yazmak metni değiştirmez. Yeni metin ekleme olarak gösterilir, silinen metin üstü çizili olarak görünür kalır; biri kabul edene ya da reddedene kadar böyle durur. Her öneri yazarını ve zamanını taşır.
+
+Değişiklik izleme tek betikli sürümün parçasıdır. npm ile uzantıyı ve inceleme panelini kendiniz eklersiniz.
+
+## Öneri modunu kullanma
+
+- Araç çubuğundaki **Öneri modu** düğmesi modu açar ve kapatır. Düğme açık olduğunu gösterir.
+- Her zamanki gibi yazın, silin ya da `Enter`'a basın. Eklemelerin altı yazarın rengiyle çizilir, silmelerin üstü çizilir. Eklenen ya da kaldırılan paragraf bölmesi ¶ işaretiyle görünür.
+- Kendi önerdiğiniz metni silmek onu gerçekten kaldırır; böylece kendi yazım hatalarınızı düzeltebilirsiniz.
+- Öneri modunda biçimlendirme, listeye çevirme, tablo, görsel ve Markdown kısayolları kapalıdır. Birini denediğinizde kısa bir mesaj çıkar.
+- İnceleme panelinin **Öneriler** sekmesi her öneriyi yazarı ve zamanıyla listeler. Birini ya da hepsini birden kabul edin veya reddedin. Her biri tek geri alma adımıdır.
+- İmleci bir önerinin içine koymak paneldeki kartını vurgular.
+
+## Tek betikli kurulum
+
+Textarea'ya yazan kişiyle birlikte `data-suggest` ekleyin:
+
+```html
+<textarea name="body" data-editor data-suggest
+  data-user-id="42" data-user-name="Ayşe Yılmaz">…</textarea>
+```
+
+- `data-suggest` (ya da `data-suggest="on"`) editörü öneri modunda açar. Yazar modu yine kapatabilir.
+- `data-suggest="locked"` öneri modunu açık tutar, kabul ve reddet düğmelerini gizler. Yalnızca öneri yapabilecek kişiler için kullanın. `on` ve `off` dışındaki her değer (yazım hatası dahil) de kilitler; böylece bir hata kimseye kabul ve reddet yetkisi vermez.
+- İki kullanıcı özniteliği birden yoksa kimse öneri yapamaz. Kullanıcısı olmayan kilitli bir editör hiçbir metin değişikliğini kabul etmez.
+- Kaydedilmiş HTML'deki öneriler `data-suggest` olsa da olmasa da yüklenir ve gösterilir.
+
+## npm ile
+
+1. Paketleri kurun: `npm install @viveeditor/ext-track-changes @viveeditor/ui @viveeditor/core`.
+2. `TrackChanges`'ı uzantılara ekleyin ve stil dosyasını içe aktarın.
+3. `commentsPanel()`'i `createUI`'nin `plugins` listesine ekleyin. Uzantı varsa öneriler sekmesini gösterir.
+
+```ts
+import { Editor } from '@viveeditor/core'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { TrackChanges } from '@viveeditor/ext-track-changes'
+import { createUI } from '@viveeditor/ui'
+import { commentsPanel } from '@viveeditor/ui/review'
+import '@viveeditor/ext-track-changes/style.css'
+
+const user = { id: '42', name: 'Ayşe Yılmaz' }
+const editor = await Editor.create(document.querySelector('#editor'), {
+  extensions: [...basicExtensions, TrackChanges.configure({ user, suggesting: true })],
+  content: savedHtml,
+})
+
+createUI(editor, { plugins: [commentsPanel({ user })] })
+```
+
+- Seçenekler: `user`, `suggesting` (öneri modunda başla), `locked` (öneri modu açık kalır, kabul ve reddet geri çevrilir) ve `types` (paragraf bölmesi önerisi taşıyabilen bloklar, varsayılan olarak paragraflar ve başlıklar).
+- Komutlar: `setSuggesting(on)`, `toggleSuggesting()`, `setChangeAuthor(user)`, `acceptChange(id)`, `rejectChange(id)`, `acceptAllChanges()`, `rejectAllChanges()`, `commitSuggestions()` (giriş yöntemiyle hâlâ yazılan metni hemen işaretler; textarea kurulumu form gönderilmeden önce bunu çağırır).
+- Sorgular: `isSuggesting()`, `changes()` (her öneri türü, yazarı, zamanı ve metniyle), `changesAt()` (imlecin altındakiler), `suggestionRefusals()`.
+
+## Ne saklanır
+
+Öneriler HTML'in parçasıdır:
+
+```html
+<p>Lansman <del data-vive-change="k3Jd…" data-author="42" data-name="Ayşe Yılmaz"
+  data-time="2026-11-26T09:00:00.000Z">pazartesi</del><ins data-vive-change="k3Jd…"
+  data-author="42" data-name="Ayşe Yılmaz" data-time="2026-11-26T09:00:00.000Z">salı</ins>.</p>
+<p data-vive-break="insert" data-vive-change="p8Qa…" data-author="42"
+  data-name="Ayşe Yılmaz" data-time="2026-11-26T09:01:00.000Z">Yeni bir paragraf.</p>
+```
+
+- `data-author` kullanıcı kimliği, `data-name` panelde görünen addır. Kimlikler 1–64 harf, rakam, `-` ya da `_`; yazar kimlikleri en çok 128, adlar en çok 100 karakterdir. Bu kurallara uymayan öneriler HTML yüklenirken atılır.
+- Bir paragraftaki `data-vive-break`, ondan önceki bölmenin eklenmesinin (`insert`) ya da kaldırılmasının (`delete`) önerildiği anlamına gelir.
+- `data-vive-change` taşımayan düz bir `<del>` sıradan üstü çizili metindir.
+- Öneri içeren metni kopyalayıp başka yere yapıştırmak metni önerisiz yapıştırır. Markdown olarak kaydetmek yalnızca onaylanmış metni yazar.
+
+## Sunucuda
+
+- [Sunucu temizleyicisi](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/) varsayılan olarak yalnızca onaylanmış metni gösterir (`suggestions: 'reject'`). Yeniden düzenlenecek HTML'i temizlerken `'keep'`, metni bütün öneriler kabul edilmiş gibi önizlemek için `'accept'` kullanın.
+- Laravel'de `ViveHtml` cast'ı önerileri tutar, `@viveHtml` onaylanmış metni gösterir. Editör bileşeni `suggest` özelliğini alır. Bkz. [Laravel](https://editor.vivepdf.com/dokumantasyon/laravel/).
+
+> **Önerileri kim kabul edebilir**
+>
+> Kilitli mod kabul ve reddet düğmelerini yalnızca tarayıcıda gizler. Belgeyi kaydedebilen herkes, önerileri kabul edilmiş, silinmiş ya da başka adlarla yazılmış herhangi bir HTML gönderebilir. Belgeyi kimin kaydedebileceğine sunucunuzda karar verin; yazarlık önemliyse sürüm geçmişi tutun.
+
+- `data-author` için uygulamanızın dışında anlam taşımayan bir kimlik kullanın, asla e-posta adresi kullanmayın: belgeyi açabilen herkes onu görür.
+
+## Word dosyaları
+
+Dosya menüsüyle:
+
+- **Word olarak kaydet**, önerileri yazarları ve zamanlarıyla birlikte Word'ün izlenen değişiklikleri olarak yazar.
+- İzlenen değişiklikler içeren bir Word dosyasını **Aç**tığınızda, editörde değişiklik izleme varsa değişiklikler öneri olarak gelir; yoksa kabul edilir. Word'den gelen yazarlar sitenizdeki kişilerle karışmasın diye işaretlenir.
+
+npm ile `importDocx(file, { trackedChanges: 'keep' })` değişiklikleri tutar, varsayılan `'accept'` onları kabul eder.
+
+## İlgili sayfalar
+
+- [Yorumlar](https://editor.vivepdf.com/dokumantasyon/yorumlar/)
+- [Sunucuda temizleme](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/)
+- [Laravel](https://editor.vivepdf.com/dokumantasyon/laravel/)
+- [Gerçek zamanlı işbirliği](https://editor.vivepdf.com/dokumantasyon/isbirligi/)
+
+## Okurlar yayındaki sayfada bekleyen önerileri görür mü?
+
+Hayır. Sunucu temizleyicisi varsayılan olarak yalnızca onaylanmış metni gösterir; biri kabul edene kadar önerilen eklemeler görünmez, önerilen silmeler düz metin olarak kalır.
+
+## Kalın ya da liste gibi biçim değişiklikleri önerebilir miyim?
+
+Bu sürümde hayır. Öneri modu yazılan metni, silinen metni ve paragraf bölmelerini izler. Mod açıkken biçim ve yapı değişiklikleri kapalıdır ve editör bunu söyler.
+
+## Bir gözden geçiren kendi önerisini kabul edebilir mi?
+
+Kilitli olmayan herkes her öneriyi kabul edip reddedebilir. Yalnızca öneri yapabilecek kişiler için kilitli modu kullanın ve belgeyi kimin kaydedebileceğini sunucunuzda denetleyin.
+
+---
+
+# Gerçek zamanlı işbirliği
+
+> Birden çok kişi aynı belgeyi aynı anda düzenler, birbirinin imlecini görür, yorum ve önerileri paylaşır; hepsi kendi işbirliği sunucunuz üzerinden.
+
+URL: https://editor.vivepdf.com/dokumantasyon/isbirligi/
+Son güncelleme: 2026-11-29
+
+Birden çok kişi aynı belgeyi aynı anda düzenler. Herkes diğerlerinin imlecini ve adını görür, araç çubuğundaki bir düğme belgede kimlerin olduğunu gösterir, yorumlar ve öneriler yazıldıkça paylaşılır. Geri al ve yinele yalnızca sizin değişikliklerinize dokunur.
+
+İşbirliği üç parçadan oluşur:
+
+- Tarayıcıda **editör**, `@viveeditor/collab` ile. Tek betikli kurulumda bir ek dosya olarak gelir.
+- **İşbirliği sunucusu** `@viveeditor/collab-server`: Node 22.12 ya da üstünde, TLS arkasında kendiniz çalıştırdığınız bir WebSocket sunucusu.
+- **Sizin uygulamanız**: her kişi ve belge için kısa ömürlü bir token imzalar ve belgeleri iki kanca üzerinden saklar.
+
+## Tek betikli kurulum
+
+Metin kutusunu belgeye ve kendi sitenizdeki bir token adresine bağlayın:
+
+```html
+<textarea name="body" data-editor
+  data-collab-document="rapor-2026"
+  data-collab-token-url="/collab-token"
+  data-threads="body-threads">…</textarea>
+<input type="hidden" id="body-threads" value="[]">
+```
+
+- `data-collab-document` paylaşılan belgenin adıdır. `data-collab-token-url` sayfayla aynı kökende olmalıdır.
+- Editör token adresine sayfanın çerezleriyle, `POST` ve `{ "document": "rapor-2026" }` JSON gövdesiyle sorar. `Content-Type: application/json` ve `{ "url": "wss://collab.example.com/collab", "token": "…" }` ile yanıt verin. Editör yalnızca yanıtınızın verdiği `url` adresine bağlanır, sayfadan alınan bir adrese asla; başka bir sunucu söyleyen yenileme reddedilir.
+- Kişi belgeyi açamıyorsa `401` ya da `403` ile yanıt verin; editör sormayı bırakır.
+- `viveeditor.collab.iife.js` eki yalnızca bu öznitelikleri taşıyan sayfalarda yüklenir ve diğer ekler gibi bir `sha384` parmak iziyle denetlenir.
+- `data-threads` varsa yorumlar paneli sunucu üzerinden paylaşılır. Gizli alana yazılmaz; böylece form gönderimi yorumları sunucunun denetimlerini atlayarak değiştiremez.
+- Öneriler oturum açmış kişinin adıyla yazılır, otomatik kayıt ve yerel taslak kapalıdır, formu sıfırlamak paylaşılan metnin yerine geçmez.
+- Metin kutusundaki yazı belgeyi yalnızca sunucu onu hiç saklamamışsa doldurur; sonrasında sunucudaki kopya geçerlidir.
+- Bir öznitelik eksikse, token adresi başka bir köken üzerindeyse, yanıt geçersizse ya da ek yüklenemezse editör salt okunur kalır ve nedenini konsola yazar.
+
+Sunucu, tek betikli editörle aynı şemayı kurmalıdır: `extensions` olarak `viveeditor` paketinden `classicExtensions` verin.
+
+## npm ile
+
+1. Paketleri kurun: `npm install @viveeditor/collab @viveeditor/core @viveeditor/ui`.
+2. Sağlayıcıyı ve paylaşılan yorumlar için yorum deposunu editörden önce oluşturun.
+3. `Collaboration` eklentisini eklentilere, kişiler düğmesini ve yorumlar panelini eklentilere (plugins) ekleyin.
+
+```ts
+import { Collaboration, createCollabProvider, followCollabUser } from '@viveeditor/collab'
+import { createSharedThreads } from '@viveeditor/collab/threads'
+import { createUI } from '@viveeditor/ui'
+import { collabPresence } from '@viveeditor/ui/collab'
+import { commentsPanel } from '@viveeditor/ui/review'
+import { classicPreset, Editor } from 'viveeditor'
+import 'viveeditor/style.css'
+
+const provider = createCollabProvider({
+  url: 'wss://collab.example.com/collab',
+  document: 'rapor-2026',
+  getToken: () => askToken('rapor-2026'),
+})
+const threads = createSharedThreads(provider)
+
+const editor = await Editor.create(document.querySelector('#editor'), {
+  extensions: [...classicPreset('tr'), Collaboration.configure({ provider })],
+})
+const stopFollowing = followCollabUser(editor, provider)
+
+const ui = createUI(editor, {
+  locale: 'tr',
+  plugins: [
+    collabPresence({ provider }),
+    commentsPanel({ threads, user: () => threads.author }),
+  ],
+})
+```
+
+- `getToken` token adresinizden yeni bir token metni döndürür (yukarıdaki `askToken` sizin işlevinizdir). Sağlayıcı onu her oturum açmadan önce ve eski token bitmeden çağırır. Hemen durmak için `denied: true` taşıyan bir hata fırlatın (örneğin `401` ya da `403` sonrasında); art arda beş başarısız çağrıdan sonra sağlayıcı yine durur.
+- Adresler `wss://` kullanmalıdır; `ws://` yalnızca `localhost` için kabul edilir.
+- `followCollabUser` önerileri oturum açmış kişinin adıyla yazar. Sayfa belgeden çıkarken döndürdüğü işlevi çağırın, sonra `ui.destroy()`, `editor.destroy()`, `threads.destroy()` ve `provider.destroy()`.
+- Tam `viveeditor` paketi olmadan, imleçler için `@viveeditor/collab/style.css` dosyasını içe aktarın.
+- `Collaboration.configure({ provider, cursors: false })` diğer kişilerin imleçlerini gizler.
+- `provider.on('status', ({ status }) => …)` `connecting`, `connected`, `offline`, `too-large`, `refused` (sunucu bir değişikliği kabul etmeyip bağlantıyı kapattı; devam etmek için sayfayı yenileyin), `diverged`, `denied` ve `reset` durumlarını, `provider.on('access', ({ access, moderator }) => …)` izin değişikliklerini bildirir. Kişiler düğmesi ikisini de zaten gösterir.
+- `too-large`, son değişikliğin sunucunun kabul ettiğinden büyük olduğunu ya da belgenin dolduğunu bildirir. Değişiklik yalnızca bu cihazda durur; bağlantı açık kalır ve başkalarının değişiklikleri gelmeye devam eder. Yeniden sığınca, örneğin geri alınınca gönderilir; kişiler düğmesi **Yeniden dene** seçeneği sunar ve sayfa kapanmadan önce sorar. Sekme yine de kapanırsa, çevrimdışı kopya açık değilse değişiklik kaybolur.
+- `diverged`, sunucunun bağlanır bağlanmaz bu tarayıcının kendi kopyasını reddettiğini bildirir; çoğunlukla sunucu, kopyanın dayandığı değişiklikleri kaybetmiştir (örneğin bir yedek eski epoch ile geri yüklendiğinde). Tarayıcı yeniden bağlanmayı bırakır, kişiler düğmesi yazara metnini kopyalamasını söyler. Bu durumda `provider.localDocument` o kopyayı ProseMirror JSON olarak tutar (diğer bütün durumlarda `null`); uygulama sayfa yenilenmeden önce onu sunabilir, örneğin paylaşılmayan ayrı bir düzenleyicide `editor.setContent(provider.localDocument)` ile ya da indirilecek bir dosya olarak.
+
+### Çevrimdışı kopya
+
+`offline: { userId }` belgenin bir kopyasını tarayıcının IndexedDB'sinde tutar; böylece belge ağ olmadan açılır, çevrimdışı yapılan değişiklikler sonra gönderilir:
+
+```ts
+createCollabProvider({ url, document, getToken, offline: { userId: session.userId } })
+```
+
+Kopya kişi ve belge başına tutulur; başka biri oturum açtığında, sunucu belgeyi değiştirdiğinde ya da token adresi erişimi reddettiğinde silinir. Diğer belgelerin kopyaları, kişi onları yeniden açana ya da siz `clearAllOfflineData()` çağırana kadar tarayıcıda kalır; bu yüzden ortak bir bilgisayarda biri oturumu kapattığında bu işlevi çağırın.
+
+## React, Vue, Svelte ve Angular
+
+Çerçeve bileşenleri aynı eklentileri ve eklenti listesini alır. `extensions` ve `ui` değerlerini editör açılırken bir kez okurlar; bu yüzden sağlayıcıyı önce oluşturun ve belge değişince yeni bir bileşen başlatın (React'te örneğin `key={documentId}` ile). `value`, `v-model`, `bind:value` ve form değerleri paylaşılan metnin yerine asla geçmez; yalnızca yeni bir belgenin başlangıç değeri kullanılır. Bkz. [Çerçeveler](https://editor.vivepdf.com/dokumantasyon/cerceveler/#ger%C3%A7ek-zamanl%C4%B1-i%C5%9Fbirli%C4%9Fi).
+
+## Sunucu
+
+```sh
+npm install @viveeditor/collab-server viveeditor
+```
+
+```js
+import { createServer } from 'node:http'
+import { createCollabServer } from '@viveeditor/collab-server'
+import { classicExtensions } from 'viveeditor'
+
+const collab = createCollabServer({
+  origins: ['https://app.example.com'],
+  extensions: classicExtensions,
+  async authenticate({ token, document }) {
+    const session = await verifyToken(token, document)
+    if (!session) return null
+    return {
+      access: session.canWrite ? 'write' : 'read',
+      user: { id: session.userId, name: session.name, color: '#1d4ed8' },
+      expiresAt: session.expiresAt,
+      moderator: session.isModerator,
+    }
+  },
+  load: (document) => database.loadDocument(document),
+  store: (document, stored) => database.saveDocument(document, stored),
+  loadThreads: (document) => database.loadThreads(document),
+  storeThreads: (document, threads) => database.saveThreads(document, threads),
+})
+
+const server = createServer()
+server.on('upgrade', (request, socket, head) => collab.handleUpgrade(request, socket, head))
+server.listen(1234, '127.0.0.1')
+```
+
+- `extensions` editörün kullandığı liste olmalıdır. Farklı şemalı bir tarayıcı reddedilir.
+- `origins` bağlanabilecek sayfa kökenlerini listeler; tam eşleşme aranır.
+- `authenticate` tokenı denetler ve bir izin döndürür, reddetmek için `null`. İzin `expiresAt` anında, en fazla bir saat sonra biter; tarayıcı onu yeni bir tokenla yeniler. Yenilenen token izni hiçbir zaman yükseltmez, moderatörlük de vermez.
+- `load` `{ state, epoch, owners }` ya da yeni bir belge için `null` döndürür; `store` aynı biçimi alır, olduğu gibi saklayın. Değişiklikler son düzenlemeden iki saniye sonra, yazma sürerken en fazla 30 saniyede bir, son kişi çıkınca ve `close()` çağrılınca saklanır.
+- Bir yedeği geri yüklerken onunla birlikte yeni bir `epoch` döndürün. Belgeyi açık tutan tarayıcılar yerel kopyalarını bırakır ve geri yüklenen belgeyi temiz biçimde yükler; eski epoch ile, yedekte olmayan değişiklikleri tutan bir tarayıcı `diverged` durumunda kalır.
+- `loadThreads` ve `storeThreads` yorumları paylaşır. Bunlar olmadan yorumlar paneli paylaşılan belgede kayıt yapamaz.
+- Her belge için tek süreç çalıştırın. Aynı belgeye bakan iki süreç kendi ayrı kopyalarını tutar.
+- Tarayıcıların `wss://` ile bağlanması için sunucuyu bir TLS vekil sunucusunun arkasına koyun. Vekil arkasında `address` verin ki adres başına sınırlar gerçek istemciyi görsün.
+- Değişikliklerin iş parçacıklarında denetlenmesi için `workers: { module: new URL('./schema.js', import.meta.url) }` verin; böylece büyük bir değişiklik diğer belgeleri bekletmez. Modül `extensions` ile aynı listeyi dışa aktarır (`export const extensions = [...]`). Bir iş parçacığı durursa belgelerine bağlı tarayıcılar yeniden bağlanır ve belgeler depodan yeniden yüklenir. Her iş parçacığı en fazla `memory` megabayt bellek kullanabilir (varsayılan 4096); belleği biten iş parçacığı tüm süreci değil yalnızca kendini durdurur.
+
+Depoda imzalı tokenlar, erişim iptali ve bellekte saklama içeren çalıştırılabilir bir örnek sunucu var: [`packages/collab-server/example`](https://github.com/mtvrkan/viveeditor/tree/main/packages/collab-server/example). Tüm ayarlar README dosyasında.
+
+## Tokenlar
+
+Uygulamanız tokenları kendi adresinden verir:
+
+- Her kişi ve belge için en fazla beş dakika geçerli, belgeyi, kişiyi ve işbirliği sunucusunu (hedef kitle) adlandıran ve sabit sürede karşılaştırılan bir token imzalayın.
+- Belgeye, izne ve moderatörlüğe sunucuda, oturum açmış kişi için kendi izin kayıtlarınızdan karar verin. Bunları asla istekten almayın.
+- Yalnızca kendi sayfalarınızdan gelen `POST` isteklerini kabul edin: `Origin` ya da `Sec-Fetch-Site: same-origin` denetleyin veya bir CSRF tokenı isteyin, oturum çerezlerinde `SameSite=Lax` ya da `Strict` kullanın. CORS başlığı göndermeyin, `Content-Type` değeri `application/json` olmayan isteği reddedin.
+- `Cache-Control: private, no-store` ve `X-Content-Type-Options: nosniff` ile yanıt verin, asla yönlendirmeyin.
+
+## Kim ne yapabilir
+
+- **Yazarlar** metni düzenler, öneri ekler ve yorum yazar.
+- **Okurlar** metni, imleçleri ve yorumları görür ama hiçbir şeyi değiştiremez. Sunucu değişikliklerini reddeder, editör onlar için salt okunur kalır. Araç çubuklarında yalnızca kişiler düğmesi, yorumlar aracı ve kelime sayacı kalır.
+- **Moderatörler** (izinde `moderator: true`) başkalarının yorumlarını da değiştirip silebilir. Diğer herkes yalnızca kendi yorumunu değiştirir.
+- `collab.setAccess({ document, userId }, 'read' | 'write', { moderator })` izni hemen değiştirir; o kişinin tüm belgeleri için `document`, bir belgedeki herkes için `userId` alanını boş bırakın. `collab.revoke({ document, userId })` eşleşen bağlantıları kapatır. Kişinin tokenlarını kendi sisteminizde de kabul etmeyi bırakın, yoksa yeniden oturum açabilir.
+- `canResolve` bir yorum konuşmasını kimin çözebileceğine ya da yeniden açabileceğine karar verir. Varsayılan olarak her yazar yapabilir.
+
+Sunucu her yorumu, tarayıcı ne gönderirse göndersin, oturum açmış kişinin adıyla ve kendi saatiyle yazar. Bir öneri oturum açmış kişinin adını taşımalıdır; zamanı yazarın cihazından gelir ve sunucu saatinin en fazla on dakika ilerisinde olabilir (`clockSkew`). Daha eski zamanlar korunur, çünkü çevrimdışı yapılan değişiklikler sonradan gelir. `user.id` için uygulamanız dışında anlam taşımayan kimlikler kullanın, asla e-posta adresi değil: belgedeki herkes bunları yorum ve önerilerle birlikte alır.
+
+## Sunucunun denetledikleri
+
+- Bir yazarın gönderdiği her değişiklik uygulanmadan önce editör şemasına göre denetlenir: yalnızca şemanın tanıdığı öğeler, öznitelikler ve biçimler, doğrulayıcılarından geçen değerler, şemanın izin verdiği yerde içerik, yeni öğelerin içinde şemanın istediği sırada alt öğeler, öğesinden kaldırılamayan varsayılansız öznitelikler, sınırlı derinlik ve boyut. Derinlik sınırı varsayılan olarak 32 düzeydir; editör de yazarken aynı sınırı korur (belgenin en üstünde 15 liste düzeyi), bu yüzden girinti yapan bir yazarın bağlantısı kesilmez. `limits.depth` değerini düşürürseniz yazarlar bu sınıra ulaşabilir. Geçemeyen değişiklik uygulanmaz ve yazarın bağlantısı kesilir. Belgenin tamamı her saklamadan önce şemanın içerik kurallarına göre denetlenir; kurallara uymayan belge yine saklanır ve `onEvent` ile bildirilir.
+- Bir öneri yazarın kendi adını taşımalıdır. Başkasının önerisi yalnızca taşınabilir, yeniden yazılamaz ve başka türde bir öneriye dönüştürülemez; içine yazılan metin yazan kişinin kendi metni olarak kaydedilir. Taşınan metnin sırası her paragrafın içinde denetlenir: başkasının önerisinden taşınan metin birkaç paragrafa dağılıp paragraflar arasında başka bir sırayla gelebilir, onun değiştirdiği bir paragraf da her biri onun değişikliğini taşıyan birkaç paragrafa bölünmüş olarak gelebilir. Başkasının önerisinin silinmesini geri almak, onun metnini onun adıyla yeni metin olarak geri getirir; bu yüzden sunucu bu değişikliği, sahte bir öneri gibi reddeder. Metni öneri sahibine geri getirtin ya da silmeyi reddedin.
+- Bir imleç kimliği onunla ilk yazan kişiye aittir; başka biri o kimlikle yazamaz ve imleç gösteremez. Bu kayıt belgeyle birlikte saklanır, belge yeniden yüklendiğinde de geçerlidir.
+- Bağlantıların, mesajların, imleç güncellemelerinin, yorumların, kişi başına açık belge sayısının (5), belge boyutunun ve bir belgedeki öğe sayısının sınırları vardır. Her birinin `DEFAULT_LIMITS` içinde bir varsayılanı vardır ve `limits` ile değiştirilebilir.
+- Tek bir değişiklik bütün bir belge kadar büyük olabilir (varsayılan 10 MB); böylece büyük bir Word dosyası tek seferde açılabilir ya da yapıştırılabilir. Vekil sunucunuz bu boyuttaki WebSocket mesajlarını geçirmelidir.
+- Açık bir belge sunucu belleğinde saklanan boyutunun altı ila dokuz katı yer tutar. `rooms` ve `documentSize` değerlerini makinenize göre düşürün; rakamlar sunucu paketinin README dosyasında.
+- Her kişi dakikada en fazla 40 MB belge durumu isteyebilir (`outgoingBytes`).
+- Şema denetimi öğe, biçim ve öznitelik adlarını ve `configure()` seçeneklerinden belgenin neleri tutabileceğini değiştirenleri ve her özniteliğin doğrulayıcı adını karşılaştırır; doğrulayıcı işlevlerin kendisini karşılaştırmaz. Doğrulayıcısı seçeneklere bağlı olan özel bir eklenti, bu seçenekleri `schemaOptions` ile döndürmelidir. Sunucuya editörle tam olarak aynı eklentileri ve seçenekleri verin.
+- `onEvent` günlükleriniz için oturum açma, ret, kapanma ve hata olaylarını alır; tokenlar ve belge içeriği olmadan.
+
+## Kaydetme ve yayımlama
+
+İşbirliği sunucusu paylaşılan kopyayı `store` ile saklar; editör bir sonraki açılışta bu kopyayı açar. Kendi sayfalarınız için HTML'i işbirliği olmadan nasıl kaydediyorsanız öyle kaydedin: tek betikli form güncel HTML'i yine metin kutusunun adıyla gönderir, npm ile `editor.getHTML()` gönderirsiniz. Kişinin belgeyi kaydedebileceğini sunucunuzda denetleyin ve yayımlamadan önce HTML'i [sunucu temizleyicisiyle](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/) temizleyin. Varsayılanları yorum işaretlerini ve bekleyen önerileri kaldırır.
+
+Dosya menüsü Word ve Markdown dosyalarını yine kaydeder ve açar. Paylaşılan belgede dosya açmak önce sorar, çünkü içeriği imlecin olduğu yere herkes için eklenir.
+
+## İlgili sayfalar
+
+- [Yorumlar](https://editor.vivepdf.com/dokumantasyon/yorumlar/)
+- [Değişiklik izleme](https://editor.vivepdf.com/dokumantasyon/degisiklik-izleme/)
+- [Çerçeveler](https://editor.vivepdf.com/dokumantasyon/cerceveler/)
+- [Güvenlik ve CSP](https://editor.vivepdf.com/dokumantasyon/guvenlik-ve-csp/)
+
+## Ücretli bir hizmete ya da başka birinin sunucusuna ihtiyacım var mı?
+
+Hayır. `@viveeditor/collab-server`, kendi sunucunuzda çalıştırdığınız bir Node paketidir. Belgeler, yorumlar ve adlar o sunucuda ve sizin veritabanınızda kalır.
+
+## İşbirliği sunucusu olmadan editör çalışmaya devam eder mi?
+
+Evet. İşbirliği isteğe bağlıdır; o olmadan editör normal bir form alanı gibi çalışır. Paylaşılan bir editör sunucuya ulaşamazsa salt okunur bekler ve kendiliğinden yeniden bağlanır.
+
+## Kimin yazabileceğine kim karar verir?
+
+Sizin uygulamanız. Her kişi ve belge için kısa ömürlü bir token imzalar; sunucu okuma ya da yazma iznini bu tokendan verir. Okurların editörü komutlarla bile değiştirilemez.
+
+## Bağlantı kopunca yazmaya devam edilebilir mi?
+
+Yazarlar çevrimdışıyken düzenlemeye devam eder; değişiklikleri bağlantı gelince gönderilir. Çevrimdışı kopyayı açmadıysanız sekme ondan önce kapanırsa bu değişiklikler kaybolur.
 
 ---
 
@@ -1592,10 +2551,10 @@ Hayır. Etiket, yazarın tarayıcısının gönderdiği metindir. Kimliği kendi
 
 # Emoji
 
-> İki nokta yazınca açılan bir emoji menüsü ekleyin; küçük İngilizce emoji listesi yalnızca ilk kullanımda yüklenir.
+> İki nokta yazınca açılan bir emoji menüsü ekleyin; küçük İngilizce ve Türkçe emoji listeleri yalnızca ilk kullanımda yüklenir.
 
 URL: https://editor.vivepdf.com/dokumantasyon/emoji/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-29
 
 Emoji menüsü, yazarın `:` ve iki harf yazıp adına ya da anahtar sözcüğüne göre bir emoji seçmesini sağlar. Emoji metne sıradan bir karakter olarak girer; saklanan HTML'de ek bir öğe olmaz, menü de bir editör eklentisine ihtiyaç duymaz.
 
@@ -1621,11 +2580,21 @@ createUI(editor, {
 - Menü, satır başında ya da bir boşluktan sonra `:` ve ardından en az iki harf ya da rakam yazılınca açılır.
 - Adlarda ve anahtar sözcüklerde arar. Önce adı tam eşleşen, sonra adı yazılan metinle başlayan, en son anahtar sözcüğü eşleşen emojiler gelir.
 - En çok 8 sonuç gösterir. `Enter` ya da `Tab` emojiyi ekler, `Esc` menüyü kapatır.
+- Arama büyük-küçük harfe ve aksanlara bakmaz, Türkçe harf kurallarıyla çalışır: `istanbul`, `İSTANBUL` ve `ıstanbul` aynı emojiyi bulur, `gulen` de `gülen` sözcüğünü bulur.
 - Liste ilk kullanımda bir kez yüklenir. Yükleme başarısız olursa sonraki denemede yeniden istenir.
 
 ## Veri paketi
 
-`@viveeditor/emoji-data/en` yaklaşık 39 KB'lık küçük bir İngilizce listedir. [emojibase-data](https://www.npmjs.com/package/emojibase-data) 18.0.0 sürümünden üretilir ve yalnızca İngilizce adlar vardır. Türkçe arama için kendi listenizi verebilirsiniz.
+`@viveeditor/emoji-data/en` yaklaşık 39 KB'lık küçük bir İngilizce listedir. [emojibase-data](https://www.npmjs.com/package/emojibase-data) 18.0.0 sürümünden üretilir.
+
+`@viveeditor/emoji-data/tr` Türkçe adları ve anahtar sözcükleri ekler (yaklaşık 33 KB). Unicode CLDR 49.0.0 açıklamalarından üretilir ve Unicode Lisansı v3 ile dağıtılır (paketteki `NOTICE` dosyasına bakın). Bunu `locales` ile verin: editörün `locale` değeri `tr` olduğunda menü onu İngilizce listeyle birlikte yükler, Türkçe adı gösterir ve hem Türkçe hem İngilizce sözcükleri bulur. İngilizce editörlerde hiç indirilmez.
+
+```ts
+emojiMenu({
+  load: () => import('@viveeditor/emoji-data/en'),
+  locales: { tr: () => import('@viveeditor/emoji-data/tr') },
+})
+```
 
 Her satırın üç parçası vardır: emoji, adı ve anahtar sözcükleri. Menü listeyi yüklerken denetler; 5.000 satırdan uzun bir listeyi, başka biçimde bir satırı ya da 16 kod noktasından uzun bir emojiyi kabul etmez.
 
@@ -2083,17 +3052,19 @@ Hayır. Yanıt önce gösterilir; yazar "Seçimin yerine koy" ya da "Altına ekl
 > Gönderilen HTML'i Node için @viveeditor/sanitize, PHP 8.4+ için viveeditor/sanitizer ile kaydederken ve gösterirken temizleyin.
 
 URL: https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-26
 
 Editör yalnızca bilinen bir HTML kümesi üretir, ama herkes sunucunuza istediği HTML'i gönderebilir. Bu yüzden içeriği saklamadan ya da göstermeden önce sunucuda temizleyin. Node için `@viveeditor/sanitize` ve PHP 8.4+ için `viveeditor/sanitizer`, editörün ürettiğini olduğu gibi tutar ve geri kalan her şeyi atar. İkisi tek bir izin listesini ve tek bir test derlemini paylaşır, aynı çıktıyı verir.
 
 ## Kurulum
 
-Node.js 20.19 ya da daha yeni sürüm için:
+Node.js 22.12 ya da daha yeni sürüm için:
 
 ```sh
 npm install @viveeditor/sanitize
 ```
+
+Paket bir ES modülüdür. `import` ile ya da CommonJS kodunda `require('@viveeditor/sanitize')` ile yükleyin.
 
 PHP 8.4 ya da daha yeni sürüm için; `dom` ve `mbstring` eklentileri dışında bağımlılığı yoktur:
 
@@ -2126,7 +3097,11 @@ Her öğe ve öznitelik tam bir HTML5 ayrıştırıcısıyla (Node'da `parse5`, 
 | `embeds` | `false` | Video ve ses yerleştirmelerini tutar. Oynatıcılar kopyalanmaz, sağlayıcı ve kimlikten yeniden kurulur. |
 | `allowBase64` | `false` | `data:` adresi olarak saklanan görsellere (PNG, JPEG, GIF, WebP, AVIF) izin verir. |
 | `allowRelativeImages` | `false` | Göreli görsel adreslerine izin verir. |
+| `fontFamilies` | 8 yaygın aile | `span` üzerinde kalabilecek yazı tipi ailelerinin listesini değiştirir. Her girdi düz adlardan oluşan, virgülle ayrılmış bir aile listesidir: `Inter, sans-serif` ya da `'Fira Code', monospace` gibi. Başka bir şey içeren girdi, temizleyici başlarken hata fırlatır. Varsayılan liste: `serif`, `sans-serif`, `monospace`, `Arial, Helvetica, sans-serif`, `Georgia, serif`, `'Times New Roman', Times, serif`, `'Courier New', Courier, monospace` ve `Verdana, Geneva, sans-serif`. Editöre verdiğiniz listenin aynısını verin. |
+| `comments` | `'strip'` | `'keep'`, yeniden düzenlenecek HTML için yorum işaretlerini (geçerli bir `data-vive-comment` kimliği taşıyan `span`) tutar. Yayınlarken varsayılanı kullanın. Bkz. [Yorumlar](https://editor.vivepdf.com/dokumantasyon/yorumlar/). |
+| `suggestions` | `'reject'` | Bekleyen [önerilere](https://editor.vivepdf.com/dokumantasyon/degisiklik-izleme/) ne olacağı. `'reject'` yalnızca onaylanmış metni gösterir: önerilen eklemeler kaldırılır, önerilen silmeler düz metin olarak kalır. `'accept'` metni bütün öneriler kabul edilmiş gibi gösterir. `'keep'` yeniden düzenlenecek HTML için geçerli önerileri tutar. |
 | `maxBytes` | 2 MB | Bundan büyük HTML `TOO_LARGE` hatası fırlatır. |
+| `maxTags` | 100 000 | Bundan fazla açılış etiketi olan HTML `TOO_COMPLEX` hatası fırlatır. 2 MB'lık olağan içerikte yaklaşık 20 000 ile 40 000 etiket bulunur. |
 
 `allowRelativeImages`'ı yalnızca gerçekten gerekiyorsa açın: göreli bir görsel adresi, her okurun tarayıcısının kendi sitenize bir GET isteği göndermesine yol açar; bir yazar bunu bir şeyi değiştiren bir adrese yöneltebilir.
 
@@ -2137,7 +3112,7 @@ Temizleyici HTML'i hiçbir zaman yarıda kesmez. Girdiyi temizleyemediğinde hat
 | Kod | Ne zaman |
 | --- | --- |
 | `TOO_LARGE` | HTML, `maxBytes` değerinden büyük. |
-| `TOO_COMPLEX` | Yapı, ayrıştırıcıyı yavaşlatacak ya da çok bellek harcatacak türden: bir etikette 64'ten fazla öznitelik, 512 düzeyden derin iç içe geçme ya da girdideki etiket sayısından çok daha fazla öğe. Editör böyle HTML yazmaz. |
+| `TOO_COMPLEX` | Yapı, ayrıştırıcıyı yavaşlatacak ya da çok bellek harcatacak türden: `maxTags` değerinden fazla açılış etiketi, bir etikette 64'ten fazla öznitelik, 512 düzeyden derin iç içe geçme, girdideki etiket sayısından çok daha fazla öğe ya da bir `<template>` etiketi. Editör böyle HTML yazmaz. |
 
 Node'da hata, `code` alanı taşıyan bir `SanitizeError`'dır:
 
@@ -2171,18 +3146,23 @@ try {
 ## Neler korunur
 
 - **Bağlantılar** `http`, `https`, `mailto`, `tel` ve göreli adresleri tutar ve her zaman `rel="noopener noreferrer nofollow"` alır.
-- **Görseller** `https` adresi ister. `allowBase64` ve `allowRelativeImages` bunu genişletir.
+- **Görseller** `https` adresi ister. `allowBase64` ve `allowRelativeImages` bunu genişletir. `width` ve `height` editörün sakladığı en büyük boyut olan 10 000'e kadar geçer; böylece fotoğraf doğal boyutunu korur.
 - **Yerleştirmeler** `embeds: true` verilmedikçe kaldırılır.
-- **`style`** yalnızca metin hizalamasını, metin ve vurgu rengini ve tablo genişliklerini tutar.
+- **Şekiller** `figure` ve `figcaption` olarak kalır; `data-align` yalnızca `left`, `center` ya da `right` ise korunur.
+- **Tablolar** `data-width="full"`, `data-align="center"`, `data-border` (`rows` ya da `none`) ve `data-striped="true"` özelliklerini tutar. Tam genişlikteki tablonun sabit genişliği atılır. Tablo ve sütun genişlikleri 99 999 px'e kadar geçer, çünkü 100 sütunlu bir tablo haklı olarak geniştir. Kaydedilen içeriği, editörün kendi `style.css` dosyasındaki gibi görsellerde `max-width: 100%` ve tabloların çevresinde `overflow-x: auto` olan bir kapta gösterin; böylece büyük bir boyut sayfanızı germek yerine kaydırılır.
+- **Numaralı listeler** `start` ile `a`, `A`, `i` ya da `I` değerli `type` özelliğini tutar.
+- **`style`** yalnızca metin hizalamasını, paragraf girintisini (paragraf ve başlıklarda 2 em adımlarla en çok 16 em), satır aralığını (paragraf ve başlıklarda 1, 1.15, 1.5 ya da 2), `span` üzerindeki yazı boyutunu (editörün adımları ya da yarım punto hassasiyetle 6–96 pt), `fontFamilies` listesindeki yazı tiplerini, metin ve vurgu rengini, tablo genişliğiyle kenarlık rengini, `tr` üzerindeki satır yüksekliğini (piksel olarak `height`, en çok 2000), listenin madde biçimini (dolu daire, boş daire ya da kare) ve tablo hücrelerinin arka plan rengiyle yatay ve dikey hizasını (orta ya da alt) tutar. Başka bir yazı boyutunun içindeki yazı boyutu ve üst ya da alt simgenin içindeki üst ya da alt simge atılır; böylece iç içe yazarak metin büyütülemez ya da gizlenemez.
 - **`id`, `name`, `form` ve olay işleyicileri** hiçbir zaman geçmez.
 - **Betikler, stiller, çerçeveler, SVG ve benzeri öğeler** içerikleriyle birlikte kaldırılır.
-- **Bahsetmeler, formüller ve dipnotlar** tam olarak editörün yazdığı biçimde tutulur. Kimliği ya da formülü denetimden geçmeyen, veya bir bağlantının ya da dipnotun içine konmuş bahsetme ve formüller düz metne indirilir. Dipnotlar yalnızca kalın, italik ve bağlantı tutar.
+- **Bahsetmeler, formüller ve dipnotlar** tam olarak editörün yazdığı biçimde tutulur. Kimliği ya da formülü denetimden geçmeyen, veya bir bağlantının ya da dipnotun içine konmuş bahsetme ve formüller düz metne indirilir. Dipnotlar yalnızca kalın, italik ve bağlantı tutar. Bir bağlantının içine konmuş dipnot düz metne indirilir.
 
 ## PHP bellek notu
 
-PHP'de ayrıştırıcı içeriden durdurulamaz; bu yüzden bazı kısa ve kötü niyetli girdiler (birkaç on KB kapatılmamış biçim etiketi) denetim çalışmadan önce PHP'nin `memory_limit` sınırına ulaşabilir. PHP o isteği ölümcül bir hatayla bitirir; bu güvenlidir ama temiz bir istisna değildir.
+PHP'de ayrıştırıcı içeriden durdurulamaz; bu yüzden PHP temizleyicisi yapıyı ayrıştırmadan önce denetler. Kısa kapatılmamış biçim etiketi dizileri ya da çok derin iç içe geçme gibi kötü niyetli girdiler, belge hiç kurulmadan bir saniyenin çok altında `TOO_COMPLEX` ile reddedilir.
 
-Temizleme yapan uç noktalarda `memory_limit` ve `max_execution_time` değerlerini olağan düzeyde tutun ve istek gövdesinin boyutunu orada sınırlayın.
+Denetimden geçen girdiyi `maxBytes` ve `maxTags` sınırlar. Ölçümlerimizde 100 000 öğeli bir belge yaklaşık 70 MB kullandı; hiç öğe oluşturmayan 2 MB'lık bozuk işaretleme ise ayrıştırıcı karşılaştığı her hatayı kaydettiği için 130 MB'a kadar çıktı. Temizleme yapan uç noktalara 256 MB `memory_limit` verin ya da `maxBytes` ve `maxTags` değerlerini düşürün: sınırları yarıya indirmek gereken belleği de yaklaşık yarıya indirir.
+
+Eski sistemlerin bazen yazdığı, biçim etiketleri yanlış iç içe geçmiş çok uzun HTML, PHP'de Node'dakinden daha erken reddedilebilir; çünkü PHP kararı ayrıştırmadan önce vermek zorundadır. Editör böyle HTML yazmaz.
 
 ## Ne zaman temizlenmeli
 
@@ -2206,7 +3186,7 @@ Temizleme yapan uç noktalarda `memory_limit` ve `max_execution_time` değerleri
 
 ## Node ve PHP temizleyicileri aynı sonucu verir mi?
 
-Evet. Tek bir izin listesini ve tek bir test derlemini paylaşırlar, aynı çıktıyı verirler.
+Evet. Aynı izin listesini ve aynı test setini paylaşırlar, aynı çıktıyı verirler.
 
 ## HTML çok büyük olursa ne olur?
 
@@ -2219,7 +3199,7 @@ Temizleyici HTML'i kesmek yerine TOO_LARGE hatası fırlatır. Varsayılan sın�
 > viveEditor'ü Laravel'e Blade bileşeni, yerel editör dosyaları, @viveHtml yönergesi ve temiz HTML için ViveHtml cast ile ekleyin.
 
 URL: https://editor.vivepdf.com/dokumantasyon/laravel/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-29
 
 `viveeditor/laravel`, viveEditor'ü PHP 8.4 ve üzerindeki Laravel 12 ve üzeri sürümlere getirir. Editör için bir Blade bileşeni ekler, editör dosyalarını kendi sitenizden sunar ve HTML'i kaydederken de gösterirken de [PHP temizleyicisiyle](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/) temizler.
 
@@ -2260,6 +3240,11 @@ Bileşen, editörün devraldığı bir `<textarea>` üretir. Form, HTML'i alanı
 | `name` | Zorunlu. Form alanının adı. |
 | `value` | Başlangıç HTML'i. Sizin için kaçışlanır. |
 | `label` | İsteğe bağlı. Görünür bir `<label>` yoksa alanın `aria-label` değeri olur. |
+| `threads-name` | İsteğe bağlı. [Yorum](https://editor.vivepdf.com/dokumantasyon/yorumlar/) konuşmalarını tutan bu adla gizli bir alan ekler ve yorum panelini açar. |
+| `threads` | Başlangıçtaki konuşmalar; dizi ya da JSON. Sizin için temizlenir. |
+| `user` | Yazan kişi için `['id' => …, 'name' => …]`. Verilmezse yorum paneli salt okunurdur. |
+| `suggest` | `true` ya da `'locked'`, editörü `user` için [öneri modunda](https://editor.vivepdf.com/dokumantasyon/degisiklik-izleme/) açar. `'locked'` modu açık tutar, kabul ve reddet düğmelerini gizler. |
+| `upload` | `false` bu editörde [görsel yüklemeyi](#görsel-yükleme) kapatır; varsayılan olarak ayar dosyasını izler. |
 
 `id`, `required` ya da Dosya menüsünü gizleyen `data-files="false"` gibi diğer öznitelikler textarea'ya aktarılır.
 
@@ -2296,6 +3281,40 @@ class Post extends Model
 
 Cast'ın okurken temizleyemediği bir kayıt (çok büyük ya da çok karmaşık) boş metin olarak okunur ve hata, istisna işleyicinize gider. Kaydederken ise hata fırlatılır.
 
+`ViveHtml`, düzenlerken kaybolmasınlar diye yorum işaretlerini ve bekleyen önerileri tutar; `@viveHtml` HTML'i gösterirken yorum işaretlerini kaldırır ve yalnızca onaylanmış metni gösterir. Konuşmaları kendi sütunlarında, yalnızca geçerli konuşmaları tutan `ViveThreads` cast'ıyla saklayın:
+
+```php
+use Viveeditor\Laravel\Casts\ViveThreads;
+
+return ['body' => ViveHtml::class, 'threads' => ViveThreads::class];
+```
+
+```blade
+<x-viveeditor::editor name="body" :value="old('body', $post->body)"
+  threads-name="threads" :threads="old('threads', $post->threads)"
+  :user="['id' => auth()->id(), 'name' => auth()->user()->name]" />
+```
+
+Cast konuşmaların biçimini denetler, kimin yazdığını denetlemez; gönderilen JSON bozuksa `SanitizeException` fırlatır. Herkesin yalnızca kendi yorumunu değiştirebilmesi için kaydetmeden önce gönderilen konuşmaları saklananlarla birleştirin. Kurallar için [Yorumlar](https://editor.vivepdf.com/dokumantasyon/yorumlar/) sayfasına bakın:
+
+```php
+use Viveeditor\Sanitizer\Threads;
+
+$post->threads = Threads::reconcile($post->threads, $request->input('threads', '[]'), [
+    'user' => ['id' => $request->user()->id, 'name' => $request->user()->name],
+    'moderator' => $request->user()->can('moderate', $post),
+]);
+```
+
+`ViveHtml`, bekleyen her önerinin yazarını da tarayıcının gönderdiği gibi saklar. Yeni bir önerinin onu kaydeden kişiyi taşıdığından emin olmak için gönderilen HTML'i kaydetmeden önce saklanan HTML ile birleştirin. Kimliği, içeriği (metin, biçim, bağlantılar, görseller) ve içinde bulunduğu paragraf saklanan öneriyle aynı olan öneri saklanan yazarını ve zamanını korur; başka yere taşınan ya da paragrafı düzenlenen öneri dahil diğer her öneri giriş yapmış kullanıcıyı ve şu anki zamanı alır:
+
+```php
+$post->body = ViveEditor::reconcileSuggestions($post->body, $request->input('body'), [
+    'id' => $request->user()->id,
+    'name' => $request->user()->name,
+]);
+```
+
 Başka bir yerde temizlemek için facade'ı kullanın. İkinci bağımsız değişken, o çağrı için ayar dosyasındaki seçenekleri ezer:
 
 ```php
@@ -2307,25 +3326,133 @@ $withEmbeds = ViveEditor::sanitize($html, ['embeds' => true]);
 
 `ViveEditor::sanitize()` ve `@viveHtml`, çok büyük ya da çok karmaşık HTML için `Viveeditor\Sanitizer\SanitizeException` fırlatır. Sınırlar için [Sunucuda temizleme](https://editor.vivepdf.com/dokumantasyon/sunucuda-temizleme/) sayfasına bakın.
 
+## Gerçek zamanlı işbirliği
+
+Bileşen `data-collab-document` ve `data-collab-token-url` özniteliklerini textarea'ya aktarır; böylece bir Blade formu [paylaşılan bir belge](https://editor.vivepdf.com/dokumantasyon/isbirligi/) açabilir. İşbirliği sunucusunun kendisi Node paketi `@viveeditor/collab-server`'dır; onu Laravel uygulamanızın yanında, TLS arkasında çalıştırın.
+
+```blade
+<x-viveeditor::editor name="body" :value="$post->body"
+  threads-name="threads" :user="['id' => $user->public_id, 'name' => $user->name]"
+  data-collab-document="post-{{ $post->id }}"
+  data-collab-token-url="{{ url('/collab-token') }}" />
+```
+
+- Token adresini `auth` ara katmanının arkasındaki bir Laravel rotasından verin. Belgeye, izne ve moderatörlüğe `$request->user()` için kendi politikalarınızla karar verin; kişi belgeyi açamıyorsa `401` ya da `403` döndürün.
+- Editör JSON gövdeli bir `POST` isteğini oturum çerezinizle gönderir ama CSRF tokenı göndermez; bu yüzden Laravel `419` döndürür. `bootstrap/app.php` içinde `$middleware->validateCsrfTokens(except: ['collab-token'])` ile yalnızca bu rotayı CSRF denetiminin dışında bırakın; rotada da `Sec-Fetch-Site` değerinin `same-origin`, `Content-Type` değerinin `application/json` olduğunu denetleyin.
+- Tokenı sunucunuzun `authenticate` kancasının denetlediği yöntemle imzalayın ve `Cache-Control: private, no-store` ile yanıt verin. Kurallar [işbirliği sayfasında](https://editor.vivepdf.com/dokumantasyon/isbirligi/#tokenlar).
+- Paylaşılan belgede gizli yorum alanı yazılmaz ve formu sıfırlamak paylaşılan metnin yerine geçmez. Gönderilen HTML'i eskisi gibi `ViveHtml` ile kaydedin; işbirliği sunucusu kendi kopyasını `store` ile tutar.
+
+## Görsel yükleme
+
+Yükleme varsayılan olarak kapalıdır. `VIVEEDITOR_UPLOAD=true` ile açın, ardından `public` diski için `php artisan storage:link` çalıştırın. Paket `viveeditor.upload` adlı bir `POST viveeditor/upload` rotası ekler; her editör bileşeni bu adresi, CSRF tokenınızı ve izin verilen türleri alır. Tek bir editörde kapatmak için `:upload="false"` kullanın.
+
+Rota giriş yapmış bir kullanıcı ister: ara katmanlardan `auth`'u çıkarsanız bile denetleyici kullanıcı yoksa `401` döndürür; misafirler yükleyemez. Oturum ve CSRF denetimi için `web` grubunu korur, `Sec-Fetch-Site` değeri `same-origin` olmayan isteği reddeder ve `throttle:viveeditor-upload` sınırı her zaman açıktır (kullanıcı başına, kullanıcı yoksa IP başına). `ability` ayarlıysa `Gate::denies` `403` döndürür.
+
+Her görsel PHP'nin `gd` eklentisiyle denetlenir ve yeniden çizilir (yükleme için gerekir; `exif` isteğe bağlıdır ve JPEG fotoğrafları önce düzeltir):
+
+- Yalnızca PNG, JPEG, GIF ve WebP kabul edilir; `types` bu listeyi yalnızca daraltabilir, `svg` ya da bilinmeyen bir tür uygulamayı açılışta durdurur. Dosya içeriği, görsel başlığı ve dosya uzantısı aynı türü göstermelidir.
+- Genişlik, yükseklik ve piksel sayısı görsel açılmadan önce başlıktan denetlenir; açılınca dev bir görsele dönüşen küçük dosya reddedilir.
+- Saklanan dosya her zaman `viveeditor/3f9c…e1.png` gibi rastgele adlı, yeniden çizilmiş görseldir. Tarayıcının gönderdiği hiçbir şey olduğu gibi yazılmaz; gizli betikler ve üst veriler (EXIF, GPS) kaldırılır. GIF animasyonlarının yalnızca ilk karesi kalır.
+- Yanıt mutlak adresli `{ src, width, height }`'tir; `Cache-Control: no-store` ve `nosniff` taşır. Reddedilen yükleme `422` ile bir `code` (`TYPE`, `SIZE`, `DIMENSIONS`, `DECODE`) ve çevrilmiş bir ileti döndürür.
+
+| Anahtar | Varsayılan | Anlamı |
+| --- | --- | --- |
+| `enabled` | `env('VIVEEDITOR_UPLOAD', false)` | Rotayı ekler. |
+| `uri` | `'viveeditor/upload'` | Rota adresi. |
+| `middleware` | `['web', 'auth']` | Rota ara katmanları; hız sınırı her zaman eklenir. |
+| `ability` | `null` | Kullanıcının sahip olması gereken Gate yetkisi. |
+| `disk` | `env('VIVEEDITOR_UPLOAD_DISK', 'public')` | Dosya sistemi diski. |
+| `path` | `'viveeditor'` | Diskteki klasör: küçük harf, rakam, `_` ve `-`. |
+| `types` | `['png', 'jpeg', 'gif', 'webp']` | İzin verilen türler. |
+| `max_kb` | `5120` | KB cinsinden en büyük dosya. |
+| `max_width`, `max_height` | `6000` | Piksel cinsinden en büyük boyut. |
+| `max_pixels` | `12_600_000` | En büyük genişlik × yükseklik. |
+| `jpeg_quality` | `85` | JPEG kalitesi, 0–100. |
+| `per_minute`, `per_day` | `20`, `200` | Kişi başına yükleme sayısı. |
+
+- Editör yalnızca mutlak `https` görsel adreslerini kabul eder (`http` adresi yükseltilir); bu yüzden yerel makinede `APP_URL=http://…` ile yüklenen görseller bozuk görünür. Yerelde `https` ya da bir S3 diski kullanın.
+- Yüklemeleri çerezsiz ayrı bir alan adından ya da S3 ile bir CDN'den sunun. Kendi alan adınızda kalacaklarsa o klasör için `nosniff` ve bir sandbox politikası gönderin, örneğin nginx'te:
+
+```nginx
+location /storage/viveeditor/ {
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+}
+```
+
+- Yükleme alan adına sayfanızın CSP `img-src` yönergesinde izin verin.
+- PHP'nin `upload_max_filesize` ve `post_max_size` değerleri en az `max_kb` olmalı, `memory_limit` açılmış bir görseli taşıyabilmelidir: piksel başına yaklaşık 4 bayt, yani 12 MP bir telefon fotoğrafı (4032 × 3024) için yaklaşık 64 MB daha. Görsel açılmadan önce kalan boş belleğe sığmayacaksa (dik çevrilmesi gereken JPEG için iki katı) yükleme `DIMENSIONS` ile reddedilir. Varsayılan `max_pixels` 12 MP fotoğraflara yeter; editör daha büyük JPEG, PNG ve WebP fotoğrafları yüklemeden önce 12,5 milyon piksele küçültür (`downscale`), böylece 24 MP ve 48 MP telefon fotoğrafları da sığar. Editörden gelmeyen yüklemeler için yine daha büyük `max_pixels` ve `memory_limit` gerekir. Hareketli WebP görseller kendi iletisiyle reddedilir; hareketli GIF'lerin ilk karesi saklanır.
+- Görseli metinden silmek dosyasını silmez. Gerekirse kullanılmayan dosyaları kendi işinizle temizleyin.
+- Önbelleğe alınmış rotalarla `uri` ya da `middleware` değiştirdikten sonra `php artisan route:cache` komutunu yeniden çalıştırın. `enabled` kapatıldığında önbelleğe alınmış rotalarla da hemen etkili olur: adres `404` döner.
+
+## Dosyaları CDN'den yükleme
+
+Stil dosyasını ve betiği kendi siteniz yerine bir CDN'den yüklemek için `VIVEEDITOR_ASSET_URL` ayarlayın. `{version}`, paketin derlendiği sürümle değiştirilir; böylece adres her zaman parmak izleriyle eşleşir:
+
+```dotenv
+VIVEEDITOR_ASSET_URL=https://cdn.jsdelivr.net/npm/viveeditor@{version}/dist
+```
+
+Etiketler `integrity` (paketin kendi `integrity.json` dosyasındaki sha384; çalışırken hiçbir yerden indirilmez), `crossorigin="anonymous"`, `referrerpolicy="no-referrer"` ve CSP nonce'ınızı alır. Adres `https` olmalı, bir sunucu adı taşımalı, kullanıcı adı, sorgu ya da parça içermemelidir; yanlış adres ya da eksik dosya, parmak izi olmayan etiket basmak yerine hata fırlatır. Değişen bir etiket yerine sürümü sabitleyin, CDN'e `script-src` ve `style-src` içinde izin verin ve CDN'in ziyaretçilerinizin IP adreslerini gördüğünü unutmayın; bu KVKK ya da GDPR açısından önemli olabilir. Parmak izleri bu paketin `resources/dist` dosyalarını tanımlar; bu yüzden CDN dosyaları o sürümün yayımlanmış npm paketiyle aynı derlemeden gelmelidir; başka bir derleme bütünlük denetiminden geçemez ve editör yüklenmez.
+
+## Doğrulama
+
+`vive_html` kuralı gönderilen alanı kaydetmeden önce denetler; böylece cast'ın temizleyemediği HTML sunucu hatası yerine `422` döndürür:
+
+```php
+use Viveeditor\Laravel\Rules\ViveHtml;
+
+$request->validate([
+    'body' => ['required', ViveHtml::rule()->notEmpty()],
+    'summary' => ['nullable', 'vive_html'],
+]);
+```
+
+Kural metin olmayan değerleri, temizlemeden önce `maxBytes()` sınırını (varsayılan `validation.max_bytes` ya da temizleyici sınırı) aşan değerleri (`maxBytes()` ve `validation.max_bytes` temizleyici sınırını, `sanitize.maxBytes`, yalnızca daraltabilir, asla büyütemez) ve cast'ın seçenekleriyle temizlenemeyecek kadar karmaşık HTML'i reddeder. `notEmpty()` (`vive_html:not_empty`) metni ya da görseli olmayan alanı reddeder; kural örtük değildir, boş ya da gönderilmemiş alan için çalışmaz: `required` kuralını da ekleyin. `strict()` (`vive_html:strict`) temizlemenin değiştireceği HTML'i de reddeder; tarayıcılar ve editörler zararsız farklılıklar yazdığı için varsayılan olarak kapalıdır. İletiler gönderilen değeri asla tekrarlamaz; İngilizce ve Türkçe gelir.
+
 ## Ayarlar
 
-`config/viveeditor.php`, dosya klasörünü ve `@viveHtml`, cast ve facade'ın kullandığı temizleyici seçeneklerini tutar:
+`config/viveeditor.php`, dosya klasörünü, isteğe bağlı CDN adresini, `@viveHtml`, cast ve facade'ın kullandığı temizleyici seçeneklerini, yukarıdaki yükleme ayarlarını ve doğrulama sınırını tutar:
 
 ```php
 return [
 
     'asset_path' => env('VIVEEDITOR_ASSET_PATH', 'vendor/viveeditor'),
 
+    'asset_url' => env('VIVEEDITOR_ASSET_URL'),
+
     'sanitize' => [
         'embeds' => false,
         'allowBase64' => false,
         'allowRelativeImages' => false,
+        'fontFamilies' => null,
+    ],
+
+    'upload' => [
+        'enabled' => env('VIVEEDITOR_UPLOAD', false),
+        'uri' => 'viveeditor/upload',
+        'middleware' => ['web', 'auth'],
+        'ability' => null,
+        'disk' => env('VIVEEDITOR_UPLOAD_DISK', 'public'),
+        'path' => 'viveeditor',
+        'types' => ['png', 'jpeg', 'gif', 'webp'],
+        'max_kb' => 5120,
+        'max_width' => 6000,
+        'max_height' => 6000,
+        'max_pixels' => 12_600_000,
+        'jpeg_quality' => 85,
+        'per_minute' => 20,
+        'per_day' => 200,
+    ],
+
+    'validation' => [
+        'max_bytes' => null,
     ],
 
 ];
 ```
 
-Editörde video yerleştirmeyi açtıysanız burada `embeds` değerini `true` yapın; yoksa HTML temizlenirken yerleştirmeler kaldırılır.
+Editörde video yerleştirmeyi açtıysanız burada `embeds` değerini `true` yapın; yoksa HTML temizlenirken yerleştirmeler kaldırılır. Editöre kendi yazı tipi listenizi verdiyseniz aynı listeyi `fontFamilies` içine yazın; `null` varsayılan listeyi kullanır.
 
 ## İçerik Güvenliği Politikası (CSP)
 
@@ -2347,7 +3474,7 @@ Editör dilini `<html lang="...">` değerinden alır. Bunu düzen dosyanızda uy
 
 ## Laravel paketi bir CDN'den bir şey yüklüyor mu?
 
-Hayır. Editör dosyaları kendi public/vendor/viveeditor klasörünüze yayımlanır ve oradan sunulur.
+Varsayılan olarak hayır. Editör dosyaları kendi public/vendor/viveeditor klasörünüze yayımlanır ve oradan sunulur. asset_url ayarlarsanız etiketler CDN'inizi gösterir ve paketteki sha384 parmak izlerini taşır; değiştirilmiş bir dosya çalışmaz.
 
 ## Saklanan HTML'i kaçışsız Blade çıktısıyla basabilir miyim?
 
@@ -2360,7 +3487,7 @@ Hayır. Saklanan HTML'i, basarken temizleyen @viveHtml ile gösterin; böylece e
 > viveEditor'ün tüm paketleri, ne işe yaradıkları, hangi giriş noktalarını sundukları ve genel API raporlarının yeri.
 
 URL: https://editor.vivepdf.com/dokumantasyon/paketler/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-29
 
 viveEditor küçük paketlere bölünmüştür; yalnızca kullandığınızı yüklersiniz. Bu sayfada her paketi, ne yaptığını ve ek giriş noktalarını bulacaksınız. Her npm paketinin genel API'si deponun [`api/` klasöründe](https://github.com/mtvrkan/viveeditor/tree/main/api) kayıtlıdır.
 
@@ -2412,6 +3539,17 @@ Bunlar CDN betiğinde yoktur. Menüleri ve panelleri `@viveeditor/ui/extras` sa�
 
 Dosya menüsü bunları yükleyici fonksiyon olarak alır; yalnızca kullanıldıklarında indirilirler.
 
+## İnceleme ve işbirliği
+
+| Paket | Ne yapar |
+| --- | --- |
+| `@viveeditor/ext-comments` | Metindeki yorum işaretleri ve HTML'in yanında tutulan, denetlenen yorum deposu |
+| `@viveeditor/ext-track-changes` | Yazara göre kabul ve ret içeren öneri modu |
+| `@viveeditor/collab` | Canlı ortak düzenleme, imleçler ve işbirliği sunucusu için bir sağlayıcı |
+| `@viveeditor/collab-server` | Node için kendi barındırdığınız WebSocket işbirliği sunucusu |
+
+Yorumlar ve değişiklik izleme CDN betiğinin içindedir; paneli ve canlı işbirliği ek dosya olarak yüklenir. Bkz. [Yorumlar](https://editor.vivepdf.com/dokumantasyon/yorumlar/), [Değişiklik izleme](https://editor.vivepdf.com/dokumantasyon/degisiklik-izleme/) ve [Gerçek zamanlı işbirliği](https://editor.vivepdf.com/dokumantasyon/isbirligi/).
+
 ## Çerçeve bileşenleri
 
 | Paket | Ne yapar |
@@ -2446,6 +3584,10 @@ Bazı paketlerin birden fazla girişi vardır; böylece ağır kod ya da yalnız
 - `@viveeditor/ext-footnote/render`: yayın sayfaları için `renderFootnotes()`.
 - `@viveeditor/markdown/paste`: `MarkdownPaste`.
 - `@viveeditor/element/define`: `<vive-editor>` öğesini kaydeder.
+- `@viveeditor/ui/review`: `commentsPanel` ve öneriler sekmesi.
+- `@viveeditor/ui/collab`: paylaşılan belgeler için kişiler düğmesi `collabPresence`.
+- `@viveeditor/ext-comments/threads`: `createThreadStore`, `cleanThreads` ve `reconcileThreads`.
+- `@viveeditor/collab/threads`: işbirliği sunucusu üzerinden paylaşılan yorumlar için `createSharedThreads`.
 - `@viveeditor/emoji-data/en`: İngilizce emoji listesi.
 
 Yerleşim kuralı gereken paketler bir `style.css` dosyası da sunar; liste [Kurulum](https://editor.vivepdf.com/dokumantasyon/kurulum/) sayfasında.
@@ -2461,7 +3603,7 @@ Her npm paketinin [`api/`](https://github.com/mtvrkan/viveeditor/tree/main/api) 
 > viveEditor güvensiz işaretlemeyi nasıl dışarıda tutar, sunucuda neden yeniden temizlersiniz ve CDN betiği hangi CSP ayarlarını ister.
 
 URL: https://editor.vivepdf.com/dokumantasyon/guvenlik-ve-csp/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
 viveEditor sizi iki katmanda korur: editör yalnızca bilinen bir HTML kümesi üretir, sunucunuz da gönderilen her belgeyi yeniden temizler. Bu sayfa iki katmanı, CDN betiğinin ve ek dosyalarının istediği İçerik Güvenliği Politikası (CSP) ayarlarını ve bir güvenlik açığını nasıl bildireceğinizi anlatıyor.
 
@@ -2471,6 +3613,7 @@ Belge şeması bir izin listesidir. Tanımadığı işaretleme çıktıya hiç u
 
 - Bağlantılar yalnızca izinli protokolleri kabul eder: `http`, `https`, `mailto` ve `tel`.
 - Her adres içerik yüklenirken ve çıktıya yazılırken yeniden denetlenir; çünkü JSON içerik HTML ayrıştırıcısından geçmez.
+- Belgedeki her öznitelik oluşturulduğu anda denetlenir; komuttan, JSON içerikten ya da işbirliği adımından gelmesi fark etmez. Belge değerleri yalnızca temizlenmiş halleriyle tutar; bu yüzden `getJSON()`, Markdown ve Word, HTML ile aynı değerleri alır. Temiz olmayan bir değer taşıyan JSON yine açılır: değer temizlenir (örneğin bağlantıdaki satır sonları silinir), varsayılanına döner ya da bağlantı veya bahsetme düşer, metni kalır. Markdown dışa aktarımı metindeki ve adreslerdeki `<` işaretini kaçırır, bu yüzden ham HTML içermez.
 - `style` özniteliği yalnızca editörün yazdığı değerleri taşır; denetlenmiş bir renk ya da hizalama gibi.
 - Görseller `https` adresi ister. `data:` adresleri yalnızca `allowBase64` ile çalışır, SVG hiçbir zaman. `javascript:`, `vbscript:`, `file:`, `blob:` ve `filesystem:` her zaman reddedilir.
 - Video oynatıcıları verilen adresi saklamaz. Editör sağlayıcıyı ve video kimliğini saklar, oynatıcı adresini sabit `sandbox`, `allow` ve `referrerpolicy` değerleriyle yeniden kurar.
@@ -2492,7 +3635,7 @@ Kaydederken temizleyin; kayıtlı HTML'i sayfaya basarken de bir temizleme yard�
 
 ### CDN betiği ve ek dosyaları
 
-CDN betiği üç ek dosyayı ilk kullanımda kendi klasöründen yükler: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` ve `viveeditor.panels.iife.js`. Her biri ana betiğe gömülü bir `sha384` parmak iziyle denetlenir.
+CDN betiği beş ek dosyayı ilk kullanımda kendi klasöründen yükler: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` ve `viveeditor.collab.iife.js`. Her biri ana betiğe gömülü bir `sha384` parmak iziyle denetlenir. Canlı ortak çalışma ayrıca ortak çalışma sunucusunun `wss://` adresi için `connect-src` ister; anahtar (token) adresi sayfayla aynı kaynakta olmalıdır.
 
 - `script-src`, betiklerin bulunduğu klasöre izin vermelidir; örneğin tam sürümünüzle `https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/`.
 - `nonce` kullanıyorsanız onu ana betiğe koyun. Ek dosyalara da aynısı kopyalanır.
@@ -2617,6 +3760,8 @@ Görsel paneli "Görmeyenler için görseli kısaca anlatın" ipucuyla alternati
 
 - Açık, koyu ve otomatik temalar var. Koyu temada yazarın seçtiği yazı renkleri okunur kalsın diye ekranda açılır; kayıtlı HTML saklanan rengi korur.
 - 560 pikselden dar ekranlarda araçların çoğu "Diğer araçlar" menüsüne geçer.
+- Göreli renk sözdizimini desteklemeyen eski tarayıcılar koyu temada yazarın rengi yerine temanın yazı rengini gösterir.
+- Telefonda inceleme paneli alttan açılan bir panel olarak gelir; editör imleci ve gidilen metni panelin üstünde tutar. Sayfanız editörün üstüne kendi sabit çubuğunu koyuyorsa imleç onun altında kalmasın diye `editor.setScrollMargin({ bottom: barHeight })` çağırın; varsayılana dönmek için `editor.setScrollMargin(5)` kullanın.
 - İçeriği gösteren sayfalar, görseller küçük ekranlara sığsın diye `img { max-width: 100%; height: auto; }` kuralını eklemelidir.
 
 ## Okunabilirlik göstergesi
@@ -2627,10 +3772,10 @@ Arayüzde kelime, cümle, ortalama cümle uzunluğu, okuma süresi ve okunabilir
 
 # Sürüm politikası
 
-> viveEditor paketlerini 1.0 öncesinde nasıl sürümler, neler uyumlu kalır ve CDN betiği neden tam sürüm numarası ister.
+> viveEditor paketlerini nasıl sürümler, 1.0'dan itibaren hangi değişiklik uyumu bozar, kullanımdan kaldırma nasıl işler ve 0.x'ten nasıl geçilir.
 
 URL: https://editor.vivepdf.com/dokumantasyon/surum-politikasi/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-21
 
 viveEditor, alışılmış 0.x kuralıyla anlamsal sürümlemeyi izler ve tüm npm paketleri tek bir sürüm numarasını paylaşır. Bu sayfa sürümler arasında nelerin değişebileceğini, nelerin hiç bozulmayacağını ve bir sürümü nasıl güvenle sabitleyeceğinizi anlatıyor.
 
@@ -2643,6 +3788,41 @@ viveEditor şu anda ilk kararlı sürümünden önceki 0.x aşamasında.
 
 Yeni bir ara sürüme geçmeden önce sürüm notlarını okuyun. Her sürüm etiketlenir ve bir [GitHub sürümü](https://github.com/mtvrkan/viveeditor/releases) olarak yayımlanır.
 
+## 1.0'dan itibaren
+
+1.0.0 ile alışılmış anlamsal sürümleme kuralları geçerli olur:
+
+- **Ana sürüm** (1.x'ten 2.0'a): uyumu bozan değişikliklerin geldiği tek yer. Sürüm notları her değişikliği ve ne yapmanız gerektiğini listeler.
+- **Ara sürüm** (1.1'den 1.2'ye): yeni özellikler ve yeni seçenekler. Daha önceki bir 1.x için yazılmış kod çalışmaya devam eder.
+- **Yama sürümü** (1.1.0'dan 1.1.1'e): yalnızca hata ve güvenlik düzeltmeleri.
+
+### Hangi değişiklik uyumu bozar
+
+Aşağıdakiler genel arayüzdür; bunları mevcut kodu bozacak şekilde yalnızca bir ana sürüm değiştirir:
+
+- `api/` raporundaki her şey: dışa açılan fonksiyonlar, sınıflar, türler, eklenti seçenekleri, komut ve sorgu adları ve bunların parametreleri.
+- Kayıtlı içeriğin okunması: 0.x dahil önceki herhangi bir sürümle kaydedilen HTML ve JSON aynı belge olarak açılır.
+- Editörün zaten var olan içerik için yazdığı HTML: etiketler, öznitelikler ve `data-*` öznitelikleri. Yeni bir özellik yeni işaretleme ekleyebilir.
+- `dist/` içindeki CDN dosya adları ve tek betikli sürümün `data-autosave`, `data-required-message` gibi `data-*` öznitelikleri.
+- `--ve-accent` gibi belgelenmiş CSS değişkenleri ve kayıtlı içerikteki `vive-*` sınıfları.
+
+Aşağıdakiler bir ara sürümde değişebilir:
+
+- Araç çubuğunun ve panellerin görünümü, araçların sırası, arayüzün iç `ve-*` sınıf adları ve DOM yapısı.
+- Arayüz metinleri ve varsayılan araç listesi. Araç çubuğunda yeni bir araç görünebilir; istemiyorsanız `exclude` seçeneğiyle kaldırın.
+- Paket boyutları, yayımlanan bütçelerin içinde kaldıkları sürece.
+- Adı karma (hash) ile biten ve yalnızca derlemenin yüklediği parça dosyalarının adları.
+
+### Kullanımdan kaldırma
+
+Bir özellik hiçbir zaman haber verilmeden kaldırılmaz:
+
+1. Bir ara sürüm onu sürüm notlarında ve bu belgelerde kullanımdan kaldırılmış olarak işaretler ve yerine geçeni söyler.
+2. Kullanımdan kaldırılan özellik o ana sürümün sonuna kadar, en az da altı ay çalışmaya devam eder.
+3. Yalnızca bir sonraki ana sürümde kaldırılır ve o sürüm onu uyumu bozan değişiklikler arasında listeler.
+
+Çalışma sırasında konsola uyarı yazılmaz; böylece bir kullanımdan kaldırma kullanıcılarınızın tarayıcı konsolunda hiç görünmez. Güncellerken sürüm notlarını okuyun.
+
 ## Her paket için tek sürüm
 
 `viveeditor` ve tüm `@viveeditor/*` paketleri, yani bütün npm paketleri aynı sürüm numarasıyla birlikte yayımlanır. Editör, eklentileri ve çerçeve bileşeniniz her zaman uyuşsun diye hepsini aynı sürümde kurun.
@@ -2654,6 +3834,12 @@ PHP paketleri `viveeditor/sanitizer` ve `viveeditor/laravel` ise Composer üzeri
 Herhangi bir 0.x sürümüyle kaydedilen HTML ve JSON, sonraki her 0.x sürümünde okunabilir kalır. Güncelleme yaptığınızda kayıtlı içerik için hiçbir zaman taşıma gerekmez.
 
 Asıl saklama biçimi ProseMirror JSON'udur (`editor.getJSON()`); HTML (`editor.getHTML()`) bir gösterim biçimidir. İkisinden birini saklayabilirsiniz.
+
+1.0'dan itibaren `editor.getJSON()` belgenin en üstüne bir `schemaVersion` numarası yazar. Bu alanı taşımayan JSON, 0.x ile kaydedilmiş içerik sayılır ve eskisi gibi açılır. Editörün bildiğinden daha yeni bir şemayla kaydedilmiş JSON, eksik parçalarla açılmak yerine kodu `SCHEMA_TOO_NEW` olan bir `ViveEditorError` ile reddedilir; `commands.replaceContent` ve `commands.insertContent` bu içerik için `false` döndürür. Daha yeni bir sürümle kaydedilmiş içeriği açmadan önce editörü güncelleyin.
+
+Yazarken editör içeriği en çok `MAX_EDIT_DEPTH` (32) düzey derinlikte tutar: listede, alıntıda ya da tabloda daha derine inecek Tab hiçbir şey yapmaz; `commands.insertContent`, `commands.replaceContent` ve yapıştırma daha derine düşecek blokları bir üst düzeye taşır, metinlerin tamamı aynı sırada kalır. Yine de daha derine inen bir değişiklik uygulanmaz ve `error` dinleyicilerine kodu `TOO_DEEP` olan bir `ViveEditorError` olarak bildirilir. 256 düzeye kadar derin kaydedilmiş içerik `setContent` ile yine açılır ve düzenlenebilir, ama daha derine indirilemez.
+
+Test paketi 0.1.0 ile kaydedilmiş bir belgeyi HTML, JSON ve Markdown olarak saklar ve her sürümün HTML ile JSON'u aynı belge olarak okuduğunu denetler.
 
 ## Genel API kayıt altında
 
@@ -2672,6 +3858,22 @@ CDN betiğini her zaman tam sürümle yükleyin:
 ## Güvenlik düzeltmeleri
 
 1.0'a kadar yalnızca yayımlanmış en son ara sürüm güvenlik düzeltmesi alır. Tüm paketler aynı sürüm numarasını paylaştığı için düzeltme, her paketin yama sürümü olarak çıkar. Bu düzeltmeleri almanın yolu en son ara sürümde kalmaktır. Bkz. [Güvenlik ve CSP](https://editor.vivepdf.com/dokumantasyon/guvenlik-ve-csp/).
+
+1.0'dan itibaren geçerli ana sürümün en son ara sürümü güvenlik düzeltmesi alır. Yeni bir ana sürüm çıktığında önceki ana sürümün son ara sürümü altı ay daha güvenlik düzeltmesi almaya devam eder.
+
+## 0.x'ten 1.0'a geçiş
+
+Kayıtlı HTML ve JSON'da hiçbir değişiklik gerekmez. Güncellerken şunlara bakın:
+
+1. **Tüm paketleri birlikte**, aynı sürüme güncelleyin: `viveeditor`, tüm `@viveeditor/*` paketleri ve çatı bileşeniniz.
+2. **Sunucudaki temizleyiciyi de aynı anda güncelleyin.** 1.0 yazı boyutlarını, üst ve alt simgeyi, paragraf girintisini, görsel alt yazısı ile hizalamasını ve tablo hücresi renklerini ekler. Eski bir `@viveeditor/sanitize` ya da `viveeditor/sanitizer`, içerik kaydedilirken bunları siler.
+3. **Araç çubuğunda yeni araçlar var.** Araç çubuğu artık biçimi temizleme, biçim boyacısı, yazı boyutu, üst ve alt simge, girinti, özel karakterler, ana hat, erişilebilirlik denetimi, klavye kısayolları ve tam ekran sunuyor. İstemediklerinizi `exclude` seçeneğiyle kaldırın; bkz. [Araç çubuğu ve kısayollar](https://editor.vivepdf.com/dokumantasyon/arac-cubugu-ve-kisayollar/).
+4. **Alt+0 kısayol listesini açar.** Mac'te Option+0 birçok klavye düzeninde `º` yazdığı için orada Control+Option+0 kullanılır. Listeyi kaldırmak için `exclude` listesine `'shortcuts'` ekleyin.
+5. **JSON artık `schemaVersion` taşır.** `editor.getJSON()` belgenin en üstüne `schemaVersion: 1` yazar. Kayıtlı JSON'u kendi katı şemanızla doğruluyorsanız bu alana izin verin.
+6. **Markdown'daki video bağlantıları eksiksiz.** Markdown dışa aktarımı artık Vimeo gizli bağlantı parçasını ve YouTube ya da Vimeo başlangıç süresini korur, örneğin `https://vimeo.com/76979871/abcdef12`. Önceki dışa aktarımlar yalnızca videonun kendisini gösteriyordu.
+7. **CDN kullanıcıları**: yeni sürümün betiğini ve `viveeditor.css` dosyasını aynı tam sürüm klasöründen yükleyin. Dosyaları kendiniz barındırıyorsanız ek dosyalar dahil `dist/` içindeki her dosyayı kopyalayın.
+8. **`MountDestroyedError`** artık kodu `DESTROYED` olan bir `ViveEditorError`. `instanceof MountDestroyedError` çalışmaya devam eder.
+9. **JSON'daki güvensiz öznitelik değerleri yüklenirken onarılır.** HTML çıktısının atacağı bir değer artık belgede kalmaz; örneğin bir `javascript:` bağlantısı ya da fazladan CSS taşıyan bir renk. Değer temizlenir, varsayılanına döner ya da bağlantı veya bahsetme düşer, metni kalır. Yalnızca temizlenmesi gereken değerler, örneğin `http` ile başlayan bir görsel adresi ya da boşluklu bir bağlantı, `getJSON()` içinden temiz halleriyle döner. Markdown dışa aktarımı artık metindeki `<` işaretini `\<` olarak yazar. 1.0'dan önce böyle bir bağlantı HTML'de yazılmasa da `getJSON()` içinde kalıyordu, bazı geçersiz değerler de yüklemeyi bozuyordu. Böyle bir değer yazan komut ya da betik artık `RangeError` fırlatır.
 
 ---
 
@@ -2753,7 +3955,7 @@ Evet. viveeditor/laravel, Laravel 12 ve üstüyle, PHP 8.4 ve üstüyle çalış
 > Yüklenmeyen CDN ek dosyalarından reddedilen dosyalara, çalışmayan oynatıcılardan temizleyici hatalarına sık görülen sorunlar ve çözümleri.
 
 URL: https://editor.vivepdf.com/dokumantasyon/sorun-giderme/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
 Bu sayfa viveEditor'le en sık karşılaşılan sorunları ve nedenlerini listeliyor. Yaşadığınız belirtiyi bulun, nedenleri sırayla kontrol edin; kurulumun tamamı gerekiyorsa bağlantıyı izleyin.
 
@@ -2761,10 +3963,10 @@ Bu sayfa viveEditor'le en sık karşılaşılan sorunları ve nedenlerini listel
 
 ### Word, Markdown ya da bir panel yüklenmiyor
 
-CDN betiği `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` ve `viveeditor.panels.iife.js` dosyalarını ilk kullanımda kendi klasöründen yükler. Yüklenemezlerse Dosya menüsü "Dönüştürücü yüklenemedi" der ya da panel "Bu panel yüklenemedi" mesajını Tekrar dene düğmesiyle gösterir. Şu nedenlere bakın:
+CDN betiği `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` ve `viveeditor.collab.iife.js` dosyalarını ilk kullanımda kendi klasöründen yükler. Yüklenemezlerse Dosya menüsü "Dönüştürücü yüklenemedi" der ya da panel "Bu panel yüklenemedi" mesajını Tekrar dene düğmesiyle gösterir. Şu nedenlere bakın:
 
 - Betik adresinde tam sürüm yok; örneğin `cdn.jsdelivr.net/npm/viveeditor`. Tam sürümünüzle `viveeditor@x.y.z` yazın.
-- Dosyaların adı değiştirilmiş ya da dosyalar birleştirilmiş. Ana betiğin adı `viveeditor.classic.iife.js` olarak kalmalı, ek dosyalar da kendi adlarıyla onun yanında durmalı.
+- Dosyaların adı değiştirilmiş ya da dosyalar birleştirilmiş. Ana betiğin adı `viveeditor.classic.iife.js` olarak kalmalı, ek dosyalar da kendi adlarıyla onun yanında durmalı; betik etiketi klasörlerini `data-addon-base` ile belirtiyorsa bu gerekmez (bkz. [Kurulum](https://editor.vivepdf.com/dokumantasyon/kurulum/)).
 - Dosyaları `Access-Control-Allow-Origin` olmadan kendiniz barındırıyorsunuz; bu yüzden parmak izi denetimi çalışamıyor.
 - İçerik Güvenliği Politikanız `script-src` içinde klasörü engelliyor ya da Trusted Types zorunlu ama `trusted-types` yönergesinde `viveeditor` ilke adı yok.
 

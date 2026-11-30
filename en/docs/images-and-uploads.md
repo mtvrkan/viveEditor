@@ -1,9 +1,9 @@
 # Images and uploads
 
-> Set up the image extension, write the upload function, handle progress and abort, secure your server and track alt text.
+> Set up the image extension, write the upload function, resize and crop images, secure your server and track alt text.
 
 URL: https://editor.vivepdf.com/en/docs/images-and-uploads/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 `@viveeditor/ext-image` handles inserting images, uploading files and image sizes. Every image address and every file is checked before it reaches the document; an upload function that you write sends files to your server. This page covers setup, the upload function contract, what your server must do and the alt text reminders.
 
@@ -38,12 +38,14 @@ In the one-script build the image extension comes without an uploader: images ca
 | `insecure` | `'upgrade'` | Turns `http:` addresses into `https:`; `'block'` rejects them. |
 | `allowRelative` | `false` | Allows relative image addresses. |
 | `mimeTypes` | png, jpeg, gif, webp, avif | Accepted file types. |
-| `maxSize` | 10 MB | The largest size of one file. |
+| `maxSize` | 10 MB | The largest size of one file, checked after shrinking. |
 | `maxFiles` | `10` | How many files can be added at once. |
 | `concurrency` | `3` | How many files upload at the same time. |
 | `timeout` | 60 s | The longest time one upload may take. |
 | `maxPreviewPixels` | 25 million | Files above this pixel count get no preview. |
+| `downscale` | 12.5 million pixels, quality `0.9` | Shrinks larger JPEG, PNG and WebP photos in the browser before they are uploaded, keeping their shape and type; `false` uploads them as they are. GIF and AVIF are never changed. |
 | `requireAlt` | `'warn'` | Shows a badge on images without alt text; `'off'` turns it off. |
+| `resizable` | `true` | Shows the corner resize handles on a selected image; `false` hides them. |
 | `labels` | English | Labels for uploading, failure and missing alt text. |
 | `onError` | `null` | Receives `{ code, fileName }` for a failed file. |
 
@@ -164,7 +166,29 @@ Every saved image carries `width` and `height`, so the layout does not jump whil
 - the size your upload function returns, which always wins,
 - otherwise, for PNG, GIF and WebP files, the size read from the file.
 
-In the editor, drag the handle at the image corner to change its width; the height follows the ratio. The 25%, 50%, 75% and 100% buttons in the image panel scale the image to the content width.
+The 25%, 50%, 75% and 100% buttons in the image panel scale the image to the content width.
+
+## Resizing
+
+A selected image shows four corner handles and its size, for example "640 × 360". Drag any corner: the image keeps its aspect ratio, the preview follows the pointer, and releasing it saves whole-pixel `width` and `height` in one step that a single undo reverts. The size stays between 16 pixels and the content width. Double-click a handle to go back to the image's natural size, capped at the content width.
+
+On touch screens each handle has a 44 pixel target, and only the handles stop the page from scrolling. Handles never open the link of a linked image, and they are hidden while the editor is read-only. `Image.configure({ resizable: false })` turns them off.
+
+The handles are mouse and touch only. Keyboard users get "Width" and "Height" fields in the image panel with a "Keep aspect ratio" checkbox, checked by default, and a "Reset size" button. The same actions are commands:
+
+```ts
+editor.commands.resizeImage({ width: 480 })
+editor.commands.resizeImage({ width: 480, height: 200 }, false)
+editor.commands.resetImageSize()
+```
+
+## Cropping
+
+"Crop" in the image panel or "Crop…" in the image's right-click menu opens the crop dialog. Drag the frame to move it, drag its corner or edge handles to resize it, or pick a preset: Free, 1:1, 4:3, 16:9 or Original. With the keyboard, the arrow keys move the frame and Shift with the arrow keys resizes it. "Apply" saves the crop and Escape or "Cancel" closes the dialog without changes.
+
+The crop is drawn at the image's full resolution and saved in the original type (PNG, JPEG or WebP; other types become PNG). The new file goes through your `upload` function with the usual progress and error box; without one, `allowBase64: true` embeds it as a data address. Without either, the crop action is disabled and says why. The new `src` replaces the old one, the width and height keep the same display scale, and one undo brings the original back. In code, `editor.commands.replaceImage(file, { width, height })` does the replacing and `editor.query.imageReplaceMode()` returns `'upload'`, `'base64'` or `null`.
+
+An image from another site can be cropped only if that site sends CORS headers (`Access-Control-Allow-Origin`) for it; otherwise the browser does not let the page read its pixels. The dialog checks this before it shows the image and explains the problem instead of failing. Upload the image to your own server, or allow CORS on the image host, to crop it.
 
 Saved images are written with `loading="lazy"`, `decoding="async"` and `referrerpolicy="no-referrer"`. Add this rule to the pages that show the content:
 
@@ -177,7 +201,44 @@ img {
 
 ## Image panel
 
-The image button in the toolbar or the "Image" entry in the `/` menu opens the panel. With an upload function, a "Choose from device" button appears, and you can also drag and drop or paste an image into the editor. Enter an image address that starts with `https`; the panel warns about an address it cannot use. With an image selected, the panel lets you change its alt text and size.
+The image button in the toolbar or the "Image" entry in the `/` menu opens the panel. With an upload function, a "Choose from device" button appears, and you can also drag and drop or paste an image into the editor. Enter an image address that starts with `https`; the panel warns about an address it cannot use. With an image selected, the panel lets you change its alt text, caption, position, link and size. Right-clicking an image opens a menu with "Edit image…", "Crop…", the three alignments, "Copy image address" and "Delete image"; see [Toolbar and shortcuts](https://editor.vivepdf.com/en/docs/toolbar-and-shortcuts/).
+
+## Caption and position
+
+The "Caption" field adds a short line of plain text under the image. "Position" places the image: "None" keeps it on its own line, "Left" and "Right" let the text flow beside it, and "Center" centers it. On screens narrower than 480 pixels a left or right image goes back to its own line.
+
+An image with a caption or a position is saved inside a `figure`; an image with neither stays a plain `img`, exactly as before:
+
+```html
+<figure data-align="right">
+  <img src="https://cdn.example.com/chart.png" alt="Sales chart" width="640" height="360">
+  <figcaption>Figure 1: sales by month</figcaption>
+</figure>
+```
+
+The editor stylesheet already includes these rules. To show the same layout on your own pages, add them there too:
+
+```css
+figure { width: fit-content; max-width: 100%; margin: 0 0 1em; }
+figure[data-align="center"] { margin-inline: auto; }
+figure[data-align="left"] { float: left; max-width: 50%; margin: 0.2em 1.25em 0.6em 0; }
+figure[data-align="right"] { float: right; max-width: 50%; margin: 0.2em 0 0.6em 1.25em; }
+figcaption { width: 0; min-width: 100%; font-size: 0.875em; text-align: center; }
+```
+
+The same values are available as commands: `editor.commands.setImageAttributes({ caption: 'Figure 1', align: 'right' })`. `align` accepts `'left'`, `'center'`, `'right'` or `null`. A caption is plain text; it is written to Word as a "Caption" paragraph and to Markdown as an italic line under the image.
+
+## Linked images
+
+The "Link" field in the image panel turns the image into a link. It accepts the same addresses as a text link and says whether it can use the one you typed; a bare domain such as `example.com` gets `https://`. Empty the field to remove the link. The image is saved inside an `a` element:
+
+```html
+<a rel="noopener noreferrer nofollow" href="https://example.com/report">
+  <img src="https://cdn.example.com/chart.png" alt="Sales chart" width="640" height="360">
+</a>
+```
+
+With a caption or a position, the link wraps only the image inside the `figure`, not the caption. In code, use `editor.commands.setImageLink('https://example.com/report')`, or `setImageLink(null)` to remove the link; `editor.query.selectedImage()` returns it as `href`. Word files keep linked images when opening and saving.
 
 ## What happens if I do not pass an upload function?
 

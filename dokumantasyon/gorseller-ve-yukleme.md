@@ -1,9 +1,9 @@
 # Görseller ve yükleme
 
-> Görsel eklentisini kurun, yükleme fonksiyonunu yazın, ilerleme ve iptali yönetin, sunucuyu güvene alın ve alternatif metni takip edin.
+> Görsel eklentisini kurun, yükleme fonksiyonunu yazın, görselleri boyutlandırıp kırpın, sunucuyu güvene alın ve alternatif metni takip edin.
 
 URL: https://editor.vivepdf.com/dokumantasyon/gorseller-ve-yukleme/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-11-23
 
 `@viveeditor/ext-image` görsel eklemeyi, dosya yüklemeyi ve görsel boyutlarını yönetir. Her görsel adresi ve her dosya belgeye girmeden önce denetlenir; dosyaları sunucunuza sizin yazdığınız bir yükleme fonksiyonu gönderir. Bu sayfa eklentiyi kurmayı, yükleme fonksiyonunun sözleşmesini, sunucu tarafında yapmanız gerekenleri ve alternatif metin uyarılarını anlatır.
 
@@ -39,12 +39,14 @@ Tek betikli kurulumda görsel eklentisi yükleyicisiz gelir: görseller yalnızc
 | `insecure` | `'upgrade'` | `http:` adresleri `https:` yapar; `'block'` reddeder. |
 | `allowRelative` | `false` | Göreli görsel adreslerine izin verir. |
 | `mimeTypes` | png, jpeg, gif, webp, avif | Kabul edilen dosya türleri. |
-| `maxSize` | 10 MB | Bir dosyanın en büyük boyutu. |
+| `maxSize` | 10 MB | Bir dosyanın en büyük boyutu; küçültmeden sonra denetlenir. |
 | `maxFiles` | `10` | Tek seferde eklenebilecek dosya sayısı. |
 | `concurrency` | `3` | Aynı anda kaç dosyanın yükleneceği. |
 | `timeout` | 60 sn | Bir yüklemenin en uzun süresi. |
 | `maxPreviewPixels` | 25 milyon | Bu piksel sayısının üstündeki dosyalar için önizleme gösterilmez. |
+| `downscale` | 12,5 milyon piksel, kalite `0.9` | Daha büyük JPEG, PNG ve WebP fotoğrafları yüklemeden önce tarayıcıda küçültür; oranı ve türü korunur. `false` olduğu gibi yükler. GIF ve AVIF hiç değiştirilmez. |
 | `requireAlt` | `'warn'` | Alternatif metni eksik görsellerde uyarı rozeti; `'off'` kapatır. |
+| `resizable` | `true` | Seçili görselde köşe boyutlandırma tutamaklarını gösterir; `false` gizler. |
 | `labels` | İngilizce | Yükleme, hata ve eksik alternatif metin etiketleri. |
 | `onError` | `null` | Başarısız bir dosya için `{ code, fileName }` alır. |
 
@@ -165,7 +167,29 @@ Kaydedilen her görsel `width` ve `height` taşır, böylece sayfa yüklenirken 
 - yükleme fonksiyonunun döndürdüğü boyut her zaman önceliklidir,
 - döndürülmezse PNG, GIF ve WebP dosyalarının boyutu dosyadan okunur.
 
-Editörde görselin köşesindeki tutamakla genişliği sürükleyerek değiştirebilirsiniz; yükseklik orana göre ayarlanır. Görsel panelindeki %25, %50, %75 ve %100 düğmeleri görseli içerik genişliğine göre ölçekler.
+Görsel panelindeki %25, %50, %75 ve %100 düğmeleri görseli içerik genişliğine göre ölçekler.
+
+## Boyutlandırma
+
+Seçili görselde dört köşe tutamağı ve "640 × 360" gibi boyutu görünür. Herhangi bir köşeyi sürükleyin: görsel en-boy oranını korur, önizleme imleci izler ve bıraktığınızda tam piksel `width` ve `height` tek adımda kaydedilir; tek bir geri alma bunu geri çevirir. Boyut 16 piksel ile içerik genişliği arasında kalır. Bir tutamağa çift tıklamak görseli doğal boyutuna, en fazla içerik genişliğine döndürür.
+
+Dokunmatik ekranlarda her tutamağın 44 piksellik dokunma alanı vardır ve sayfanın kaymasını yalnızca tutamaklar engeller. Tutamaklar bağlantılı bir görselin bağlantısını açmaz, editör salt okunurken gizlenir. `Image.configure({ resizable: false })` tutamakları kapatır.
+
+Tutamaklar fare ve dokunma içindir. Klavye kullananlar için görsel panelinde "Genişlik" ve "Yükseklik" alanları, varsayılan olarak işaretli "En-boy oranını koru" kutusu ve "Boyutu sıfırla" düğmesi vardır. Aynı işlemler komut olarak da var:
+
+```ts
+editor.commands.resizeImage({ width: 480 })
+editor.commands.resizeImage({ width: 480, height: 200 }, false)
+editor.commands.resetImageSize()
+```
+
+## Kırpma
+
+Görsel panelindeki "Kırp" düğmesi ya da görselin sağ tık menüsündeki "Kırp…" kırpma penceresini açar. Çerçeveyi sürükleyerek taşıyın, köşe ve kenar tutamaklarıyla boyutlandırın ya da bir oran seçin: Serbest, 1:1, 4:3, 16:9 veya Orijinal. Klavyede ok tuşları çerçeveyi taşır, Shift ile ok tuşları boyutunu değiştirir. "Uygula" kırpmayı kaydeder, Escape ya da "İptal" hiçbir şeyi değiştirmeden kapatır.
+
+Kırpma görselin tam çözünürlüğünde çizilir ve özgün türünde kaydedilir (PNG, JPEG ya da WebP; diğer türler PNG olur). Yeni dosya her zamanki ilerleme ve hata kutusuyla `upload` fonksiyonunuzdan geçer; fonksiyon yoksa `allowBase64: true` onu veri adresi olarak gömer. İkisi de yoksa kırpma kapalıdır ve nedenini söyler. Yeni `src` eskisinin yerine geçer, genişlik ve yükseklik aynı görüntüleme ölçeğini korur, tek geri alma özgün görseli geri getirir. Kodda `editor.commands.replaceImage(file, { width, height })` değiştirmeyi yapar, `editor.query.imageReplaceMode()` ise `'upload'`, `'base64'` ya da `null` döndürür.
+
+Başka bir siteden gelen görsel, ancak o site görsel için CORS başlıkları (`Access-Control-Allow-Origin`) gönderiyorsa kırpılabilir; yoksa tarayıcı sayfanın piksellerini okumasına izin vermez. Pencere bunu görseli göstermeden önce denetler ve hata vermek yerine sorunu açıklar. Kırpmak için görseli kendi sunucunuza yükleyin ya da görselin sunucusunda CORS'a izin verin.
 
 Kaydedilen görsel `loading="lazy"`, `decoding="async"` ve `referrerpolicy="no-referrer"` ile yazılır. İçeriği gösteren sayfalara şu kuralı ekleyin:
 
@@ -178,7 +202,44 @@ img {
 
 ## Görsel paneli
 
-Araç çubuğundaki görsel düğmesi ya da `/` menüsündeki "Görsel" girişi paneli açar. Yükleme fonksiyonu varsa "Bilgisayardan seç" düğmesi görünür; görseli editöre sürükleyip bırakabilir ya da yapıştırabilirsiniz. Adres alanına `https` ile başlayan bir görsel adresi girin; kullanılamayan bir adreste panel uyarı gösterir. Seçili bir görselde panel alternatif metni ve boyutu değiştirmenizi sağlar.
+Araç çubuğundaki görsel düğmesi ya da `/` menüsündeki "Görsel" girişi paneli açar. Yükleme fonksiyonu varsa "Bilgisayardan seç" düğmesi görünür; görseli editöre sürükleyip bırakabilir ya da yapıştırabilirsiniz. Adres alanına `https` ile başlayan bir görsel adresi girin; kullanılamayan bir adreste panel uyarı gösterir. Seçili bir görselde panel alternatif metni, altyazıyı, yerleşimi, bağlantıyı ve boyutu değiştirmenizi sağlar. Görsele sağ tıklayınca "Görseli düzenle…", "Kırp…", üç hizalama, "Görsel adresini kopyala" ve "Görseli sil" seçeneklerinden oluşan bir menü açılır; ayrıntılar [Araç çubuğu ve kısayollar](https://editor.vivepdf.com/dokumantasyon/arac-cubugu-ve-kisayollar/) sayfasında.
+
+## Altyazı ve yerleşim
+
+"Altyazı" alanı görselin altına kısa, düz metin bir satır ekler. "Yerleşim" görselin yerini belirler: "Yok" görseli kendi satırında bırakır, "Sola" ve "Sağa" metnin görselin yanından akmasını sağlar, "Ortaya" görseli ortalar. 480 pikselden dar ekranlarda sola ya da sağa yaslanmış görsel yeniden kendi satırına geçer.
+
+Altyazısı ya da yerleşimi olan görsel bir `figure` içinde kaydedilir; ikisi de yoksa eskisi gibi yalın bir `img` olarak kalır:
+
+```html
+<figure data-align="right">
+  <img src="https://cdn.example.com/grafik.png" alt="Satış grafiği" width="640" height="360">
+  <figcaption>Şekil 1: aylara göre satışlar</figcaption>
+</figure>
+```
+
+Editörün stil dosyası bu kuralları zaten içerir. Aynı yerleşimi kendi sayfalarınızda göstermek için onları oraya da ekleyin:
+
+```css
+figure { width: fit-content; max-width: 100%; margin: 0 0 1em; }
+figure[data-align="center"] { margin-inline: auto; }
+figure[data-align="left"] { float: left; max-width: 50%; margin: 0.2em 1.25em 0.6em 0; }
+figure[data-align="right"] { float: right; max-width: 50%; margin: 0.2em 0 0.6em 1.25em; }
+figcaption { width: 0; min-width: 100%; font-size: 0.875em; text-align: center; }
+```
+
+Aynı değerler komutla da verilebilir: `editor.commands.setImageAttributes({ caption: 'Şekil 1', align: 'right' })`. `align` değeri `'left'`, `'center'`, `'right'` ya da `null` olabilir. Altyazı düz metindir; Word'e "Caption" (Resim Yazısı) paragrafı olarak, Markdown'a görselin altında italik bir satır olarak yazılır.
+
+## Bağlantılı görseller
+
+Görsel panelindeki "Bağlantı" alanı görseli bir bağlantıya çevirir. Alan, metin bağlantılarının kabul ettiği adresleri kabul eder ve yazdığınız adresin kullanılıp kullanılamayacağını söyler; `example.com` gibi yalın bir alan adının başına `https://` eklenir. Bağlantıyı kaldırmak için alanı boşaltın. Görsel bir `a` öğesinin içinde kaydedilir:
+
+```html
+<a rel="noopener noreferrer nofollow" href="https://example.com/rapor">
+  <img src="https://cdn.example.com/grafik.png" alt="Satış grafiği" width="640" height="360">
+</a>
+```
+
+Altyazısı ya da yerleşimi olan görselde bağlantı `figure` içindeki görseli sarar, altyazıyı kapsamaz. Kodda `editor.commands.setImageLink('https://example.com/rapor')` kullanın, bağlantıyı kaldırmak için `setImageLink(null)` verin; `editor.query.selectedImage()` bağlantıyı `href` olarak döndürür. Word dosyaları açılırken ve kaydedilirken bağlantılı görseller korunur.
 
 ## Yükleme fonksiyonu vermezsem ne olur?
 

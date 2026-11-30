@@ -3,7 +3,7 @@
 > Add viveEditor with one CDN script or from npm, pick the packages you need and load the right stylesheets.
 
 URL: https://editor.vivepdf.com/en/docs/installation/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 You can add viveEditor to a page with one script from a CDN, or install it from npm and build it with your bundler. This page shows both ways, which packages to choose and which stylesheets to load.
 
@@ -27,7 +27,7 @@ The script carries basic formatting, lists, alignment and colours, checklists, c
 
 > **Keep the exact version and the file names**
 >
-> The Word and Markdown converters and the panels live in extra files next to the main script: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` and `viveeditor.panels.iife.js`. They load on first use from the same folder and are checked against `sha384` fingerprints built into that exact version. Short addresses such as `cdn.jsdelivr.net/npm/viveeditor`, or renamed and combined scripts, cannot find them.
+> The Word and Markdown converters, the panels, the comments panel and live collaboration live in extra files next to the main script: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` and `viveeditor.collab.iife.js`. They load on first use from the same folder and are checked against `sha384` fingerprints built into that exact version. If you serve the main script under another name, combine it with other scripts or use a short address such as `cdn.jsdelivr.net/npm/viveeditor@x.y.z`, name the folder that holds the add-ons with `data-addon-base` on the script tag, for example `data-addon-base="https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/"`. The address must be `https` or `http`, end with `/` and have no user name, password, `?` or `#`; a relative address is read against the script's own address. The fingerprints are still checked, so that folder can only serve the files of this exact version.
 
 If your site has a Content Security Policy, read [Security and CSP](https://editor.vivepdf.com/en/docs/security-and-csp/) before you go live.
 
@@ -87,7 +87,8 @@ Formulas also need KaTeX's own stylesheet, `katex/dist/katex.min.css`.
 
 ## Requirements
 
-- Node.js 20.19 or newer for your build tools. The npm packages declare it in `engines`.
+- Node.js 22.12 or newer for your build tools. The npm packages declare it in `engines`.
+- The npm packages are ES modules. CommonJS code on Node.js 22.12 or newer can load them with `require()` too, except `@viveeditor/element`, `@viveeditor/svelte` and `@viveeditor/angular`, which need a browser or their framework's compiler.
 - React 18 or 19, Vue 3.5, Svelte 5, or Angular 21 or 22 for the component packages.
 - KaTeX 0.18.2 or newer if you use formulas. Older versions are refused.
 - PHP 8.4 or newer for `viveeditor/sanitizer`, and Laravel 12 or newer for `viveeditor/laravel`.

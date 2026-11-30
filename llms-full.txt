@@ -11,7 +11,7 @@ URL: https://editor.vivepdf.com/en/docs/
 > Add viveEditor with one CDN script or from npm, pick the packages you need and load the right stylesheets.
 
 URL: https://editor.vivepdf.com/en/docs/installation/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 You can add viveEditor to a page with one script from a CDN, or install it from npm and build it with your bundler. This page shows both ways, which packages to choose and which stylesheets to load.
 
@@ -35,7 +35,7 @@ The script carries basic formatting, lists, alignment and colours, checklists, c
 
 > **Keep the exact version and the file names**
 >
-> The Word and Markdown converters and the panels live in extra files next to the main script: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` and `viveeditor.panels.iife.js`. They load on first use from the same folder and are checked against `sha384` fingerprints built into that exact version. Short addresses such as `cdn.jsdelivr.net/npm/viveeditor`, or renamed and combined scripts, cannot find them.
+> The Word and Markdown converters, the panels, the comments panel and live collaboration live in extra files next to the main script: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` and `viveeditor.collab.iife.js`. They load on first use from the same folder and are checked against `sha384` fingerprints built into that exact version. If you serve the main script under another name, combine it with other scripts or use a short address such as `cdn.jsdelivr.net/npm/viveeditor@x.y.z`, name the folder that holds the add-ons with `data-addon-base` on the script tag, for example `data-addon-base="https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/"`. The address must be `https` or `http`, end with `/` and have no user name, password, `?` or `#`; a relative address is read against the script's own address. The fingerprints are still checked, so that folder can only serve the files of this exact version.
 
 If your site has a Content Security Policy, read [Security and CSP](https://editor.vivepdf.com/en/docs/security-and-csp/) before you go live.
 
@@ -95,7 +95,8 @@ Formulas also need KaTeX's own stylesheet, `katex/dist/katex.min.css`.
 
 ## Requirements
 
-- Node.js 20.19 or newer for your build tools. The npm packages declare it in `engines`.
+- Node.js 22.12 or newer for your build tools. The npm packages declare it in `engines`.
+- The npm packages are ES modules. CommonJS code on Node.js 22.12 or newer can load them with `require()` too, except `@viveeditor/element`, `@viveeditor/svelte` and `@viveeditor/angular`, which need a browser or their framework's compiler.
 - React 18 or 19, Vue 3.5, Svelte 5, or Angular 21 or 22 for the component packages.
 - KaTeX 0.18.2 or newer if you use formulas. Older versions are refused.
 - PHP 8.4 or newer for `viveeditor/sanitizer`, and Laravel 12 or newer for `viveeditor/laravel`.
@@ -136,7 +137,7 @@ This is the shortest way, and it works with the CDN script or with npm.
 </form>
 ```
 
-The textarea stays in the form, hidden, and always holds the latest HTML (`''` when the document is empty). It fires `input` on every change. With `required`, an empty editor cancels the submit, marks itself `aria-invalid="true"`, fires a `vive:invalid` event on the textarea and takes the focus. While images are still uploading, the submit waits and goes out once they are done. Add `data-files="false"` to a textarea to hide its File menu.
+The textarea stays in the form, hidden, and always holds the latest HTML (`''` when the document is empty). It fires `input` on every change. With `required`, an empty editor cancels the submit, marks itself `aria-invalid="true"`, fires a `vive:invalid` event on the textarea and takes the focus. While images are still uploading, the submit waits and goes out once they are done. Add `data-files="false"` to a textarea to hide its File menu. Add `data-autosave="post-42"` to keep a draft of unsaved text in the browser under that key; the draft is removed once the form is sent. See [Drafts and autosave](https://editor.vivepdf.com/en/docs/autosave-and-drafts/).
 
 ### From your own code
 
@@ -248,7 +249,7 @@ The interface speaks Turkish and English. Pass `locale` to choose. Without it, t
 > Use viveEditor in React, Vue, Svelte and Angular, or as a <vive-editor> form field, with notes for server rendering.
 
 URL: https://editor.vivepdf.com/en/docs/frameworks/
-Last updated: 2026-11-01
+Last updated: 2026-11-29
 
 viveEditor has a small component package for React, Vue, Svelte and Angular, and a `<vive-editor>` custom element for any page. Each one gives you the same editor as the one-script build, with every extension and the toolbar, and keeps no editor logic of its own.
 
@@ -351,6 +352,13 @@ export class ArticleForm {
 - Inputs: `extensions`, `ui`, `locale`, `label`, `readonly`.
 - Outputs: `ready`, `editorFocus` and `editorBlur`. The component's `editor` property gives the editor.
 - Add `node_modules/viveeditor/dist/viveeditor.css` to `styles` in `angular.json`.
+- A new `ng new` app with the editor on its first page comes to about 700 kB (190 kB compressed), past Angular's default 500 kB `initial` budget. Load the form on its own route, or wrap the editor in `@defer`, instead of raising the budget:
+
+```ts
+export const routes: Routes = [
+  { path: 'write', loadComponent: () => import('./article-form').then((m) => m.ArticleForm) },
+]
+```
 
 ## The `<vive-editor>` element
 
@@ -374,6 +382,75 @@ export class ArticleForm {
 
 The element is an npm package; the CDN script does not include it.
 
+## Collaboration
+
+Every component works with [real-time collaboration](https://editor.vivepdf.com/en/docs/collaboration/) through `extensions` and `ui.plugins`. They are read once, when the editor starts, so:
+
+- Create the provider and the shared thread store before the component, and destroy them when it goes away.
+- Start a new component when the document changes, for example with `key={documentId}` in React or `{#key documentId}` in Svelte.
+- The shared text belongs to the server. A new `value`, `v-model`, `bind:value` or form value never replaces it; only the starting value of a document the server has never stored is used. Changes from other people also fire `onChange`.
+- Call `followCollabUser(editor, provider)` once the editor is ready, so suggestions carry the signed-in person.
+
+```tsx
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Collaboration,
+  type CollabProvider,
+  createCollabProvider,
+  followCollabUser,
+} from '@viveeditor/collab'
+import { createSharedThreads, type SharedThreads } from '@viveeditor/collab/threads'
+import { ViveEditor } from '@viveeditor/react'
+import { collabPresence } from '@viveeditor/ui/collab'
+import { commentsPanel } from '@viveeditor/ui/review'
+import { classicPreset, type Editor } from 'viveeditor'
+
+type Shared = { provider: CollabProvider; threads: SharedThreads }
+
+function useShared(document: string) {
+  const [shared, setShared] = useState<Shared | null>(null)
+  useEffect(() => {
+    const provider = createCollabProvider({
+      url: 'wss://collab.example.com/collab',
+      document,
+      getToken: () => askToken(document),
+    })
+    const threads = createSharedThreads(provider)
+    setShared({ provider, threads })
+    return () => {
+      threads.destroy()
+      provider.destroy()
+    }
+  }, [document])
+  return shared
+}
+
+function SharedEditor({ provider, threads }: Shared) {
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const options = useMemo(
+    () => ({
+      extensions: [...classicPreset('en'), Collaboration.configure({ provider })],
+      ui: {
+        plugins: [
+          collabPresence({ provider }),
+          commentsPanel({ threads, user: () => threads.author }),
+        ],
+      },
+    }),
+    [provider, threads],
+  )
+  useEffect(() => (editor ? followCollabUser(editor, provider) : undefined), [editor, provider])
+  return <ViveEditor {...options} locale="en" label="Shared report" onReady={setEditor} />
+}
+
+export function Report({ document }: { document: string }) {
+  const shared = useShared(document)
+  return shared ? <SharedEditor key={document} {...shared} /> : null
+}
+```
+
+Create the provider only in the browser: in Vue in `onMounted`, destroyed in `onBeforeUnmount`; in Svelte in an `$effect`, destroyed in its cleanup; in Angular in `afterNextRender`, destroyed through `DestroyRef`. Render the editor once the provider exists. Pass `extensions` and `ui` to the component as above. The `<vive-editor>` element has no collaboration attributes; use a component or `mountEditor` from `viveeditor` instead.
+
 ## Server rendering
 
 With Next.js, Nuxt, SvelteKit or Angular SSR, the server renders an empty element and the editor starts in the browser. Each package mounts only there: React in `useEffect`, Vue in `onMounted`, Svelte through its action, Angular in `afterNextRender`, and the element in `connectedCallback`. The React package is marked `'use client'`.
@@ -384,12 +461,12 @@ When you print stored HTML on a page, pass it through the server sanitizer first
 
 # Toolbar and shortcuts
 
-> The floating toolbar, selection bubble, / menu, block menu, word count, readability score and every keyboard shortcut.
+> The toolbar, font and spacing controls, right-click and / menus, block menu, outline, accessibility check, word count and every keyboard shortcut.
 
 URL: https://editor.vivepdf.com/en/docs/toolbar-and-shortcuts/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
-The viveEditor interface comes from `@viveeditor/ui`: a floating toolbar below the text, a small bubble when you select text, a block menu that opens with `/`, and a word count. This page explains what each part does, how to turn it off and which keyboard shortcuts exist. The one-script build and the framework components show the toolbar already; with the npm packages you call `createUI` yourself.
+The viveEditor interface comes from `@viveeditor/ui`: a floating toolbar below the text, a small bubble when you select text, a right-click menu for tables, images and other objects, a block menu that opens with `/`, and a word count. This page explains what each part does, how to turn it off and which keyboard shortcuts exist. The one-script build and the framework components show the toolbar already; with the npm packages you call `createUI` yourself.
 
 ## Set up the interface
 
@@ -410,8 +487,11 @@ const ui = createUI(editor, { locale: 'en', theme: 'auto' })
 | `readability` | `'atesman'`, `'flesch'` or `false`. The default follows the language. |
 | `bubble` | `false` turns off the selection bubble. |
 | `slash` | `false` turns off the `/` menu. |
+| `contextMenu` | `'objects'` (default) opens the editor's menu when you right-click a table, image, link, code block, video or formula; `'always'` opens it on plain text too; `false` keeps the browser menu everywhere. See [Right-click menu](#right-click-menu). |
 | `source` | `false` removes the HTML source button. |
 | `files` | The File menu; `false` hides it. See [Open, save and print](https://editor.vivepdf.com/en/docs/open-save-print/). |
+| `exclude` | Tool names to leave out, such as `['fullscreen', 'shortcuts']`. |
+| `autosave` | Keeps a draft of unsaved text. See [Drafts and autosave](https://editor.vivepdf.com/en/docs/autosave-and-drafts/). |
 | `plugins` | Extra menus such as mentions, emoji and templates plug in here from `@viveeditor/ui/extras`. |
 | `onError` | Receives errors raised in the interface. |
 
@@ -419,15 +499,96 @@ const ui = createUI(editor, { locale: 'en', theme: 'auto' })
 
 The toolbar sits below the text and stays at the bottom of the screen while you scroll a long article. On phones it moves above the on-screen keyboard.
 
-From left to right: the block type button; bold, italic, underline, strikethrough and inline code; text colour and highlight; bulleted list, numbered list, task list, quote, table, image and video; alignment; link and find and replace; undo, redo, File and HTML source. The word count sits at the end.
+From left to right: the block type button; font and font size; bold, italic, underline, strikethrough, inline code, clear formatting and format painter; text colour, highlight and text style (superscript, subscript, letter case); bulleted list, numbered list, list style, task list, quote, table, image, video and special characters; alignment and indent, and line spacing; link and find and replace; undo, redo, File and HTML source; outline, accessibility check, keyboard shortcuts and full screen. The word count sits at the end.
 
-Below 560 pixels only bold, italic and link stay in place, and the other tools move to the "More tools" menu. In wider spaces, tools that do not fit move into that menu in a fixed order; the menu shows only the tools that moved.
+Below 560 pixels only bold, italic, link, undo and redo stay in place, and the other tools move to the "More tools" menu. If even those do not fit, link moves first, then redo, then undo; link is still in the selection toolbar. In wider spaces, tools that do not fit move into that menu in a fixed order, but undo, redo and File always stay on the toolbar. The menu shows only the tools that moved, grouped by category.
 
 The HTML source button opens the document's HTML in an editable text area. While it is open the other tools are disabled; when you close it, your changes are applied to the editor.
 
+## Font, size and line spacing
+
+**Font** opens a list of fonts, each shown in its own face; "Default font" removes the font from the selection. The default list has eight families: `serif`, `sans-serif`, `monospace`, `Arial, Helvetica, sans-serif`, `Georgia, serif`, `'Times New Roman', Times, serif`, `'Courier New', Courier, monospace` and `Verdana, Geneva, sans-serif`. To offer your own fonts, configure `FontFamily` from `@viveeditor/ext-format` with `fontFamilies`:
+
+```ts
+import { Editor } from '@viveeditor/core'
+import { FontFamily, formatExtensions } from '@viveeditor/ext-format'
+
+const fontFamilies = ['Inter, sans-serif', 'Georgia, serif', "'Fira Code', monospace"]
+
+const editor = await Editor.create(document.querySelector('#editor'), {
+  extensions: [
+    ...formatExtensions.filter((extension) => extension.name !== 'fontFamily'),
+    FontFamily.configure({ fontFamilies }),
+  ],
+})
+```
+
+Each entry is a comma-separated list of plain family names, such as `Inter, sans-serif` or `'Fira Code', monospace`; an entry with anything else throws a `TypeError` when the editor starts. Only fonts from the list are applied: pasted or loaded text keeps its font when it matches an entry, or when its first font name is the first name of an entry (so `"Times New Roman", serif` from Word becomes `'Times New Roman', Times, serif`); other fonts are dropped. The server sanitizer follows the same rule.
+
+> **Give the server the same list**
+>
+> The server sanitizer keeps only the fonts in its own `fontFamilies` option, which has the same eight families by default. If you change the list in the editor, pass exactly the same list to the sanitizer, or the fonts disappear when the content is saved. See [Server sanitizing](https://editor.vivepdf.com/en/docs/server-sanitizing/).
+
+In code, `setFontFamily(family)` applies an entry of the list, `unsetFontFamily()` removes the font, `editor.query.fontFamily()` returns the entry at the cursor and `editor.query.fontFamilies()` the configured list.
+
+**Font size** shows the size at the cursor in points. Its panel has a field where you type a size from 6 to 96 pt (half points such as 10.5 work), − and + buttons that step through the common sizes, a grid of common sizes from 8 to 72 pt and "Default size", which removes the size. `Ctrl+Shift+.` and `Ctrl+Shift+,` step up and down from the text; text without a size counts as 12 pt.
+
+Sizes are saved in points, such as `<span style="font-size: 10.5pt">`. In code, `setFontSize(14)` takes a number from 6 to 96 and rounds it to the nearest half point; `stepFontSize(1)` and `stepFontSize(-1)` move through `FONT_POINT_PRESETS` (8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48 and 72); `unsetFontSize()` removes the size and `editor.query.fontSizePoints()` returns it as a number, or `null`. The older steps `'tiny'`, `'small'`, `'big'` and `'huge'` still work with `setFontSize`, and documents saved with them load unchanged.
+
+**Line spacing** sets the line height of the selected paragraphs and headings: Single (1), 1.15, 1.5, Double (2), or Default, which removes it. It is saved as `line-height` on the paragraph or heading. Pasted text keeps these four values, and Word's 100%, 115%, 150% and 200% become 1, 1.15, 1.5 and 2; other line heights are dropped. In code, use `setLineHeight('1' | '1.15' | '1.5' | '2' | null)`; `editor.query.lineHeight()` returns the value at the cursor.
+
+Leave any of these out with `exclude: ['fontFamily', 'fontSize', 'lineHeight']`.
+
+## List style and links
+
+**List style** opens a panel while the cursor is in a list. In a bulleted list it sets the bullet: Filled circle, Hollow circle or Square. In a numbered list it sets the numbering (1, 2, 3; a, b, c; A, B, C; i, ii, iii; I, II, III) and the start number, from 0 to 99999. The group that does not fit the list is disabled. The values are saved as `list-style-type` on `ul` and as `type` and `start` on `ol`. In code, use `setBulletStyle('disc' | 'circle' | 'square' | null)`, `setListType('1' | 'a' | 'A' | 'i' | 'I')` and `setListStart(5)`; `editor.query.listStyle()` returns `{ kind: 'bullet', style }` or `{ kind: 'ordered', type, start }`, or `null` outside a list. `exclude: ['listStyle']` removes the button.
+
+**Link** has an "Open in a new tab" checkbox. Such a link is saved with `target="_blank"`, and every link carries `rel="noopener noreferrer nofollow"`. In code, use `setLink({ href, title, newTab: true })`; `editor.query.link()` returns `{ href, title, newTab }` for the link at the cursor, or `null`.
+
+## Outline, accessibility check and full screen
+
+**Outline** lists the document's headings, indented by level. Choose one and the cursor moves to it and the page scrolls there. The button appears only when headings are available.
+
+**Accessibility check** looks for problems a screen reader user would meet and lists them in document order:
+
+- an empty heading, or a heading that skips a level (Heading 2 followed by Heading 4);
+- an image without alt text, or a video without a title;
+- a table without a header row;
+- a link with no text or with vague text such as "click here";
+- a text colour with a contrast below 4.5:1 on the background behind it: the page, a table cell colour or a highlight. With the dark theme on, the page is the dark surface.
+
+"Show" next to a problem selects it in the text, and selects the whole image or video for a missing alt text or title; "Check again" runs the check after your changes. The check helps the writer and does not replace a full review.
+
+**Keyboard shortcuts** shows the shortcuts of the tools that are loaded, with the right keys for your operating system. `Alt+0` opens it from the text; on a Mac, `⌃+⌥+0`.
+
+**Full screen** fills the browser window with the editor and keeps the text in a readable column. The page behind it stops scrolling. `Esc` in the text or the button again leaves full screen; while a menu or panel is open, `Esc` closes that first.
+
+Leave out any of these with `exclude: ['outline', 'accessibility', 'shortcuts', 'fullscreen']`. In code, `editor.query.findNodes(['heading'])` and `editor.query.findMarks(['link'])` return the same lists the panels use, as `{ name, attrs, text, from, to }` in document order (at most 2000).
+
 ## Selection bubble
 
-When you select text, a small toolbar opens just above the selection. On touch screens it opens below the selection, so your finger does not cover it. It holds bold, italic, link and inline code; plugins such as the [AI assistant](https://editor.vivepdf.com/en/docs/ai-assistant/) add their own buttons. The bubble does not open while an image is selected. `Esc` closes it, and `bubble: false` removes it.
+When you select text, a small toolbar opens just above the selection. On touch screens it opens below the selection, so your finger does not cover it. It holds bold, italic, link, inline code and clear formatting; plugins such as the [AI assistant](https://editor.vivepdf.com/en/docs/ai-assistant/) add their own buttons. The bubble does not open while an image is selected. `Esc` closes it, and `bubble: false` removes it.
+
+## Right-click menu
+
+Right-clicking an object in the text opens a menu with the actions for that object. The editor selects the object first, so the actions apply to what you clicked.
+
+| Object | Menu |
+| --- | --- |
+| Table | "Cell", "Row" and "Column" submenus, "Table properties…" and "Delete table"; see [Tables](https://editor.vivepdf.com/en/docs/tables/) |
+| Image | "Edit image…", Align left, Align center, Align right, "Copy image address", "Delete image" |
+| Link | "Open link" (in a new tab), "Edit link…", "Copy link address", "Remove link" |
+| Code block | "Language" submenu, "Copy code", "Delete code block" |
+| Video | "Edit video…", "Copy link", "Delete" |
+| Formula | "Edit formula…", "Delete" |
+
+- Plain text keeps the browser's own menu, so spelling suggestions stay. With `contextMenu: 'always'` plain text gets the editor's menu as well: Cut, Copy, Bold, Italic, Link and Clear formatting.
+- `Shift`+right-click always shows the browser's menu.
+- From the keyboard, `Shift+F10` or the menu key opens the menu for the object at the cursor. `↑` and `↓` move, `→` opens a submenu, `←` closes it and `Esc` closes the menu.
+- On touch screens the editor leaves the long press to the browser.
+- In a read-only editor only the items that copy or open something appear; tables and formulas keep the browser's menu.
+
+`contextMenu: false` turns the menu off.
 
 ## The / menu
 
@@ -476,6 +637,8 @@ On a Mac, use `⌘` instead of `Ctrl` and `⌥` instead of `Alt`. The toolbar hi
 | Strikethrough | `Ctrl+Shift+S` | `⌘+⇧+S` |
 | Inline code | `Ctrl+E` | `⌘+E` |
 | Highlight | `Ctrl+Shift+H` | `⌘+⇧+H` |
+| Clear formatting | `Ctrl+&#92;` | `⌘+&#92;` |
+| Paste as plain text | `Ctrl+Shift+V` | `⌘+⇧+V` or `⌘+⌥+⇧+V` |
 | Heading 1–6 | `Ctrl+Alt+1` … `6` | `⌘+⌥+1` … `6` |
 | Bulleted list | `Ctrl+Shift+8` | `⌘+⇧+8` |
 | Numbered list | `Ctrl+Shift+7` | `⌘+⇧+7` |
@@ -486,15 +649,40 @@ On a Mac, use `⌘` instead of `Ctrl` and `⌥` instead of `Alt`. The toolbar hi
 | Align center | `Ctrl+Shift+E` | `⌘+⇧+E` |
 | Align right | `Ctrl+Shift+R` | `⌘+⇧+R` |
 | Justify | `Ctrl+Shift+J` | `⌘+⇧+J` |
+| Superscript | `Ctrl+.` | `⌘+.` |
+| Subscript | `Ctrl+,` | `⌘+,` |
+| Increase font size (next common size) | `Ctrl+Shift+.` | `⌘+⇧+.` |
+| Decrease font size | `Ctrl+Shift+,` | `⌘+⇧+,` |
+| Increase indent | `Ctrl+]` | `⌘+]` |
+| Decrease indent | `Ctrl+[` | `⌘+[` |
+| Change letter case | `Shift+F3` | `⇧+F3` |
 | Link | `Ctrl+K` | `⌘+K` |
 | Find and replace | `Ctrl+F` | `⌘+F` |
 | Undo | `Ctrl+Z` | `⌘+Z` |
 | Redo | `Ctrl+Shift+Z` or `Ctrl+Y` | `⌘+⇧+Z` or `⌘+Y` |
 | New line in the same paragraph | `Shift+Enter` | `⇧+Enter` |
 | Move to the toolbar | `Alt+F10` | `⌥+F10` |
+| Open the right-click menu | `Shift+F10` or the menu key | `⇧+F10` |
+| Keyboard shortcut list | `Alt+0` | `⌃+⌥+0` |
 | AI assistant | `Ctrl+J` | `⌘+J` |
 
+Clear formatting removes bold, italic, underline, strikethrough, inline code, text colour, highlight, font, font size, superscript and subscript from the selection and resets the alignment and line spacing of the selected paragraphs and headings. Links and block types such as headings and lists stay. With only a cursor, the text you type next is plain. `ClearFormatting.configure({ keepMarks: ['link', 'code'] })` from `@viveeditor/ext-format` keeps more marks; the command is `editor.commands.clearFormatting()`.
+
+The format painter copies the formatting of the text under the cursor or the start of the selection. Then select other text with the mouse, or with `Shift` and the arrow keys, and the formatting is applied as soon as you let go: the target gets the same bold, italic, underline, strikethrough, inline code, colour and highlight, and links stay. The pointer shows a copy cursor while the painter is on; `Esc` or a second click on the button turns it off. In code the commands are `copyFormat()`, `applyFormat()` and `cancelFormat()`, and `editor.query.isPaintingFormat()` tells whether it is on.
+
+Paste as plain text drops all formatting from the clipboard and takes the style of the text around the cursor; each line becomes a paragraph. Pasted links do not turn into video embeds and Markdown is not converted. Safari has no built-in `⌘+⇧+V`, so the editor reads the clipboard itself and Safari shows a small Paste button to confirm; `⌘+⌥+⇧+V` pastes without that step.
+
+The text style menu sets superscript or subscript and letter case. Font size has its own control (see [Font, size and line spacing](#font-size-and-line-spacing)), so the menu no longer lists sizes and the `fontTiny`, `fontSmall`, `fontNormal`, `fontBig` and `fontHuge` keys of `messages` are gone. Case change follows the language of the text: Turkish text turns `i` into `İ` and `I` into `ı`. With only a cursor, case change and `Shift+F3` act on the word under the cursor; pressing it again cycles UPPER, lower and Title Case.
+
+Indent moves paragraphs and headings in by 2 em steps, up to eight levels; inside lists `Tab` still nests the list. Clear formatting resets the indent too.
+
+While you type, straight quotes become curly quotes, `--` becomes an em dash, `...` an ellipsis, `(c)`, `(r)` and `(tm)` become ©, ® and ™, and `->` / `<-` become arrows. `Backspace` right after the change brings back what you typed. Nothing changes inside code. `Typography.configure({ quotes: null })` from `@viveeditor/ext-format` turns quote replacement off; `quotes: ['«', '»', '‹', '›']` picks other quote marks.
+
+The special characters panel groups punctuation, currency (₺, €, …), math, arrows, accented letters, Greek letters and symbols. Arrow keys move between characters and `Enter` inserts one.
+
 The AI shortcut works only when the [AI assistant](https://editor.vivepdf.com/en/docs/ai-assistant/) plugin is added.
+
+On a Mac, `⌥+0` types `º` on many keyboard layouts, so the shortcut list uses `⌃+⌥+0` there and `⌥+0` keeps typing its character.
 
 ### Moving around
 
@@ -504,6 +692,7 @@ The AI shortcut works only when the [AI assistant](https://editor.vivepdf.com/en
 - In a code block, `Tab` indents and `Shift+Tab` outdents.
 - To leave a table or code block with the keyboard, press `Esc` and then `Tab`; focus moves to the next element after the editor.
 - Panels and menus close with `Esc`, and focus returns to their button or to the text.
+- In full screen, `Esc` in the text leaves full screen.
 
 ### Typing shortcuts
 
@@ -533,14 +722,18 @@ The score needs at least 10 words. For shorter text the panel says "Write at lea
 
 The toolbar only shows tools whose commands are registered. Without the table extension there is no table button, for example. In narrow spaces some tools move to the More tools menu.
 
+## Why does right-clicking plain text show the browser's menu?
+
+So the browser's spelling suggestions stay available. The editor's own menu opens only on tables, images, links, code blocks, videos and formulas. Set contextMenu to 'always' to use it on plain text too.
+
 ---
 
 # Images and uploads
 
-> Set up the image extension, write the upload function, handle progress and abort, secure your server and track alt text.
+> Set up the image extension, write the upload function, resize and crop images, secure your server and track alt text.
 
 URL: https://editor.vivepdf.com/en/docs/images-and-uploads/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 `@viveeditor/ext-image` handles inserting images, uploading files and image sizes. Every image address and every file is checked before it reaches the document; an upload function that you write sends files to your server. This page covers setup, the upload function contract, what your server must do and the alt text reminders.
 
@@ -575,12 +768,14 @@ In the one-script build the image extension comes without an uploader: images ca
 | `insecure` | `'upgrade'` | Turns `http:` addresses into `https:`; `'block'` rejects them. |
 | `allowRelative` | `false` | Allows relative image addresses. |
 | `mimeTypes` | png, jpeg, gif, webp, avif | Accepted file types. |
-| `maxSize` | 10 MB | The largest size of one file. |
+| `maxSize` | 10 MB | The largest size of one file, checked after shrinking. |
 | `maxFiles` | `10` | How many files can be added at once. |
 | `concurrency` | `3` | How many files upload at the same time. |
 | `timeout` | 60 s | The longest time one upload may take. |
 | `maxPreviewPixels` | 25 million | Files above this pixel count get no preview. |
+| `downscale` | 12.5 million pixels, quality `0.9` | Shrinks larger JPEG, PNG and WebP photos in the browser before they are uploaded, keeping their shape and type; `false` uploads them as they are. GIF and AVIF are never changed. |
 | `requireAlt` | `'warn'` | Shows a badge on images without alt text; `'off'` turns it off. |
+| `resizable` | `true` | Shows the corner resize handles on a selected image; `false` hides them. |
 | `labels` | English | Labels for uploading, failure and missing alt text. |
 | `onError` | `null` | Receives `{ code, fileName }` for a failed file. |
 
@@ -701,7 +896,29 @@ Every saved image carries `width` and `height`, so the layout does not jump whil
 - the size your upload function returns, which always wins,
 - otherwise, for PNG, GIF and WebP files, the size read from the file.
 
-In the editor, drag the handle at the image corner to change its width; the height follows the ratio. The 25%, 50%, 75% and 100% buttons in the image panel scale the image to the content width.
+The 25%, 50%, 75% and 100% buttons in the image panel scale the image to the content width.
+
+## Resizing
+
+A selected image shows four corner handles and its size, for example "640 × 360". Drag any corner: the image keeps its aspect ratio, the preview follows the pointer, and releasing it saves whole-pixel `width` and `height` in one step that a single undo reverts. The size stays between 16 pixels and the content width. Double-click a handle to go back to the image's natural size, capped at the content width.
+
+On touch screens each handle has a 44 pixel target, and only the handles stop the page from scrolling. Handles never open the link of a linked image, and they are hidden while the editor is read-only. `Image.configure({ resizable: false })` turns them off.
+
+The handles are mouse and touch only. Keyboard users get "Width" and "Height" fields in the image panel with a "Keep aspect ratio" checkbox, checked by default, and a "Reset size" button. The same actions are commands:
+
+```ts
+editor.commands.resizeImage({ width: 480 })
+editor.commands.resizeImage({ width: 480, height: 200 }, false)
+editor.commands.resetImageSize()
+```
+
+## Cropping
+
+"Crop" in the image panel or "Crop…" in the image's right-click menu opens the crop dialog. Drag the frame to move it, drag its corner or edge handles to resize it, or pick a preset: Free, 1:1, 4:3, 16:9 or Original. With the keyboard, the arrow keys move the frame and Shift with the arrow keys resizes it. "Apply" saves the crop and Escape or "Cancel" closes the dialog without changes.
+
+The crop is drawn at the image's full resolution and saved in the original type (PNG, JPEG or WebP; other types become PNG). The new file goes through your `upload` function with the usual progress and error box; without one, `allowBase64: true` embeds it as a data address. Without either, the crop action is disabled and says why. The new `src` replaces the old one, the width and height keep the same display scale, and one undo brings the original back. In code, `editor.commands.replaceImage(file, { width, height })` does the replacing and `editor.query.imageReplaceMode()` returns `'upload'`, `'base64'` or `null`.
+
+An image from another site can be cropped only if that site sends CORS headers (`Access-Control-Allow-Origin`) for it; otherwise the browser does not let the page read its pixels. The dialog checks this before it shows the image and explains the problem instead of failing. Upload the image to your own server, or allow CORS on the image host, to crop it.
 
 Saved images are written with `loading="lazy"`, `decoding="async"` and `referrerpolicy="no-referrer"`. Add this rule to the pages that show the content:
 
@@ -714,7 +931,44 @@ img {
 
 ## Image panel
 
-The image button in the toolbar or the "Image" entry in the `/` menu opens the panel. With an upload function, a "Choose from device" button appears, and you can also drag and drop or paste an image into the editor. Enter an image address that starts with `https`; the panel warns about an address it cannot use. With an image selected, the panel lets you change its alt text and size.
+The image button in the toolbar or the "Image" entry in the `/` menu opens the panel. With an upload function, a "Choose from device" button appears, and you can also drag and drop or paste an image into the editor. Enter an image address that starts with `https`; the panel warns about an address it cannot use. With an image selected, the panel lets you change its alt text, caption, position, link and size. Right-clicking an image opens a menu with "Edit image…", "Crop…", the three alignments, "Copy image address" and "Delete image"; see [Toolbar and shortcuts](https://editor.vivepdf.com/en/docs/toolbar-and-shortcuts/).
+
+## Caption and position
+
+The "Caption" field adds a short line of plain text under the image. "Position" places the image: "None" keeps it on its own line, "Left" and "Right" let the text flow beside it, and "Center" centers it. On screens narrower than 480 pixels a left or right image goes back to its own line.
+
+An image with a caption or a position is saved inside a `figure`; an image with neither stays a plain `img`, exactly as before:
+
+```html
+<figure data-align="right">
+  <img src="https://cdn.example.com/chart.png" alt="Sales chart" width="640" height="360">
+  <figcaption>Figure 1: sales by month</figcaption>
+</figure>
+```
+
+The editor stylesheet already includes these rules. To show the same layout on your own pages, add them there too:
+
+```css
+figure { width: fit-content; max-width: 100%; margin: 0 0 1em; }
+figure[data-align="center"] { margin-inline: auto; }
+figure[data-align="left"] { float: left; max-width: 50%; margin: 0.2em 1.25em 0.6em 0; }
+figure[data-align="right"] { float: right; max-width: 50%; margin: 0.2em 0 0.6em 1.25em; }
+figcaption { width: 0; min-width: 100%; font-size: 0.875em; text-align: center; }
+```
+
+The same values are available as commands: `editor.commands.setImageAttributes({ caption: 'Figure 1', align: 'right' })`. `align` accepts `'left'`, `'center'`, `'right'` or `null`. A caption is plain text; it is written to Word as a "Caption" paragraph and to Markdown as an italic line under the image.
+
+## Linked images
+
+The "Link" field in the image panel turns the image into a link. It accepts the same addresses as a text link and says whether it can use the one you typed; a bare domain such as `example.com` gets `https://`. Empty the field to remove the link. The image is saved inside an `a` element:
+
+```html
+<a rel="noopener noreferrer nofollow" href="https://example.com/report">
+  <img src="https://cdn.example.com/chart.png" alt="Sales chart" width="640" height="360">
+</a>
+```
+
+With a caption or a position, the link wraps only the image inside the `figure`, not the caption. In code, use `editor.commands.setImageLink('https://example.com/report')`, or `setImageLink(null)` to remove the link; `editor.query.selectedImage()` returns it as `href`. Word files keep linked images when opening and saving.
 
 ## What happens if I do not pass an upload function?
 
@@ -840,12 +1094,12 @@ YouTube rejects embedded players that arrive without a Referer. A page-wide no-r
 
 # Tables
 
-> Tables with merged cells, header rows, column widths you can drag, and the table tools in the toolbar.
+> Tables with merged cells, header rows, draggable column widths and row heights, cell alignment and colour, borders, striped rows and the table panel.
 
 URL: https://editor.vivepdf.com/en/docs/tables/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
-`@viveeditor/ext-table` adds tables to the editor: merged cells, header rows, column widths set by dragging, and `Tab` to move between cells. The saved HTML carries the column widths, so a table looks the same on any site. This page covers setup, the table tools and keyboard use.
+`@viveeditor/ext-table` adds tables to the editor: merged cells, header rows, column widths set by dragging, cell alignment and colour, table width, borders and striped rows, and `Tab` to move between cells. The saved HTML carries the column widths, so a table looks the same on any site. This page covers setup, the table panel, the right-click menu and keyboard use.
 
 ## Setup
 
@@ -865,7 +1119,7 @@ The one-script build already includes the table extension.
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `resizable` | `true` | Lets writers drag a column edge to set its width. |
+| `resizable` | `true` | Lets writers drag a column edge to set its width and a row's bottom edge to set its height. |
 | `cellMinWidth` | `48` | The smallest column width, in pixels. |
 | `maxSize` | `20` | The most rows and columns `insertTable` can add. |
 
@@ -877,37 +1131,91 @@ The one-script build already includes the table extension.
 
 A table inserted in an empty paragraph replaces that paragraph. You cannot insert a table inside another table.
 
-## Table tools
+## Table panel
 
-While the cursor is inside a table, the table button in the toolbar opens the table tools instead of the grid:
+While the cursor is inside a table, the table button in the toolbar opens the table panel instead of the grid. The panel has two tabs:
 
-| Group | Tools |
+| Tab | Tools |
 | --- | --- |
-| Insert | Insert row above, Insert row below, Insert column left, Insert column right |
-| Arrange | Merge cells, Split cell, Header row, Widen column, Narrow column |
-| Delete | Delete row, Delete column, Delete table |
+| Cell | Horizontal alignment (Align left, Center, Align right, Justify), Vertical alignment (Top, Middle, Bottom), Cell colour; Merge cells, Split cell, Select row, Select column; Insert row above, Insert row below, Insert column left, Insert column right; Delete row, Delete column; Header row, Header column |
+| Table | Width (Auto width, Full width), Table alignment (Align left, Center), Borders (All borders, Rows only, No borders), Striped rows, Border color; Distribute columns, Widen column, Narrow column, Make row taller, Make row shorter, Reset row height, Select table; Delete table |
 
-Tools that cannot run at that moment are shown as disabled. For example, "Merge cells" is not available while a single cell is selected. `Esc` closes the panel.
+The panel stays open while you work, so you can change several things in one go; every change applies at once and one undo takes it back. Tools that cannot run at that moment are shown as disabled. For example, "Merge cells" is not available while a single cell is selected. "Delete table" closes the panel. `←` and `→` move between the tabs, and `Esc` closes the panel.
+
+## Cell alignment and colour
+
+"Horizontal alignment" aligns the content of the whole cell left, centre, right or justified. "Vertical alignment" places it at the top, middle or bottom. The alignment menu in the toolbar still aligns single paragraphs inside a cell.
+
+"Cell colour" gives the cell one of seven light background colours; the crossed-out circle removes it. Below the palette you can pick any colour with the colour picker or type a colour code such as `#1a73e8`; colours you used recently are listed there.
+
+Every cell tool acts on the cell at the cursor, or on all selected cells. To select cells, drag with the mouse or use "Select row" and "Select column". The values are saved as a style on each cell, such as `<td style="text-align: center; background-color: #cde8ff; vertical-align: middle">`. Background colours pasted from Word and Google Docs are kept, except plain white.
+
+The commands are `setCellTextAlign('center' | 'right' | 'justify' | null)`, `setCellVerticalAlign('middle' | 'bottom' | null)` and `setCellBackground(color)`; `null` goes back to left, top and no colour. `editor.query.cellStyle()` returns `{ background, verticalAlign, textAlign }` for the cell at the cursor.
+
+## Table width, alignment and borders
+
+The "Table" tab sets properties of the whole table:
+
+- **Width**: "Auto width" keeps the column widths you set; "Full width" stretches the table across the text column.
+- **Table alignment**: tables sit on the left by default; "Center" centres a table that is narrower than the text column.
+- **Borders**: "All borders" (the default), "Rows only" (lines between rows, no lines between columns) or "No borders". In the editor a borderless table keeps a dashed guide so you can see the cells; it does not appear on the published page.
+- **Striped rows**: shades every second row. A cell with its own colour keeps it.
+- **Border color**: the colour of the table lines, from a short palette or any colour code. "Default" goes back to the stylesheet colour.
+- **Distribute columns** gives every column the same width. It works once at least one column has a width.
+
+The table carries these values as data attributes and the border colour as a CSS variable:
+
+```html
+<table data-width="full" data-align="center" data-border="rows" data-striped="true" style="--vive-table-border-color: #98a2b3">
+```
+
+The editor stylesheet already draws them. To show the same look on your own pages, add these rules there too:
+
+```css
+table[data-width="full"] { width: 100%; }
+table[data-align="center"] { margin-inline: auto; }
+td, th { border: 1px solid var(--vive-table-border-color, hsl(220 13% 85%)); }
+table[data-border="rows"] :is(td, th) { border-inline-width: 0; }
+table[data-border="none"] :is(td, th) { border-width: 0; }
+table[data-striped="true"] tr:nth-child(even) > td { background-color: hsl(220 14% 95%); }
+```
+
+The [server sanitizer](https://editor.vivepdf.com/en/docs/server-sanitizing/) keeps all of these values. In code, use `setTableWidth('full' | null)`, `setTableAlign('center' | null)`, `setTableBorder('rows' | 'none' | null)`, `setTableStriped(true | false)` and `setTableBorderColor(color | null)`; `editor.query.tableStyle()` returns `{ width, align, border, striped, borderColor }`.
+
+## Right-click menu
+
+Right-clicking a table opens a menu with "Cell", "Row" and "Column" submenus, "Table properties…" (which opens the table panel) and "Delete table". The Cell submenu holds the horizontal and vertical alignment, merge and split; Row and Column hold insert, delete, select and the header toggle, Row also "Make row taller", "Make row shorter" and "Reset row height", and Column also "Distribute columns". From the keyboard, `Shift+F10` or the menu key opens the same menu. See [Toolbar and shortcuts](https://editor.vivepdf.com/en/docs/toolbar-and-shortcuts/) for how the menu works.
 
 ## Merged cells
 
-Drag with the mouse to select several cells, then choose "Merge cells". To undo a merge, click inside the merged cell and choose "Split cell". Merged cells are kept when you save as Word.
+Drag with the mouse to select several cells, then choose "Merge cells" in the table panel or the right-click menu. To undo a merge, click inside the merged cell and choose "Split cell". Merged cells are kept when you save as Word.
 
 ## Header row and column
 
-"Header row" turns the first row into header cells, or back. Header cells are written as `th` in the HTML, so screen readers can announce the column headings. The interface has no button for a header column; use the `editor.commands.toggleHeaderColumn()` command.
+"Header row" turns the first row into header cells, or back; "Header column" does the same for the first column. Header cells are written as `th` in the HTML, so screen readers can announce the row and column headings. In code, use `toggleHeaderRow()` and `toggleHeaderColumn()`.
 
 ## Column widths
 
-With `resizable` on, drag the right edge of a column to change its width. From the keyboard, "Widen column" and "Narrow column" in the table tools change the column at the cursor by 40 pixels. A column cannot be narrower than `cellMinWidth`.
+With `resizable` on, drag the right edge of a column to change its width. From the keyboard, "Widen column" and "Narrow column" in the table panel change the column at the cursor by 40 pixels. A column cannot be narrower than `cellMinWidth`.
 
-A table with set widths carries a `colgroup` and a `width` style per column in the saved HTML. The table itself gets the total width; if some columns have no width, that total is used as a minimum width. Tables without any set width carry no style.
+A table with set widths carries a `colgroup` and a `width` style per column in the saved HTML. The table itself gets the total width; if some columns have no width, or the table is full width, that total is used as a minimum width. Tables without any set width carry no style.
+
+## Row heights
+
+With `resizable` on, point at the bottom edge of a row: a horizontal handle appears. Drag it to make the row taller or shorter, and release the mouse to keep the height; one undo takes it back. Double-click the handle to go back to the automatic height. Near a column edge the column handle wins. From the keyboard, use "Make row taller" and "Make row shorter" in the table panel's Table tab or the Row submenu of the right-click menu. They change the rows at the cursor or the selected rows by 16 pixels; "Reset row height" clears the height.
+
+The height is a minimum height: a row never gets shorter than its content, and it grows when you type more. Heights are between 24 and 2000 pixels and are saved as a style on the row, such as `<tr style="height: 48px">`. The [server sanitizer](https://editor.vivepdf.com/en/docs/server-sanitizing/) keeps them, and Word saves them as an "at least" row height.
+
+## On touch screens
+
+On a phone or tablet, tap a cell: a small grip appears on its right edge and another on its bottom edge. Drag the right grip sideways to set the column width, or the bottom grip up or down to set the row height; lifting your finger keeps the size, and one undo takes it back. For merged cells and selected cells the grips sit on the outer right and bottom edges. The grips only appear after a finger or pen touch, never for a mouse, and they hide while you type or scroll, in read-only mode and with `resizable` off. Swiping elsewhere still scrolls the page, and long-press still selects text. Screen readers skip the grips; the table panel and the right-click menu offer the same actions from the keyboard.
 
 ## Keyboard
 
 - `Tab` moves to the next cell. In the last cell it adds a new row.
 - `Shift+Tab` moves to the previous cell.
 - `Esc` and then `Tab` moves focus out of the table and the editor.
+- `Shift+F10` or the menu key opens the right-click menu for the table.
 
 ## Commands
 
@@ -920,10 +1228,22 @@ A table with set widths carries a `colgroup` and a `width` style per column in t
 | `mergeCells()`, `splitCell()` | Merges or splits cells. |
 | `toggleHeaderRow()`, `toggleHeaderColumn()` | Turns the header row or column on or off. |
 | `resizeColumn(delta)` | Widens or narrows the column at the cursor, in pixels. |
+| `setRowHeight(height)` | Sets the minimum height of the rows at the cursor or in the selection, in pixels; `null` goes back to automatic. |
+| `resizeRow(delta)` | Makes those rows taller or shorter, in pixels, starting from their current height. |
+| `setCellBackground(color)` | Sets or clears (`null`) the background colour of the selected cells. |
+| `setCellVerticalAlign(align)` | Sets the vertical alignment of the selected cells: `'middle'`, `'bottom'` or `null` for top. |
+| `setCellTextAlign(align)` | Sets the horizontal alignment of the selected cells: `'center'`, `'right'`, `'justify'` or `null` for left. |
+| `setTableWidth(width)` | `'full'` stretches the table across the text column; `null` goes back to auto width. |
+| `setTableAlign(align)` | `'center'` centres the table; `null` puts it back on the left. |
+| `setTableBorder(border)` | `'rows'` or `'none'`; `null` goes back to all borders. |
+| `setTableStriped(striped)` | Turns striped rows on (`true`) or off (`false`). |
+| `setTableBorderColor(color)` | Sets or clears (`null`) the border colour. |
+| `selectRow()`, `selectColumn()`, `selectTable()` | Selects the row, column or every cell of the table. |
+| `distributeColumns()` | Gives every column the same width. |
 
-`editor.query.inTable()` returns `true` while the cursor is inside a table. To test a command first, use the `can` form, such as `editor.can.mergeCells()`.
+`editor.query.inTable()` returns `true` while the cursor is inside a table; `cellStyle()` and `tableStyle()` return the cell and table values, or `null` outside a table. `rowHeight()` returns the height of the selected rows, or `null` when they have none or different ones. To test a command first, use the `can` form, such as `editor.can.mergeCells()`.
 
-Tables are also saved to Markdown and Word files; see [Open, save and print](https://editor.vivepdf.com/en/docs/open-save-print/).
+Tables are also saved to Markdown and Word files. Word keeps the cell alignment and colour, row heights, the table width, alignment, borders, border colour and striped rows; see [Open, save and print](https://editor.vivepdf.com/en/docs/open-save-print/).
 
 ## Do column widths survive on the published page?
 
@@ -931,22 +1251,26 @@ Yes. Widths are written into the saved HTML as a colgroup and styles, so the tab
 
 ## Can I put a table inside a table?
 
-No. While the cursor is inside a table, the insert command does nothing; the toolbar's table button opens the table tools instead.
+No. While the cursor is inside a table, the insert command does nothing; the toolbar's table button opens the table panel instead.
 
 ## How do I leave a table with the keyboard?
 
 Press Esc and then Tab. Tab alone moves between cells, so this order moves focus to the next element after the editor.
 
+## Why do borders and striped rows look different on my site?
+
+Width, alignment, borders and striped rows are saved as data attributes on the table, and the editor stylesheet draws them. Add the CSS rules from the "Table width, alignment and borders" section to the pages that show the content.
+
 ---
 
 # Code blocks
 
-> Code blocks with a language picker, the default language list and optional Shiki syntax colouring, including a setup without WebAssembly.
+> Code blocks with a language picker, a Copy button, the default language list and optional Shiki syntax colouring, including a setup without WebAssembly.
 
 URL: https://editor.vivepdf.com/en/docs/code-blocks/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
-`@viveeditor/ext-code-block` adds code blocks with a language picker. Syntax colouring is optional: `CodeHighlight` loads the highlighter you give it only when the page has code, and colours never enter the saved HTML. This page covers the code block, the language list and colouring with Shiki.
+`@viveeditor/ext-code-block` adds code blocks with a language picker and a Copy button. Syntax colouring is optional: `CodeHighlight` loads the highlighter you give it only when the page has code, and colours never enter the saved HTML. This page covers the code block, the language list and colouring with Shiki.
 
 ## Setup
 
@@ -971,6 +1295,8 @@ The one-script build already includes the code block, without a highlighter.
 | `languages` | `DEFAULT_LANGUAGES` | The languages in the picker. |
 | `languageLabel` | `'Language'` | The accessible name of the picker. |
 | `plainTextLabel` | `'Plain text'` | The option name for a block without a language. |
+| `copyLabel` | `'Copy code'` | The text of the Copy button. |
+| `copiedLabel` | `'Copied'` | The text the button shows for a moment after copying; screen readers announce it too. |
 | `tabSize` | `2` | How many spaces `Tab` inserts. |
 
 ## Add a code block
@@ -1006,6 +1332,12 @@ const codeBlock = CodeBlock.configure({
   languages: [...DEFAULT_LANGUAGES, { value: 'dart', label: 'Dart' }],
 })
 ```
+
+## Copy button
+
+Next to the language picker, each block has a Copy button. It copies the code of the block as plain text, without colours, and shows "Copied" for a moment. The button belongs to the editor view only and never enters the saved HTML. The one-script build and the framework components pass Turkish or English labels to match the interface language; with npm, set `copyLabel` and `copiedLabel` yourself.
+
+The code block also appears in the [right-click menu](https://editor.vivepdf.com/en/docs/toolbar-and-shortcuts/) with "Language", "Copy code" and "Delete code block".
 
 ## Keyboard in a code block
 
@@ -1260,19 +1592,29 @@ Yes. Every character in the text counts, spaces included. Images, videos and lin
 > Use the File menu to open Word, Markdown, HTML and text files, save as Word, Markdown or HTML, and print the document.
 
 URL: https://editor.vivepdf.com/en/docs/open-save-print/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 The toolbar has a File menu. It opens `.docx`, `.md`, `.html` and `.txt` files, saves the text as Word, Markdown or HTML, and prints it (choose "Save as PDF" in the print dialog for a PDF). This page covers turning the menu on and off, loading the converters, and what Word and Markdown files keep and drop.
 
 ## The File menu
 
-The menu holds: "Open file…", "Save as Word (.docx)", "Save as Markdown (.md)", "Save as HTML (.html)" and "Print or PDF".
+The menu holds: "Open file…", "Save as Word (.docx)", "Save as Markdown (.md)", "Save as HTML (.html)", "Print or PDF" and "Tidy up document".
 
 - An opened file replaces an empty document. If there is text, the file goes in at the cursor. One undo takes it back.
 - In text files, blank lines separate paragraphs and single line breaks stay as line breaks.
 - Every opened file goes through the same document rules as pasted content, so unknown markup never reaches the output. Sanitize the saved HTML on the server as well.
 - Saved files are named from the `fileName` option ("document" if not set). Characters that file names cannot hold are replaced, and the name is at most 100 characters.
 - Errors appear in a visible notice. Progress messages such as "Opening file…" are announced to screen readers.
+
+## Tidy up document
+
+"Tidy up document" cleans the whole document in one step that a single undo takes back:
+
+- spaces at the start and end of paragraphs and repeated spaces between words are removed; non-breaking spaces typed on purpose stay,
+- line breaks at the end of a paragraph are removed,
+- empty paragraphs at the start and end of the document are removed, and a run of empty paragraphs becomes one; after a table, rule or other block at the very end one empty paragraph stays so you can type below it.
+
+Code blocks are never changed. A notice lists how many spaces, line breaks and empty paragraphs were removed. The item comes from `CleanDocument` in `@viveeditor/ext-format` (part of `formatExtensions`); in code, `editor.query.documentCleanup()` returns the counts without changing anything and `editor.commands.cleanDocument()` applies them.
 
 ## With the one-script build
 
@@ -1332,19 +1674,21 @@ For your own button, call `printDocument(editor, { title, css })` from `@viveedi
 
 Headings, bold, italic, strikethrough, inline code, links, images, bullet, numbered and nested lists, checklists, quotes, rules, fenced code with its language and tables are read and written.
 
-Markdown has no form for text colour, highlight, underline and alignment, so they are left out when saving. Video players are saved as links. Raw HTML inside Markdown is never let through.
+Markdown has no form for text colour, highlight, underline, alignment, font size, indent, image position and table cell colour, so they are left out when saving; the text itself is always kept. Video players are saved as links. Raw HTML inside Markdown is never let through.
 
 ## Word (.docx)
 
 | Kept when opening and saving | Left out |
 | --- | --- |
-| Headings (a Word title opens as a level 1 heading), bold, italic, underline, strikethrough, text colour, highlight, alignment | Comments, footnotes, headers and footers, text boxes, equations |
-| Bullet, numbered and nested lists | Tracked deletions (insertions are kept), hidden text |
-| Links to web and mail addresses | Other links become plain text; field codes keep only their visible text |
-| Tables with merged cells and header rows, quotes, code | Code block language |
-| Images (opening needs your upload function or `allowBase64`) | Without one, images are dropped and the menu says how many |
+| Headings (a Word title opens as a level 1 heading), bold, italic, underline, strikethrough, text colour, highlight, alignment, indent, font size in points, fonts from the editor's list, line spacing | Comments, footnotes, headers and footers, text boxes, equations |
+| Bullet, numbered and nested lists, numbering type (1, a, A, i, I), start number and bullet style | Tracked deletions (insertions are kept), hidden text |
+| Links to web and mail addresses, including links that open in a new tab | Other links become plain text; field codes keep only their visible text |
+| Tables with merged cells and header rows, cell colour and alignment, table width and alignment, borders, border colour and striped rows; quotes, code | Code block language |
+| Images and linked images with their alignment and caption (a Word caption paragraph right after a picture opens as its caption; opening needs your upload function or `allowBase64`) | Without one, images are dropped and the menu says how many |
 
 Checklists are saved as ☐ and ☑ text and video players as links. The saved file uses A4 pages and carries no author.
+
+Font sizes are written in points, and the older relative sizes are turned into points on the way. Line spacing is kept for the four editor values (single, 1.15, 1.5 and double). Each indent level is written as half an inch, Word's own indent step; when opening, a paragraph's left indent goes to the nearest level, up to 8, and list paragraphs keep their indent on the list. A font in a Word file is kept only when it matches an entry of the editor's font list; Arial, Times New Roman and Courier New fall back to `sans-serif`, `serif` and `monospace` when the list has those but not the named font, and other fonts are dropped. If you set your own `fontFamilies` on `FontFamily`, pass the same list when you call `importDocx(file, { fontFamilies })` yourself. A table border colour is read back only when all the visible borders of the table share it.
 
 > **Images saved to Word**
 >
@@ -1385,12 +1729,113 @@ If the document is empty, the file replaces it. If there is text, the file goes 
 
 ---
 
+# Drafts and autosave
+
+> Keep a draft of unsaved text in the browser, offer it back after a reload or crash, and save to your server while the writer pauses.
+
+URL: https://editor.vivepdf.com/en/docs/autosave-and-drafts/
+Last updated: 2026-11-21
+
+Autosave keeps a copy of what the writer types. If the page is reloaded, the browser crashes or the tab is closed before the form is sent, the editor offers the draft back the next time it opens. You can also save to your own server whenever the writer pauses. This page covers the one-script build, the npm setup, server saves and privacy.
+
+## With the one-script build
+
+Add `data-autosave` to the textarea, with a key that is unique to the text being edited:
+
+```html
+<form method="post" action="/posts/42">
+  <label for="body">Article</label>
+  <textarea id="body" name="body" data-editor data-autosave="post-42"></textarea>
+  <button>Publish</button>
+</form>
+```
+
+A second after the writer stops typing, the draft is stored. When the form is sent and nothing cancels the submit, the draft is removed. Use a different key for every record, such as the post id, so drafts of different texts never mix.
+
+## With npm
+
+```ts
+import { createUI } from '@viveeditor/ui'
+
+const ui = createUI(editor, { locale: 'en', autosave: { key: 'post-42' } })
+
+form.addEventListener('submit', () => ui.autosave?.clear())
+```
+
+| Option | What it does |
+| --- | --- |
+| `key` | Required. Up to 200 characters; the draft is stored under `viveeditor:draft:<key>`. |
+| `wait` | Milliseconds to wait after the last change before saving. Default `1000`. |
+| `storage` | `'local'` (default), `'session'` or `false`. |
+| `save` | Your own save function, called after each pause. See below. |
+| `onError` | Receives storage and save errors. |
+
+The draft is also written when the tab is hidden or the page is left, so a quick reload does not lose the last words.
+
+## The draft bar
+
+When a stored draft differs from the content the editor opened with, a bar above the text says so and shows when the draft was saved. "Restore draft" puts the draft into the editor as one undo step; "Delete draft" removes it. A draft that matches the loaded content is never offered, and emptying the text removes the draft.
+
+While autosave is on, the toolbar shows the save state before the word count: "Not saved" while changes wait or after a failed save, "Saving…" while a server save runs, and "Saved". Screen readers hear each change politely. On narrow toolbars only a coloured dot stays visible; the text is still read out.
+
+`ui.autosave` gives you the same controls in code:
+
+| Method | What it does |
+| --- | --- |
+| `draft()` | `{ savedAt }` of the offered draft, or `null`. |
+| `restore()` / `discard()` | Restores or deletes the offered draft. |
+| `clear()` | Removes the stored draft, for example after a successful save. |
+| `flush()` | Saves now instead of waiting. |
+| `status()` | `'idle'`, `'pending'`, `'saving'`, `'saved'` or `'error'`. |
+| `onChange(listener)` | Calls `listener` when the status or the draft changes; returns a function that stops it. |
+
+`createAutosave(editor, options)` from `@viveeditor/ui` gives the same object without the bar, if you build your own interface.
+
+## Saving to your server
+
+```ts
+createUI(editor, {
+  autosave: {
+    key: 'post-42',
+    save: async (editor, { signal }) => {
+      const response = await fetch('/posts/42/draft', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html: editor.getHTML() }),
+        signal,
+      })
+      if (!response.ok) throw new Error('Draft not saved')
+    },
+  },
+})
+```
+
+Saves run one at a time: if the writer keeps typing while a save is running, one more save follows with the latest text. A failed save sets the status to `'error'` and goes to `onError`. While a server save is waiting or running, leaving the page shows the browser's "leave site?" warning. Sanitize the HTML on your server as you would for a normal submit; see [Server sanitizing](https://editor.vivepdf.com/en/docs/server-sanitizing/).
+
+## Privacy
+
+Drafts stay in the writer's browser and are readable by anyone who uses the same browser profile. On shared or public computers, set `storage: 'session'` so the draft is gone when the tab closes, or `storage: false` to keep only your server saves. Do not use autosave for text that must never be stored on the device, such as passwords or health records.
+
+## Where is the draft kept?
+
+In the browser's localStorage under viveeditor:draft:<key>, on the writer's own device. Nothing is sent anywhere unless you add a save function.
+
+## Is a draft safe on a shared computer?
+
+Anyone using the same browser profile can read it. On shared computers, use storage 'session' so the draft goes away when the tab closes, or storage false to keep only server saves.
+
+## Does restoring a draft overwrite the text for good?
+
+No. Restoring is one undo step; Ctrl+Z (⌘+Z on a Mac) brings back the text that was loaded.
+
+---
+
 # Paste from Office
 
 > Clean paste from Word, Google Docs and LibreOffice; fake bullets become real lists, and pasted Markdown text becomes formatted content.
 
 URL: https://editor.vivepdf.com/en/docs/paste-from-office/
-Last updated: 2026-11-01
+Last updated: 2026-11-21
 
 `@viveeditor/ext-office-paste` cleans content pasted from Word, Google Docs and LibreOffice. It turns Word's fake bullets and numbers into real nested lists, keeps Word's title and quote styles and fixes lists that Google Docs nests the wrong way. This page also covers `MarkdownPaste`, which turns Markdown pasted as plain text into formatted content.
 
@@ -1416,6 +1861,10 @@ In content from Word:
 - Word's lists are not real lists but paragraphs with markers. These paragraphs become real, nested bulleted and numbered lists. The list type and start number come from Word's list definition, or from the marker itself.
 - Marker characters are removed everywhere.
 - Word's Title style becomes a level 1 heading, and its Quote style becomes a quote.
+
+From Word and Google Docs:
+
+- A paragraph or heading indented with the margin (not the first-line indent) gets the nearest indent level, one level per 36 pt (half an inch), up to the `Indent` extension's maximum. List paragraphs keep their list nesting instead.
 
 From every source:
 
@@ -1446,6 +1895,16 @@ To run the same cleaning outside paste, the package exports three functions:
 | `cleanOffice(html)` | `{ html, source, droppedImages }` |
 | `cleanOfficeHtml(html)` | Only the cleaned HTML |
 
+## Paste options
+
+After a formatted paste, a small clipboard button appears next to the cursor. It offers three ways to paste the same clipboard again:
+
+- **Keep formatting**: the paste as it came in (after the clean-up above).
+- **Keep only headings, lists and links**: headings, lists, tables and links stay; bold, italic, colours and other character formatting go.
+- **Text only**: plain text, one paragraph per line, in the style of the text around the cursor.
+
+`Ctrl` pressed and released on its own opens the menu from the keyboard, on Mac as well; `Esc` hides the button, and typing anything removes it. Switching runs the clipboard through the same clean-up again, so nothing reaches the document that a normal paste would not let through. The button comes from `PasteOptions` in `@viveeditor/ext-format` (part of `formatExtensions`); in code, `editor.query.lastPaste()` tells whether there is a paste to switch and `editor.commands.pasteAs('keep' | 'clean' | 'plain')` switches it.
+
 ## Markdown paste
 
 `MarkdownPaste` from `@viveeditor/markdown/paste` turns Markdown pasted as plain text into formatted content. The converter loads only when needed:
@@ -1460,7 +1919,8 @@ It converts only when:
 
 - the clipboard holds plain text and no HTML,
 - the text looks like Markdown: it has a heading, fenced code, a quote, a table, bold text, a link, a checklist item or at least two list lines,
-- the cursor is not in a code block.
+- the cursor is not in a code block,
+- the paste is not a plain-text paste (`Ctrl`/`⌘+Shift+V`), which always keeps the text as typed.
 
 If the converter fails to load, the text is pasted as plain text. Text longer than one million characters is not converted. Raw HTML inside Markdown is never let through. To check in advance whether text would be converted, use `looksLikeMarkdown(text)` from the same package.
 
@@ -1477,6 +1937,499 @@ Yes. The Office paste extension is loaded by default in the one-script build, an
 ## When does Markdown paste kick in?
 
 Only when the clipboard has no HTML and the plain text looks like Markdown. Text pasted inside a code block is never converted.
+
+---
+
+# Comments
+
+> Let writers comment on a selection, reply, resolve threads and keep the comments when saving as Word, with the thread data stored next to the HTML.
+
+URL: https://editor.vivepdf.com/en/docs/comments/
+Last updated: 2026-11-29
+
+Writers select some text, add a comment and discuss it in a panel next to the text. Other people reply, and a thread is marked resolved when it is done. On phones the panel opens as a sheet from the bottom of the screen.
+
+Comments are part of the one-script build. With npm you add the extension and the panel yourself.
+
+## Using comments
+
+- Select text and press the comment button above the selection, or press `Ctrl+Alt+M` (`⌘+⌥+M` on a Mac).
+- The comments tool on the toolbar opens the panel. The number on it counts open threads.
+- In the panel you can reply, edit or delete your own comments, resolve a thread and open it again.
+- Placing the cursor in commented text highlights its thread.
+- Comments can overlap and can stretch across paragraphs.
+- In a read-only editor the toolbar keeps only the comments tool, so readers can open the panel and read the threads.
+
+## One-script build
+
+Add a hidden field for the thread data and point the textarea at it with `data-threads`. `data-user-id` and `data-user-name` name the person who is writing:
+
+```html
+<form method="post">
+  <textarea name="body" data-editor data-threads="body-threads"
+    data-user-id="42" data-user-name="Ayşe Yılmaz">…</textarea>
+  <input type="hidden" name="threads" id="body-threads" value="[]">
+</form>
+```
+
+- The panel loads from `viveeditor.review.iife.js` the first time it is needed. Like the other add-ons, it is checked against a `sha384` fingerprint.
+- Every change is written to the hidden field as JSON, so the form sends the HTML and the threads together.
+- Without both user attributes the panel is read-only.
+- If the field holds broken JSON, the editor starts with no threads. Resetting the form brings back the threads the page loaded with.
+- If the add-on cannot load, the editor keeps working without the panel.
+
+## With npm
+
+1. Install the packages: `npm install @viveeditor/ext-comments @viveeditor/ui @viveeditor/core`.
+2. Add `Comments` to the extensions and import its stylesheet.
+3. Create a thread store and add `commentsPanel()` to the `plugins` of `createUI`.
+
+```ts
+import { Editor } from '@viveeditor/core'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { Comments } from '@viveeditor/ext-comments'
+import { createThreadStore } from '@viveeditor/ext-comments/threads'
+import { createUI } from '@viveeditor/ui'
+import { commentsPanel } from '@viveeditor/ui/review'
+import '@viveeditor/ext-comments/style.css'
+
+const threads = createThreadStore(savedThreads)
+const editor = await Editor.create(document.querySelector('#editor'), {
+  extensions: [...basicExtensions, Comments],
+  content: savedHtml,
+})
+
+createUI(editor, {
+  plugins: [commentsPanel({ threads, user: { id: '42', name: 'Ayşe Yılmaz' } })],
+})
+
+threads.subscribe(() => save({ html: editor.getHTML(), threads: threads.toJSON() }))
+```
+
+- `user` can also be a function, for apps where the signed-in person changes. `null` makes the panel read-only.
+- `threads.load(value)` replaces every thread, for example after loading another document.
+- `threads.apply(action)` changes threads from your own code and returns `false` for an action it refuses.
+
+## What is stored
+
+The HTML marks the commented text:
+
+```html
+<p>The <span data-vive-comment="V1StGXR8_Z5jdHi6B-myT">launch date</span> is fixed.</p>
+```
+
+The threads are a JSON list kept next to the HTML:
+
+```json
+[{
+  "id": "V1StGXR8_Z5jdHi6B-myT",
+  "resolved": false,
+  "comments": [{
+    "id": "q2Hk9…",
+    "author": { "id": "42", "name": "Ayşe Yılmaz" },
+    "body": "Is this confirmed?",
+    "created": "2026-11-23T10:00:00.000Z"
+  }]
+}]
+```
+
+Comment bodies are plain text, up to 5,000 characters. A document holds up to 1,000 threads with up to 200 comments each. Ids are 1 to 64 letters, digits, `-` or `_`. Thread data that breaks these rules is dropped when it is loaded.
+
+Copying commented text and pasting it elsewhere does not copy the comment. Saving as Markdown writes the text without comments.
+
+## On the server
+
+- [The server sanitizer](https://editor.vivepdf.com/en/docs/server-sanitizing/) removes comment anchors by default. Use `comments: 'keep'` when you clean HTML that will be edited again, and the default when you publish.
+- Clean the thread JSON too: `cleanThreads` from `@viveeditor/ext-comments/threads` in Node, `Viveeditor\Sanitizer\Threads::clean()` or `Threads::cleanJson()` in PHP. Both apply the same rules. `Threads::cleanJson()` throws a `SanitizeException` (`INVALID_JSON`) for JSON it cannot read instead of saving an empty list, so a broken request never wipes the stored comments.
+- In Laravel, the editor component takes the threads and the user, and the `ViveThreads` cast stores clean JSON. See [Laravel](https://editor.vivepdf.com/en/docs/laravel/).
+
+> **Who may change comments**
+>
+> Only editing and deleting another person's comment is blocked in the panel, and only in the browser. Anyone who can save the document can send any thread data, including comments under other names. Decide on your server who may save a document. If authors must be trusted, merge the incoming threads into the stored ones with `reconcileThreads` (Node) or `Threads::reconcile()` (PHP) when saving.
+
+```ts
+import { reconcileThreads } from '@viveeditor/ext-comments/threads'
+
+const threads = reconcileThreads(storedThreads, request.body.threads, {
+  user: { id: session.userId, name: session.userName },
+  moderator: session.isModerator,
+})
+```
+
+```php
+use Viveeditor\Sanitizer\Threads;
+
+$threads = Threads::reconcile($storedThreads, $request->input('threads', '[]'), [
+    'user' => ['id' => $user->id, 'name' => $user->name],
+    'moderator' => $user->isModerator(),
+]);
+```
+
+Both clean the two lists first and apply the same rules:
+
+- A new comment gets the saving person as `author` and the server time as `created`, whatever the browser sent.
+- An existing comment keeps its stored `author` and `created`. A changed text is accepted only from its author or a moderator and gets the server time as `edited`; otherwise the stored text stays.
+- A comment missing from the incoming list is deleted only when its author or a moderator saves; otherwise it comes back. A thread that disappears keeps the comments of other people.
+- Anyone who may save can resolve or reopen a thread.
+- The result follows the order of the incoming list, with threads that came back at the end. Stored threads count first toward the 1,000-thread limit.
+- `now` sets the time used for new and edited comments (default: the current time). A missing or invalid user throws.
+
+- Use an id that means nothing outside your app for `author.id`, never an e-mail address: everyone who can open the document receives the threads.
+- Store threads per document. A thread id is unique only inside its own document.
+- Thread JSON larger than 2 MB is refused by the PHP cleaner, so limit the field size in your validation as well.
+- Show published HTML through the sanitizer's default, or `@viveHtml` in Laravel, so readers do not see which text was commented on.
+
+## Word files
+
+With the File menu and the comments panel together:
+
+- **Save as Word** writes each thread as a Word comment, with its replies and the resolved state. Threads whose text was deleted are left out.
+- **Open** a Word file and its comments arrive in the panel with their authors, dates, replies and resolved state, and a small Word badge next to the author so they are not mistaken for people on your site. The threads already in the panel stay.
+
+Without the comments panel, opening a Word file leaves its comments out. With npm, `exportDocx(editor, { threads })` and the `threads` field of `importDocx` do the same.
+
+## Related pages
+
+- [Open, save and print](https://editor.vivepdf.com/en/docs/open-save-print/)
+- [Server sanitizing](https://editor.vivepdf.com/en/docs/server-sanitizing/)
+- [Laravel](https://editor.vivepdf.com/en/docs/laravel/)
+- [Real-time collaboration](https://editor.vivepdf.com/en/docs/collaboration/)
+
+## Are the comments stored inside the HTML?
+
+Only the place each comment refers to is stored in the HTML, as a span with the comment id. The comment text, authors and replies are stored separately as JSON.
+
+## Can a writer change someone else's comment?
+
+The panel lets people edit and delete only their own comments, but that is a rule in the browser. Anyone who can save the document can send different thread data, so decide on your server who may save it, and merge what they send with `reconcileThreads` or `Threads::reconcile()`.
+
+## Do readers see the comments on the published page?
+
+No. The server sanitizer removes comment anchors by default, so published pages show plain text.
+
+---
+
+# Track changes
+
+> Let writers suggest edits instead of changing the text, then accept or reject each suggestion, with the suggestions kept when saving and in Word files.
+
+URL: https://editor.vivepdf.com/en/docs/track-changes/
+Last updated: 2026-11-26
+
+In suggestion mode, typing does not change the text. New text is shown as an insertion and deleted text stays visible, crossed out, until someone accepts or rejects it. Each suggestion keeps its author and time.
+
+Track changes is part of the one-script build. With npm you add the extension and the review panel yourself.
+
+## Using suggestion mode
+
+- Press **Suggest changes** on the toolbar to turn suggestion mode on or off. The button shows when it is on.
+- Type, delete or press `Enter` as usual. Insertions are underlined in the author's colour and deletions are crossed out. A new or removed paragraph break shows a ¶ mark.
+- Deleting text you suggested yourself removes it for real, so you can fix your own typos.
+- Formatting, lists, tables, images and Markdown shortcuts are turned off while suggesting. Trying one shows a short message instead.
+- The **Suggestions** tab of the review panel lists every suggestion with its author and time. Accept or reject one, or all of them at once. Each one is a single undo step.
+- Placing the cursor in a suggestion highlights its card in the panel.
+
+## One-script build
+
+Add `data-suggest` to the textarea, together with the person who is writing:
+
+```html
+<textarea name="body" data-editor data-suggest
+  data-user-id="42" data-user-name="Ayşe Yılmaz">…</textarea>
+```
+
+- `data-suggest` (or `data-suggest="on"`) starts the editor in suggestion mode. The writer can still turn it off.
+- `data-suggest="locked"` keeps suggestion mode on and hides accept and reject. Use it for people who may only suggest. Any value other than `on` and `off` (including a typo) also locks, so a mistake never gives a reviewer accept and reject.
+- Without both user attributes nobody can suggest. A locked editor without a user does not accept text changes at all.
+- Suggestions in the saved HTML are always loaded and shown, with or without `data-suggest`.
+
+## With npm
+
+1. Install the packages: `npm install @viveeditor/ext-track-changes @viveeditor/ui @viveeditor/core`.
+2. Add `TrackChanges` to the extensions and import its stylesheet.
+3. Add `commentsPanel()` to the `plugins` of `createUI`. It shows the suggestions tab when the extension is present.
+
+```ts
+import { Editor } from '@viveeditor/core'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { TrackChanges } from '@viveeditor/ext-track-changes'
+import { createUI } from '@viveeditor/ui'
+import { commentsPanel } from '@viveeditor/ui/review'
+import '@viveeditor/ext-track-changes/style.css'
+
+const user = { id: '42', name: 'Ayşe Yılmaz' }
+const editor = await Editor.create(document.querySelector('#editor'), {
+  extensions: [...basicExtensions, TrackChanges.configure({ user, suggesting: true })],
+  content: savedHtml,
+})
+
+createUI(editor, { plugins: [commentsPanel({ user })] })
+```
+
+- Options: `user`, `suggesting` (start in suggestion mode), `locked` (suggestion mode stays on, accept and reject are refused) and `types` (blocks that can hold a paragraph-break suggestion, by default paragraphs and headings).
+- Commands: `setSuggesting(on)`, `toggleSuggesting()`, `setChangeAuthor(user)`, `acceptChange(id)`, `rejectChange(id)`, `acceptAllChanges()`, `rejectAllChanges()`, `commitSuggestions()` (marks text still being typed with an input method at once; the drop-in calls it before the form is sent).
+- Queries: `isSuggesting()`, `changes()` (every suggestion with its kind, author, time and text), `changesAt()` (the ones under the cursor), `suggestionRefusals()`.
+
+## What is stored
+
+Suggestions are part of the HTML:
+
+```html
+<p>The launch is <del data-vive-change="k3Jd…" data-author="42" data-name="Ayşe Yılmaz"
+  data-time="2026-11-26T09:00:00.000Z">Monday</del><ins data-vive-change="k3Jd…"
+  data-author="42" data-name="Ayşe Yılmaz" data-time="2026-11-26T09:00:00.000Z">Tuesday</ins>.</p>
+<p data-vive-break="insert" data-vive-change="p8Qa…" data-author="42"
+  data-name="Ayşe Yılmaz" data-time="2026-11-26T09:01:00.000Z">A new paragraph.</p>
+```
+
+- `data-author` is the user id and `data-name` the name shown in the panel. Ids are 1 to 64 letters, digits, `-` or `_`; author ids up to 128 characters and names up to 100. Suggestions that break these rules are dropped when the HTML is loaded.
+- `data-vive-break` on a paragraph means the break before it was suggested (`insert`) or suggested for removal (`delete`).
+- A plain `<del>` without `data-vive-change` is ordinary strikethrough.
+- Copying text with suggestions and pasting it elsewhere pastes the text without the suggestions. Saving as Markdown writes only the approved text.
+
+## On the server
+
+- [The server sanitizer](https://editor.vivepdf.com/en/docs/server-sanitizing/) shows only approved text by default (`suggestions: 'reject'`). Use `'keep'` when you clean HTML that will be edited again, and `'accept'` to preview the text as if every suggestion were accepted.
+- In Laravel, the `ViveHtml` cast keeps suggestions and `@viveHtml` shows approved text. The editor component takes a `suggest` prop. See [Laravel](https://editor.vivepdf.com/en/docs/laravel/).
+
+> **Who may accept suggestions**
+>
+> The locked mode hides accept and reject in the browser only. Anyone who can save the document can send any HTML, with suggestions accepted, removed or written under other names. Decide on your server who may save a document, and keep a version history if authorship matters.
+
+- Use an id that means nothing outside your app for `data-author`, never an e-mail address: everyone who can open the document sees it.
+
+## Word files
+
+With the File menu:
+
+- **Save as Word** writes suggestions as Word tracked changes, with their authors and times.
+- **Open** a Word file with tracked changes and they arrive as suggestions when the editor has track changes; otherwise they are accepted. Authors from Word are marked so they are not mistaken for people on your site.
+
+With npm, `importDocx(file, { trackedChanges: 'keep' })` keeps them and the default `'accept'` accepts them.
+
+## Related pages
+
+- [Comments](https://editor.vivepdf.com/en/docs/comments/)
+- [Server sanitizing](https://editor.vivepdf.com/en/docs/server-sanitizing/)
+- [Laravel](https://editor.vivepdf.com/en/docs/laravel/)
+- [Real-time collaboration](https://editor.vivepdf.com/en/docs/collaboration/)
+
+## Do readers see pending suggestions on the published page?
+
+No. The server sanitizer shows only approved text by default, so suggested insertions are left out and suggested deletions stay as plain text until someone accepts them.
+
+## Can I suggest formatting changes, such as bold or a list?
+
+Not in this version. Suggestion mode tracks typed text, deleted text and paragraph breaks. Formatting and structure changes are turned off while it is on, and the editor says so.
+
+## Can a reviewer accept their own suggestions?
+
+Anyone who is not locked can accept or reject any suggestion. Use the locked mode for people who may only suggest, and check on your server who may save the document.
+
+---
+
+# Real-time collaboration
+
+> Several people edit one document at once, see each other's cursors and share comments and suggestions through a collaboration server you host.
+
+URL: https://editor.vivepdf.com/en/docs/collaboration/
+Last updated: 2026-11-29
+
+Several people edit the same document at the same time. Everyone sees the others' cursors and names, a button in the toolbar shows who is in the document, and comments and suggestions are shared as they are written. Undo and redo only touch your own changes.
+
+Collaboration needs three parts:
+
+- **The editor** in the browser, with `@viveeditor/collab`. It is in the one-script build as an add-on.
+- **The collaboration server** `@viveeditor/collab-server`, a WebSocket server on Node 22.12 or newer that you run yourself, behind TLS.
+- **Your application**, which signs a short-lived token for each person and document and stores the documents through two hooks.
+
+## One-script build
+
+Point the textarea at the document and at a token address on your own site:
+
+```html
+<textarea name="body" data-editor
+  data-collab-document="report-2026"
+  data-collab-token-url="/collab-token"
+  data-threads="body-threads">…</textarea>
+<input type="hidden" id="body-threads" value="[]">
+```
+
+- `data-collab-document` names the shared document. `data-collab-token-url` must be on the same origin as the page.
+- The editor asks the token address with `POST` and the JSON body `{ "document": "report-2026" }`, sending the page's cookies. Answer with `Content-Type: application/json` and `{ "url": "wss://collab.example.com/collab", "token": "…" }`. The editor connects only to the `url` your answer names, never to an address taken from the page, and a renewal that names another server is refused.
+- Answer `401` or `403` when the person may not open the document; the editor then stops asking.
+- The add-on `viveeditor.collab.iife.js` loads only on pages with these attributes and is checked against a `sha384` fingerprint, like the other add-ons.
+- With `data-threads` the comments panel is shared through the server. The hidden field is not written, so a form post cannot change comments past the server's checks.
+- Suggestions are written under the signed-in person, autosave and local drafts are off, and resetting the form does not replace the shared text.
+- The textarea's text fills a document only when the server has never stored it; after that the server's copy wins.
+- If an attribute is missing, the token address is on another origin, the answer is invalid or the add-on cannot load, the editor stays read-only and writes the reason to the console.
+
+The server must build the same schema as the one-script editor: pass `classicExtensions` from `viveeditor` as its `extensions`.
+
+## With npm
+
+1. Install the packages: `npm install @viveeditor/collab @viveeditor/core @viveeditor/ui`.
+2. Create the provider and, for shared comments, the thread store, before the editor.
+3. Add `Collaboration` to the extensions and the people button and comments panel to the plugins.
+
+```ts
+import { Collaboration, createCollabProvider, followCollabUser } from '@viveeditor/collab'
+import { createSharedThreads } from '@viveeditor/collab/threads'
+import { createUI } from '@viveeditor/ui'
+import { collabPresence } from '@viveeditor/ui/collab'
+import { commentsPanel } from '@viveeditor/ui/review'
+import { classicPreset, Editor } from 'viveeditor'
+import 'viveeditor/style.css'
+
+const provider = createCollabProvider({
+  url: 'wss://collab.example.com/collab',
+  document: 'report-2026',
+  getToken: () => askToken('report-2026'),
+})
+const threads = createSharedThreads(provider)
+
+const editor = await Editor.create(document.querySelector('#editor'), {
+  extensions: [...classicPreset('en'), Collaboration.configure({ provider })],
+})
+const stopFollowing = followCollabUser(editor, provider)
+
+const ui = createUI(editor, {
+  plugins: [
+    collabPresence({ provider }),
+    commentsPanel({ threads, user: () => threads.author }),
+  ],
+})
+```
+
+- `getToken` returns a fresh token string from your token endpoint (`askToken` above is your own function). The provider calls it before every sign-in and before the old token runs out. Throw an error with `denied: true` (for example after a `401` or `403`) to stop at once; after five failed calls in a row the provider stops as well.
+- Addresses must use `wss://`; `ws://` is accepted for `localhost` only.
+- `followCollabUser` writes suggestions under the signed-in person. Call the function it returns, then `ui.destroy()`, `editor.destroy()`, `threads.destroy()` and `provider.destroy()` when the page leaves the document.
+- Without the full `viveeditor` package, import `@viveeditor/collab/style.css` for the cursors.
+- `Collaboration.configure({ provider, cursors: false })` hides other people's cursors.
+- `provider.on('status', ({ status }) => …)` reports `connecting`, `connected`, `offline`, `too-large`, `refused` (the server did not accept a change and closed the connection; reload to continue), `diverged`, `denied` and `reset`, and `provider.on('access', ({ access, moderator }) => …)` reports access changes. The people button already shows both.
+- `too-large` means the last change is larger than the server takes, or the document is full. The change stays only on this device while the connection stays open and others' changes keep arriving. It is sent once it fits again, for example after undoing it; the people button offers **Try again** and the page asks before closing. It is lost if the tab closes anyway, unless the offline copy is on.
+- `diverged` means the server refused this browser's own copy right after connecting, usually because the server lost changes the copy is built on (for example after a backup was restored with the old epoch). The browser stops reconnecting and the people button tells the writer to copy their text. `provider.localDocument` then holds that copy as ProseMirror JSON (`null` in every other state), so the app can offer it, for example with `editor.setContent(provider.localDocument)` in a separate, unshared editor or as a download, before the page is reloaded.
+
+### Offline copy
+
+`offline: { userId }` keeps a copy of the document in the browser's IndexedDB, so it opens without a network and changes made offline are sent later:
+
+```ts
+createCollabProvider({ url, document, getToken, offline: { userId: session.userId } })
+```
+
+The copy is kept per person and document and is wiped when another person signs in, when the server replaces the document or when the token address refuses access. Copies of other documents stay in the browser until that person opens them again or you call `clearAllOfflineData()`, so call it when someone signs out on a shared computer.
+
+## React, Vue, Svelte and Angular
+
+The framework components take the same extensions and plugins. They read `extensions` and `ui` once, when the editor starts, so create the provider first and start a new component when the document changes (for example with `key={documentId}` in React). `value`, `v-model`, `bind:value` and form values never replace the shared text; only the starting value of a new document is used. See [Frameworks](https://editor.vivepdf.com/en/docs/frameworks/#collaboration).
+
+## The server
+
+```sh
+npm install @viveeditor/collab-server viveeditor
+```
+
+```js
+import { createServer } from 'node:http'
+import { createCollabServer } from '@viveeditor/collab-server'
+import { classicExtensions } from 'viveeditor'
+
+const collab = createCollabServer({
+  origins: ['https://app.example.com'],
+  extensions: classicExtensions,
+  async authenticate({ token, document }) {
+    const session = await verifyToken(token, document)
+    if (!session) return null
+    return {
+      access: session.canWrite ? 'write' : 'read',
+      user: { id: session.userId, name: session.name, color: '#1d4ed8' },
+      expiresAt: session.expiresAt,
+      moderator: session.isModerator,
+    }
+  },
+  load: (document) => database.loadDocument(document),
+  store: (document, stored) => database.saveDocument(document, stored),
+  loadThreads: (document) => database.loadThreads(document),
+  storeThreads: (document, threads) => database.saveThreads(document, threads),
+})
+
+const server = createServer()
+server.on('upgrade', (request, socket, head) => collab.handleUpgrade(request, socket, head))
+server.listen(1234, '127.0.0.1')
+```
+
+- `extensions` must be the list the editor uses. A browser with a different schema is refused.
+- `origins` lists the page origins that may connect, matched exactly.
+- `authenticate` checks the token and returns a grant, or `null` to refuse. The grant runs out at `expiresAt`, at most one hour ahead, and the browser renews it with a new token. A renewed token never raises access or gives moderator rights.
+- `load` returns `{ state, epoch, owners }` or `null` for a new document, and `store` receives the same shape; store it as you got it. Changes are stored two seconds after the last edit, at most every 30 seconds while people keep typing, when the last person leaves and on `close()`.
+- After restoring a backup, return a new `epoch` with it. Browsers that had the document open drop their local copy and load the restored one cleanly; with the old epoch, a browser holding changes the backup does not have ends in `diverged`.
+- `loadThreads` and `storeThreads` share comments. Without them, the comments panel cannot save in a shared document.
+- Run one process per document. Two processes serving the same document would each keep their own copy.
+- Put the server behind a TLS proxy so browsers connect with `wss://`. Behind a proxy, pass `address` so the per-address limits see the real client.
+- Pass `workers: { module: new URL('./schema.js', import.meta.url) }` to check changes in worker threads, so one large change does not hold up other documents. The module exports the same list as `extensions` (`export const extensions = [...]`). If a worker stops, its documents reconnect and load again from storage. Each worker may use at most `memory` megabytes of heap (default 4096), so a worker that runs out stops alone instead of the whole process.
+
+The repository has a runnable example server in [`packages/collab-server/example`](https://github.com/mtvrkan/viveeditor/tree/main/packages/collab-server/example) with signed tokens, revocation and in-memory storage. Its README lists every setting.
+
+## Tokens
+
+Your application serves tokens from an endpoint of its own:
+
+- Sign a token per person and document that lives five minutes at most, names the document, the person and the collaboration server (the audience), and is compared in constant time.
+- Decide the document, the access and moderator rights on the server, from your own permission records for the signed-in person. Never take them from the request.
+- Accept only `POST` from your own pages: check `Origin` or `Sec-Fetch-Site: same-origin`, or require a CSRF token, and use `SameSite=Lax` or `Strict` session cookies. Send no CORS headers, and refuse a request whose `Content-Type` is not `application/json`.
+- Answer with `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`, and never redirect.
+
+## Who may do what
+
+- **Writers** edit the text, add suggestions and comment.
+- **Readers** see the text, the cursors and the comments, but cannot change anything. The server refuses their changes, and the editor stays read-only for them. Their toolbar keeps only the people button, the comments tool and the word count.
+- **Moderators** (`moderator: true` in the grant) may also change and delete other people's comments. Everyone else changes only their own.
+- `collab.setAccess({ document, userId }, 'read' | 'write', { moderator })` changes access at once; leave out `document` for every document of that person, or `userId` for everyone in a document. `collab.revoke({ document, userId })` closes the matching connections. Also stop accepting their tokens in your own system, or they can sign in again.
+- `canResolve` decides who may resolve or reopen a comment thread. By default every writer may.
+
+The server writes every comment under the signed-in person and its own time, whatever the browser sends. A suggestion must carry the signed-in person; its time comes from the writer's device and may be at most ten minutes ahead of the server clock (`clockSkew`), while earlier times are kept because changes made offline arrive later. Use ids that mean nothing outside your app for `user.id`, never e-mail addresses: everyone in the document receives them with comments and suggestions.
+
+## What the server checks
+
+- Every change a writer sends is checked against the editor schema before it is applied: only elements, attributes and marks the schema knows, values that pass its validators, content where the schema allows it, children of new elements in the order the schema asks for, attributes without a default that stay on their element, limited depth and size. The depth limit is 32 levels by default, the same limit the editor keeps while you write (15 list levels at the top of the document), so a writer is never disconnected for indenting; if you lower `limits.depth`, writers can reach it. A change that fails is not applied and the writer is disconnected. A whole document's content rules are checked before each store; a document that breaks them is still stored and reported through `onEvent`.
+- A suggestion must carry the writer's own name. Someone else's suggestion can only be moved, never rewritten or turned into another kind of suggestion, and text typed inside it is written as the typist's own. The order of moved text is checked within each paragraph: text moved out of someone else's suggestion may come back spread over several paragraphs in another order between them, and one of their changed paragraphs may come back split into several paragraphs that each carry their change. Undoing the deletion of someone else's suggestion brings their text back as new text under their name, so the server refuses that change like any other forged suggestion; ask the author to restore it, or reject the deletion instead.
+- A cursor id belongs to the first person who writes with it; nobody else can write or show a cursor under it. The record is stored with the document, so it holds after a reload.
+- Connections, messages, cursor updates, comments, documents open per person (5), document size and the number of items in a document have limits. Each one has a default in `DEFAULT_LIMITS` and can be changed through `limits`.
+- One change may be as large as a whole document (10 MB by default), so a large Word file can be opened or pasted at once. Your proxy must let WebSocket messages of that size through.
+- An open document takes six to nine times its stored size in server memory. Lower `rooms` and `documentSize` to fit your machine; the README of the server package has the figures.
+- Each person may ask for at most 40 MB of document state a minute (`outgoingBytes`).
+- The schema check compares element, mark and attribute names and the `configure()` options that change what a document may hold, and each attribute's validator name, but not the validator functions themselves. A custom extension whose validator depends on its options should return those options from `schemaOptions`. Give the server exactly the same extensions and options as the editor.
+- `onEvent` receives sign-ins, refusals, closes and failures for your logs, without tokens or document content.
+
+## Saving and publishing
+
+The collaboration server keeps the shared copy through `store`; it is the copy the editor opens next time. For your own pages, save HTML as you do without collaboration: the one-script form still posts the current HTML under the textarea's name, and with npm you send `editor.getHTML()`. Check on your server that the person may save the document, and clean the HTML with [the server sanitizer](https://editor.vivepdf.com/en/docs/server-sanitizing/) before you publish it. Its defaults remove comment anchors and pending suggestions.
+
+The File menu still saves and opens Word and Markdown files. In a shared document, opening a file asks first, because its content is inserted at the cursor for everyone.
+
+## Related pages
+
+- [Comments](https://editor.vivepdf.com/en/docs/comments/)
+- [Track changes](https://editor.vivepdf.com/en/docs/track-changes/)
+- [Frameworks](https://editor.vivepdf.com/en/docs/frameworks/)
+- [Security and CSP](https://editor.vivepdf.com/en/docs/security-and-csp/)
+
+## Do I need a paid service or a third-party server?
+
+No. `@viveeditor/collab-server` is a Node package you run on your own server. The documents, comments and names stay on it and in your database.
+
+## Does the editor still work without the collaboration server?
+
+Yes. Collaboration is optional. Without it the editor works as a normal form field. If a shared editor cannot reach the server, it waits read-only and connects again on its own.
+
+## Who decides who may write?
+
+Your application. It signs a short-lived token for each person and document, and the server gives read or write access from it. Readers get an editor they cannot change, even through commands.
+
+## Can people keep typing when the connection drops?
+
+Writers keep editing while offline, and their changes are sent when the connection comes back. They are lost if the tab closes first, unless you turn on the offline copy.
 
 ---
 
@@ -1583,10 +2536,10 @@ No. The label is whatever the writer's browser sent. Look the id up in your own 
 
 # Emoji
 
-> Add an emoji picker that opens on a colon, with a compact English emoji list that loads only on first use.
+> Add an emoji picker that opens on a colon, with compact English and Turkish emoji lists that load only on first use.
 
 URL: https://editor.vivepdf.com/en/docs/emoji/
-Last updated: 2026-11-01
+Last updated: 2026-11-29
 
 The emoji menu lets a writer type `:` and two letters, then pick an emoji by name or keyword. The emoji goes into the text as an ordinary character, so the stored HTML needs no extra element and the menu needs no editor extension.
 
@@ -1612,11 +2565,21 @@ createUI(editor, {
 - The menu opens when the writer types `:` at the start of a line or after a space, followed by at least two letters or digits.
 - It searches names and keywords. An exact name comes first, then names that start with the typed text, then keyword matches.
 - It shows at most 8 results. `Enter` or `Tab` inserts the emoji and `Esc` closes the menu.
+- Search ignores case and accents, with Turkish casing: `istanbul`, `İSTANBUL` and `ıstanbul` find the same emoji, and `gulen` finds `gülen`.
 - The list loads once, on first use. If loading fails, the next attempt tries again.
 
 ## The data package
 
-`@viveeditor/emoji-data/en` is a compact English list of about 39 KB. It is generated from [emojibase-data](https://www.npmjs.com/package/emojibase-data) 18.0.0 and only English names are available.
+`@viveeditor/emoji-data/en` is a compact English list of about 39 KB. It is generated from [emojibase-data](https://www.npmjs.com/package/emojibase-data) 18.0.0.
+
+`@viveeditor/emoji-data/tr` adds Turkish names and keywords (about 33 KB). It is generated from the Unicode CLDR annotations 49.0.0, licensed under the Unicode License v3 (see the package's `NOTICE`). Pass it in `locales`: when the editor's `locale` is `tr`, the menu loads it together with the English list, shows the Turkish name and finds both Turkish and English words. In English editors it is never downloaded.
+
+```ts
+emojiMenu({
+  load: () => import('@viveeditor/emoji-data/en'),
+  locales: { tr: () => import('@viveeditor/emoji-data/tr') },
+})
+```
 
 Each row has three parts: the emoji, its name and its keywords. The menu checks the list when it loads. It refuses a list with more than 5,000 rows, or a row in another shape, and an emoji longer than 16 code points.
 
@@ -2074,17 +3037,19 @@ No. The answer is shown first, and nothing is applied until the writer chooses R
 > Clean posted HTML on your server with @viveeditor/sanitize for Node or viveeditor/sanitizer for PHP 8.4+, on save and on print.
 
 URL: https://editor.vivepdf.com/en/docs/server-sanitizing/
-Last updated: 2026-11-01
+Last updated: 2026-11-26
 
 The editor only produces a known set of HTML, but anyone can post any HTML to your server. Clean it there before you store or show it. `@viveeditor/sanitize` for Node and `viveeditor/sanitizer` for PHP 8.4+ keep exactly what the editor produces and remove everything else. They share one allowlist and one test corpus and give the same output.
 
 ## Install
 
-For Node.js 20.19 or newer:
+For Node.js 22.12 or newer:
 
 ```sh
 npm install @viveeditor/sanitize
 ```
+
+The package is an ES module. Load it with `import`, or with `require('@viveeditor/sanitize')` from CommonJS code.
 
 For PHP 8.4 or newer, with the `dom` and `mbstring` extensions and no other dependencies:
 
@@ -2117,7 +3082,11 @@ Every element and attribute is rebuilt with a full HTML5 parser (`parse5` in Nod
 | `embeds` | `false` | Keeps video and audio embeds. Players are rebuilt from the provider and id, never copied. |
 | `allowBase64` | `false` | Allows images stored as `data:` addresses (PNG, JPEG, GIF, WebP, AVIF). |
 | `allowRelativeImages` | `false` | Allows relative image addresses. |
+| `fontFamilies` | 8 common families | Replaces the list of font families that may appear on `span`. Each entry is a comma-separated family list of plain names, such as `Inter, sans-serif` or `'Fira Code', monospace`; an entry with anything else throws an error when the sanitizer starts. The default is `serif`, `sans-serif`, `monospace`, `Arial, Helvetica, sans-serif`, `Georgia, serif`, `'Times New Roman', Times, serif`, `'Courier New', Courier, monospace` and `Verdana, Geneva, sans-serif`. Pass the same list you give the editor. |
+| `comments` | `'strip'` | `'keep'` keeps comment anchors (`span` with a valid `data-vive-comment` id) for HTML that will be edited again. Publish with the default. See [Comments](https://editor.vivepdf.com/en/docs/comments/). |
+| `suggestions` | `'reject'` | What happens to pending [suggestions](https://editor.vivepdf.com/en/docs/track-changes/). `'reject'` shows only approved text: suggested insertions are removed and suggested deletions stay as plain text. `'accept'` shows the text as if every suggestion were accepted. `'keep'` keeps valid suggestions for HTML that will be edited again. |
 | `maxBytes` | 2 MB | HTML larger than this throws `TOO_LARGE`. |
+| `maxTags` | 100 000 | HTML with more opening tags than this throws `TOO_COMPLEX`. 2 MB of normal content has about 20 000 to 40 000. |
 
 Turn `allowRelativeImages` on only if you need it: a relative image address makes every reader's browser send a GET request to your own site, which a writer could aim at an address that changes something.
 
@@ -2128,7 +3097,7 @@ The sanitizer never cuts HTML short. When it cannot clean the input, it throws:
 | Code | When |
 | --- | --- |
 | `TOO_LARGE` | The HTML is larger than `maxBytes`. |
-| `TOO_COMPLEX` | The structure would make the parser slow or memory hungry: more than 64 attributes on one tag, nesting deeper than 512 levels, or far more elements than the input has tags. The editor never writes such HTML. |
+| `TOO_COMPLEX` | The structure would make the parser slow or memory hungry: more than `maxTags` opening tags, more than 64 attributes on one tag, nesting deeper than 512 levels, far more elements than the input has tags, or a `<template>` tag. The editor never writes such HTML. |
 
 In Node the error is a `SanitizeError` with a `code`:
 
@@ -2162,18 +3131,23 @@ try {
 ## What is kept
 
 - **Links** keep `http`, `https`, `mailto`, `tel` and relative addresses, and always get `rel="noopener noreferrer nofollow"`.
-- **Images** need `https` addresses. `allowBase64` and `allowRelativeImages` widen that.
+- **Images** need `https` addresses. `allowBase64` and `allowRelativeImages` widen that. `width` and `height` pass up to 10 000, the largest size the editor stores, so a photo keeps its natural size.
 - **Embeds** are removed unless you pass `embeds: true`.
-- **`style`** keeps only text alignment, text and highlight colour, and table widths.
+- **Figures** keep `figure` and `figcaption`; `data-align` survives only as `left`, `center` or `right`.
+- **Tables** keep `data-width="full"`, `data-align="center"`, `data-border` (`rows` or `none`) and `data-striped="true"`. A full-width table drops its fixed width. Table and column widths pass up to 99 999 px, because a table of 100 columns is legitimately wide. Show saved content inside a container with `max-width: 100%` on images and `overflow-x: auto` around tables, as the editor's own `style.css` does, so a large size scrolls instead of stretching your page.
+- **Numbered lists** keep `start` and a `type` of `a`, `A`, `i` or `I`.
+- **`style`** keeps only text alignment, paragraph indent (2 em steps up to 16 em, on paragraphs and headings), line height (1, 1.15, 1.5 or 2, on paragraphs and headings), font sizes on `span` (the editor's steps, or 6 to 96 pt in half points), font families from the `fontFamilies` list, text and highlight colour, table widths and border colour, row heights on `tr` (`height` in px, up to 2000), the bullet style of a list (disc, circle or square), and the background colour, horizontal alignment and vertical alignment (middle or bottom) of table cells. A font size inside another font size, and superscript or subscript inside another, are dropped so nesting cannot blow text up or hide it.
 - **`id`, `name`, `form` and event handlers** never pass.
 - **Scripts, styles, frames, SVG and similar elements** are removed together with their content.
-- **Mentions, formulas and footnotes** are kept in exactly the form the editor writes them. A mention id or formula that fails its check, or one placed inside a link or a footnote, is reduced to its text. Footnotes keep only bold, italic and links.
+- **Mentions, formulas and footnotes** are kept in exactly the form the editor writes them. A mention id or formula that fails its check, or one placed inside a link or a footnote, is reduced to its text. Footnotes keep only bold, italic and links. A footnote placed inside a link is reduced to its text.
 
 ## PHP memory note
 
-In PHP the parser cannot be stopped from inside, so some short hostile inputs (a few tens of KB of unclosed formatting tags) can reach PHP's `memory_limit` before the check runs. PHP then ends that request with a fatal error, which is safe but not a clean exception.
+In PHP the parser cannot be stopped from inside, so the PHP sanitizer checks the structure before it parses. Hostile inputs, such as short runs of unclosed formatting tags or very deep nesting, are refused with `TOO_COMPLEX` in well under a second and without building the document.
 
-Keep `memory_limit` and `max_execution_time` at their usual values for the endpoints that sanitize, and limit the request body size there.
+What passes the check is limited by `maxBytes` and `maxTags`. In our measurements a document with 100 000 elements used about 70 MB, and 2 MB of broken markup that creates no elements used up to about 130 MB, because the parser records every error it meets. Give the endpoints that sanitize a `memory_limit` of 256 MB, or lower `maxBytes` and `maxTags`: half the limits need about half the memory.
+
+Very long HTML with misnested formatting tags, which older systems sometimes write, can be refused in PHP sooner than in Node, because PHP must decide before it parses. The editor never writes such HTML.
 
 ## When to clean
 
@@ -2210,7 +3184,7 @@ The sanitizer throws a TOO_LARGE error instead of cutting the HTML. The default 
 > Add viveEditor to Laravel with a Blade component, local editor files, the @viveHtml directive and the ViveHtml cast for clean HTML.
 
 URL: https://editor.vivepdf.com/en/docs/laravel/
-Last updated: 2026-11-01
+Last updated: 2026-11-29
 
 `viveeditor/laravel` brings viveEditor to Laravel 12 and newer on PHP 8.4 and newer. It adds a Blade component for the editor, serves the editor files from your own site and cleans HTML with [the PHP sanitizer](https://editor.vivepdf.com/en/docs/server-sanitizing/) when you save it and when you show it.
 
@@ -2251,6 +3225,11 @@ The component renders a `<textarea>` that the editor takes over. The form posts 
 | `name` | Required. The form field name. |
 | `value` | The starting HTML. Escaped for you. |
 | `label` | Optional. Becomes the field's `aria-label` when there is no visible `<label>`. |
+| `threads-name` | Optional. Adds a hidden field with this name that holds the [comment](https://editor.vivepdf.com/en/docs/comments/) threads, and turns on the comments panel. |
+| `threads` | The starting threads, as an array or JSON. Cleaned for you. |
+| `user` | `['id' => …, 'name' => …]` for the person writing. Without it the comments panel is read-only. |
+| `suggest` | `true` or `'locked'` starts the editor in [suggestion mode](https://editor.vivepdf.com/en/docs/track-changes/) for `user`. `'locked'` keeps it on and hides accept and reject. |
+| `upload` | `false` turns [image uploads](#image-uploads) off for this editor; by default it follows the config. |
 
 Other attributes, such as `id`, `required` or `data-files="false"` to hide the File menu, are passed to the textarea.
 
@@ -2287,6 +3266,40 @@ class Post extends Model
 
 A row the cast cannot clean on read (too large or too complex) reads as an empty string, and the error goes to your exception handler. On save the error is thrown.
 
+`ViveHtml` keeps comment anchors and pending suggestions so they survive editing; `@viveHtml` removes the anchors and shows only approved text when you show the HTML. Store the threads in their own column with the `ViveThreads` cast, which keeps only valid threads:
+
+```php
+use Viveeditor\Laravel\Casts\ViveThreads;
+
+return ['body' => ViveHtml::class, 'threads' => ViveThreads::class];
+```
+
+```blade
+<x-viveeditor::editor name="body" :value="old('body', $post->body)"
+  threads-name="threads" :threads="old('threads', $post->threads)"
+  :user="['id' => auth()->id(), 'name' => auth()->user()->name]" />
+```
+
+The cast checks the shape of the threads, not who wrote them, and throws a `SanitizeException` when the submitted JSON is broken. To let people change only their own comments, merge the submitted threads into the stored ones before saving. See [Comments](https://editor.vivepdf.com/en/docs/comments/) for the rules:
+
+```php
+use Viveeditor\Sanitizer\Threads;
+
+$post->threads = Threads::reconcile($post->threads, $request->input('threads', '[]'), [
+    'user' => ['id' => $request->user()->id, 'name' => $request->user()->name],
+    'moderator' => $request->user()->can('moderate', $post),
+]);
+```
+
+`ViveHtml` also keeps the author written on each pending suggestion as the browser sent it. To make sure a new suggestion carries the person who saved it, merge the submitted HTML into the stored one before saving. A suggestion whose id, content (text, formatting, links, images) and the paragraph around it match the stored one keeps its stored author and time; every other suggestion, including one moved elsewhere or in a paragraph someone edited, gets the signed-in user and the current time:
+
+```php
+$post->body = ViveEditor::reconcileSuggestions($post->body, $request->input('body'), [
+    'id' => $request->user()->id,
+    'name' => $request->user()->name,
+]);
+```
+
 To clean anywhere else, use the facade. The second argument overrides the config options for that call:
 
 ```php
@@ -2298,25 +3311,133 @@ $withEmbeds = ViveEditor::sanitize($html, ['embeds' => true]);
 
 `ViveEditor::sanitize()` and `@viveHtml` throw `Viveeditor\Sanitizer\SanitizeException` for HTML that is too large or too complex. See [Server sanitizing](https://editor.vivepdf.com/en/docs/server-sanitizing/) for the limits.
 
+## Collaboration
+
+The component passes `data-collab-document` and `data-collab-token-url` to the textarea, so a Blade form can open a [shared document](https://editor.vivepdf.com/en/docs/collaboration/). The collaboration server itself is the Node package `@viveeditor/collab-server`; run it next to your Laravel app behind TLS.
+
+```blade
+<x-viveeditor::editor name="body" :value="$post->body"
+  threads-name="threads" :user="['id' => $user->public_id, 'name' => $user->name]"
+  data-collab-document="post-{{ $post->id }}"
+  data-collab-token-url="{{ url('/collab-token') }}" />
+```
+
+- Serve the token address from a Laravel route behind your `auth` middleware. Decide the document, access and moderator rights from your own policies for `$request->user()`, and answer `401` or `403` when they may not open it.
+- The editor sends `POST` with a JSON body and your session cookie, but no CSRF token, so Laravel would answer `419`. Leave only this route out of CSRF checks in `bootstrap/app.php` with `$middleware->validateCsrfTokens(except: ['collab-token'])`, and check in the route instead that `Sec-Fetch-Site` is `same-origin` and `Content-Type` is `application/json`.
+- Sign the token with the scheme your server's `authenticate` hook checks, and answer with `Cache-Control: private, no-store`. The [collaboration page](https://editor.vivepdf.com/en/docs/collaboration/#tokens) lists the rules.
+- In a shared document the hidden threads field is not written and resetting the form does not replace the shared text. Keep saving the posted HTML through `ViveHtml` as before; the collaboration server keeps its own copy through `store`.
+
+## Image uploads
+
+Uploads are off by default. Turn them on with `VIVEEDITOR_UPLOAD=true`, then run `php artisan storage:link` for the `public` disk. The package adds a `POST viveeditor/upload` route named `viveeditor.upload`, and every editor component gets its address, your CSRF token and the allowed types. Turn it off for one editor with `:upload="false"`.
+
+The route needs a signed-in user: the controller answers `401` without one even if you remove `auth` from the middleware, and no guest can upload. It keeps the `web` group for the session and CSRF check, refuses a request whose `Sec-Fetch-Site` is not `same-origin`, and always has the `throttle:viveeditor-upload` limit (per user, or per IP without one). With `ability` set, `Gate::denies` answers `403`.
+
+Every image is checked and drawn again with PHP's `gd` extension (required for uploads; `exif` is optional and turns JPEG photos upright first):
+
+- Only PNG, JPEG, GIF and WebP are accepted; `types` can only narrow that list, and `svg` or an unknown type stops the app at boot. The file contents, the image header and the file extension must all name the same type.
+- Width, height and pixel count are checked from the header before the image is decoded, so a small file that unpacks to a huge image is refused.
+- The stored file is always the newly drawn image under a random name such as `viveeditor/3f9c…e1.png`. Nothing the browser sent is written as is, so hidden scripts and metadata (EXIF, GPS) are removed. GIF animations keep only their first frame.
+- The answer is `{ src, width, height }` with an absolute address, `Cache-Control: no-store` and `nosniff`. Refusals answer `422` with a `code` (`TYPE`, `SIZE`, `DIMENSIONS`, `DECODE`) and a translated message.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `env('VIVEEDITOR_UPLOAD', false)` | Adds the route. |
+| `uri` | `'viveeditor/upload'` | The route address. |
+| `middleware` | `['web', 'auth']` | Route middleware; the throttle is always added. |
+| `ability` | `null` | A Gate ability the user must have. |
+| `disk` | `env('VIVEEDITOR_UPLOAD_DISK', 'public')` | The filesystem disk. |
+| `path` | `'viveeditor'` | Folder on the disk: lowercase letters, digits, `_` and `-`. |
+| `types` | `['png', 'jpeg', 'gif', 'webp']` | Allowed types. |
+| `max_kb` | `5120` | Largest file in KB. |
+| `max_width`, `max_height` | `6000` | Largest size in pixels. |
+| `max_pixels` | `12_600_000` | Largest width × height. |
+| `jpeg_quality` | `85` | JPEG quality, 0–100. |
+| `per_minute`, `per_day` | `20`, `200` | Uploads per person. |
+
+- The editor accepts only absolute `https` image addresses (an `http` address is upgraded), so with `APP_URL=http://…` on a local machine uploaded images show as broken. Use `https` locally or an S3 disk.
+- Serve uploads from a separate cookie-less domain, or from S3 with a CDN. If they stay under your own domain, send `nosniff` and a sandbox policy for that folder, for example in nginx:
+
+```nginx
+location /storage/viveeditor/ {
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+}
+```
+
+- Allow the upload domain in your page's CSP `img-src`.
+- PHP's `upload_max_filesize` and `post_max_size` must be at least `max_kb`, and `memory_limit` must hold a decoded image: about 4 bytes per pixel, so a 12 MP phone photo (4032 × 3024) needs roughly 64 MB more. Before decoding, the upload is refused with `DIMENSIONS` if the image would not fit in the memory still free (twice as much for a JPEG that has to be turned upright). The default `max_pixels` fits 12 MP photos; the editor shrinks larger JPEG, PNG and WebP photos to 12.5 million pixels before uploading them (`downscale`), so 24 MP and 48 MP phone photos also fit. Uploads that do not come from the editor still need a larger `max_pixels` and `memory_limit`. Animated WebP images are refused with their own message; animated GIFs keep their first frame.
+- Removing an image from the text does not delete its file. Clean up unused files with your own job if you need to.
+- After changing `uri` or `middleware` with cached routes, run `php artisan route:cache` again. Turning `enabled` off takes effect at once, also with cached routes: the address answers `404`.
+
+## Assets from a CDN
+
+Set `VIVEEDITOR_ASSET_URL` to load the stylesheet and the script from a CDN instead of your own site. `{version}` is replaced with the version the package was built with, so the address always matches the fingerprints:
+
+```dotenv
+VIVEEDITOR_ASSET_URL=https://cdn.jsdelivr.net/npm/viveeditor@{version}/dist
+```
+
+The tags get `integrity` (sha384 from the package's own `integrity.json`, never fetched at run time), `crossorigin="anonymous"`, `referrerpolicy="no-referrer"` and your CSP nonce. The address must be `https` with a host and no user name, query or fragment; a wrong address or a missing manifest throws instead of printing tags without fingerprints. Pin the version rather than using a moving tag, allow the CDN in `script-src` and `style-src`, and note that the CDN sees your visitors' IP addresses, which may matter under GDPR or KVKK. The fingerprints describe the files in this package's `resources/dist`, so the CDN files must come from the same build as the published npm package of that version; a different build fails the integrity check and the editor does not load.
+
+## Validation
+
+The `vive_html` rule checks a submitted field before you save it, so HTML the cast could not clean answers `422` instead of a server error:
+
+```php
+use Viveeditor\Laravel\Rules\ViveHtml;
+
+$request->validate([
+    'body' => ['required', ViveHtml::rule()->notEmpty()],
+    'summary' => ['nullable', 'vive_html'],
+]);
+```
+
+The rule refuses values that are not text, larger than `maxBytes()` (default `validation.max_bytes`, or the sanitizer limit) before cleaning them; `maxBytes()` and `validation.max_bytes` can only narrow the sanitizer limit (`sanitize.maxBytes`), never raise it, and HTML too complex to clean with the cast's options. `notEmpty()` (`vive_html:not_empty`) refuses a field with no text or image; the rule is not implicit, so an empty or missing field skips it: add `required` too. `strict()` (`vive_html:strict`) also refuses HTML that cleaning would change; it is off by default because browsers and editors write harmless variations that would be refused. Messages never repeat the submitted value and come in English and Turkish.
+
 ## Configuration
 
-`config/viveeditor.php` holds the asset folder and the sanitizer options used by `@viveHtml`, the cast and the facade:
+`config/viveeditor.php` holds the asset folder, the optional CDN address, the sanitizer options used by `@viveHtml`, the cast and the facade, the upload settings above and the validation limit:
 
 ```php
 return [
 
     'asset_path' => env('VIVEEDITOR_ASSET_PATH', 'vendor/viveeditor'),
 
+    'asset_url' => env('VIVEEDITOR_ASSET_URL'),
+
     'sanitize' => [
         'embeds' => false,
         'allowBase64' => false,
         'allowRelativeImages' => false,
+        'fontFamilies' => null,
+    ],
+
+    'upload' => [
+        'enabled' => env('VIVEEDITOR_UPLOAD', false),
+        'uri' => 'viveeditor/upload',
+        'middleware' => ['web', 'auth'],
+        'ability' => null,
+        'disk' => env('VIVEEDITOR_UPLOAD_DISK', 'public'),
+        'path' => 'viveeditor',
+        'types' => ['png', 'jpeg', 'gif', 'webp'],
+        'max_kb' => 5120,
+        'max_width' => 6000,
+        'max_height' => 6000,
+        'max_pixels' => 12_600_000,
+        'jpeg_quality' => 85,
+        'per_minute' => 20,
+        'per_day' => 200,
+    ],
+
+    'validation' => [
+        'max_bytes' => null,
     ],
 
 ];
 ```
 
-If you enable video embeds in the editor, set `embeds` to `true` here, or they are removed when the HTML is cleaned.
+If you enable video embeds in the editor, set `embeds` to `true` here, or they are removed when the HTML is cleaned. If you give the editor your own font list, put the same list in `fontFamilies`; `null` keeps the default list.
 
 ## Content Security Policy
 
@@ -2338,7 +3459,7 @@ The editor follows `<html lang="...">` for its language. Set it from the app loc
 
 ## Does the Laravel package load anything from a CDN?
 
-No. The editor files are published to your own public/vendor/viveeditor folder and served from there.
+Not by default. The editor files are published to your own public/vendor/viveeditor folder and served from there. If you set asset_url, the tags point at your CDN and carry sha384 fingerprints from the package, so a changed file does not run.
 
 ## Can I print stored HTML with the unescaped Blade echo?
 
@@ -2351,7 +3472,7 @@ No. Show stored HTML with @viveHtml, which cleans it while printing, so old rows
 > Every viveEditor package, what it does, which entry points it has and where its public API report lives.
 
 URL: https://editor.vivepdf.com/en/docs/packages/
-Last updated: 2026-11-01
+Last updated: 2026-11-29
 
 viveEditor is split into small packages so you load only what you use. This page lists every package, what it does and its extra entry points. The public API of each npm package is recorded in the [`api/` folder](https://github.com/mtvrkan/viveeditor/tree/main/api) of the repository.
 
@@ -2403,6 +3524,17 @@ Templates and the AI assistant need no extension package; they are UI plugins in
 
 The File menu receives them as loader functions, so they download only when used.
 
+## Review and collaboration
+
+| Package | What it does |
+| --- | --- |
+| `@viveeditor/ext-comments` | Comment anchors in the text and a checked thread store kept next to the HTML |
+| `@viveeditor/ext-track-changes` | Suggestion mode with accept and reject per author |
+| `@viveeditor/collab` | Live shared editing, cursors and a provider for the collaboration server |
+| `@viveeditor/collab-server` | Self-hosted WebSocket collaboration server for Node |
+
+Comments and track changes are in the CDN script; their panel and live collaboration load as add-ons. See [Comments](https://editor.vivepdf.com/en/docs/comments/), [Track changes](https://editor.vivepdf.com/en/docs/track-changes/) and [Real-time collaboration](https://editor.vivepdf.com/en/docs/collaboration/).
+
 ## Framework components
 
 | Package | What it does |
@@ -2437,6 +3569,10 @@ Some packages have more than one entry, so heavy or page-side code stays out of 
 - `@viveeditor/ext-footnote/render`: `renderFootnotes()` for published pages.
 - `@viveeditor/markdown/paste`: `MarkdownPaste`.
 - `@viveeditor/element/define`: registers `<vive-editor>`.
+- `@viveeditor/ui/review`: `commentsPanel` and the suggestions tab.
+- `@viveeditor/ui/collab`: `collabPresence`, the people button for shared documents.
+- `@viveeditor/ext-comments/threads`: `createThreadStore`, `cleanThreads` and `reconcileThreads`.
+- `@viveeditor/collab/threads`: `createSharedThreads`, comments shared through the collaboration server.
 - `@viveeditor/emoji-data/en`: the English emoji list.
 
 Packages that need layout ship a `style.css` export; the list is on [Installation](https://editor.vivepdf.com/en/docs/installation/).
@@ -2452,7 +3588,7 @@ Each npm package has a folder under [`api/`](https://github.com/mtvrkan/viveedit
 > How viveEditor keeps unsafe markup out, why you sanitize again on the server, and the CSP settings the CDN script needs.
 
 URL: https://editor.vivepdf.com/en/docs/security-and-csp/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 viveEditor protects you in two layers: the editor only produces a known set of HTML, and your server cleans every posted document again. This page explains both layers, the Content Security Policy settings the CDN script and its add-ons need, and how to report a vulnerability.
 
@@ -2462,6 +3598,7 @@ The document schema is an allowlist. Markup it does not know never reaches the o
 
 - Links accept only allowed protocols: `http`, `https`, `mailto` and `tel`.
 - Every address is checked when content is loaded and again when it is written out, because JSON content skips the HTML parser.
+- Every attribute in the document is checked when it is created, whether it comes from a command, JSON content or a collaboration step. The document only holds values in their clean form, so `getJSON()`, Markdown and Word get the same values as the HTML. JSON with an unclean value still opens: the value is cleaned, for example a link loses its line breaks, or falls back to its default, or the link or mention is dropped and its text kept. Markdown export escapes `<` in text and in addresses, so it holds no raw HTML.
 - A `style` attribute only carries values the editor wrote, such as a checked colour or an alignment.
 - Images need `https` addresses. `data:` addresses work only with `allowBase64`, and SVG never does. `javascript:`, `vbscript:`, `file:`, `blob:` and `filesystem:` are always refused.
 - Video players never keep the address they were given. The editor stores the provider and the video id and rebuilds the player address with a fixed `sandbox`, `allow` and `referrerpolicy`.
@@ -2483,7 +3620,7 @@ Clean when you save, and print stored HTML through a cleaning helper too, so row
 
 ### The CDN script and its add-ons
 
-The CDN script loads three add-ons on first use from its own folder: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` and `viveeditor.panels.iife.js`. Each one is checked against a `sha384` fingerprint built into the main script.
+The CDN script loads five add-ons on first use from its own folder: `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` and `viveeditor.collab.iife.js`. Each one is checked against a `sha384` fingerprint built into the main script. Live collaboration also needs `connect-src` for the collaboration server's `wss://` address; the token address must be on the page's own origin.
 
 - `script-src` must allow the folder that holds the scripts, for example `https://cdn.jsdelivr.net/npm/viveeditor@x.y.z/dist/` with your exact version.
 - If you use a `nonce`, put it on the main script. It is copied to the add-ons.
@@ -2608,6 +3745,8 @@ The image panel asks for alt text, with the hint "Briefly describe the image for
 
 - Light, dark and auto themes are available. In the dark theme, text colours chosen by the writer are lifted on screen so they stay readable; the saved HTML keeps the stored colour.
 - On narrow screens, below 560 px, most tools move into the "More tools" menu.
+- Older browsers without relative colour syntax show the theme's text colour instead of the writer's colour in the dark theme.
+- On a phone the review panel opens as a bottom sheet; the editor keeps the cursor and the text you go to above it. If your page puts its own fixed bar over the editor, call `editor.setScrollMargin({ bottom: barHeight })` so the cursor stays clear of it, and `editor.setScrollMargin(5)` to go back to the default.
 - Pages that show the content should add `img { max-width: 100%; height: auto; }` so images fit small screens.
 
 ## Readability meter
@@ -2618,10 +3757,10 @@ The interface includes a readability meter that shows words, sentences, average 
 
 # Versioning
 
-> How viveEditor versions its packages before 1.0, what stays compatible, and why the CDN script needs an exact version.
+> How viveEditor versions its packages, what counts as a breaking change from 1.0, how deprecation works and how to upgrade from 0.x.
 
 URL: https://editor.vivepdf.com/en/docs/versioning/
-Last updated: 2026-11-01
+Last updated: 2026-11-21
 
 viveEditor follows semantic versioning with the usual 0.x rule, and all npm packages share one version number. This page explains what may change between versions, what never breaks, and how to pin a version safely.
 
@@ -2634,6 +3773,41 @@ viveEditor is in 0.x, before its first stable release.
 
 Read the release notes before you move to a new minor version. Each version is tagged and published as a [GitHub release](https://github.com/mtvrkan/viveeditor/releases).
 
+## From 1.0
+
+From 1.0.0 the usual semantic versioning rules apply:
+
+- **Major** (1.x to 2.0): the only place for a breaking change. Its release notes list every change and what to do about it.
+- **Minor** (1.1 to 1.2): new features and new options. Code written for an earlier 1.x keeps working.
+- **Patch** (1.1.0 to 1.1.1): bug and security fixes only.
+
+### What counts as a breaking change
+
+These are the public interface, and only a major version changes them in a way that breaks existing code:
+
+- Everything in the `api/` report: exported functions, classes, types, extension options, command and query names and their arguments.
+- Reading stored content: HTML and JSON saved by any earlier version, 0.x included, load as the same document.
+- The HTML the editor writes for content that already existed: tags, attributes and `data-*` attributes. A new feature may add new markup.
+- The CDN file names in `dist/` and the `data-*` attributes of the one-script build, such as `data-autosave` and `data-required-message`.
+- Documented CSS variables, such as `--ve-accent`, and the `vive-*` classes in saved content.
+
+These can change in a minor version:
+
+- The look of the toolbar and panels, the order of tools, and the internal `ve-*` class names and DOM structure of the interface.
+- Interface texts and the default list of tools. A new tool can appear in the toolbar; use the `exclude` option to keep it out.
+- Bundle sizes, as long as they stay within the published budgets.
+- Chunk file names that end in a hash, which only the build loads.
+
+### Deprecation
+
+A feature is never removed without warning:
+
+1. A minor version marks it as deprecated in the release notes and in these docs, and names the replacement.
+2. The deprecated feature keeps working for the rest of that major version, and for at least six months.
+3. It is removed only in the next major version, which lists it under its breaking changes.
+
+There are no console warnings at run time, so a deprecation never shows up in your users' browser consoles. Read the release notes when you update.
+
 ## One version for every package
 
 All npm packages, `viveeditor` and every `@viveeditor/*` package, are released together with the same version number. Install them at the same version, so the editor, its extensions and your framework component always match.
@@ -2645,6 +3819,12 @@ The PHP packages, `viveeditor/sanitizer` and `viveeditor/laravel`, are versioned
 HTML and JSON saved by any 0.x version stay readable by every later 0.x version. Stored content never needs a migration when you update.
 
 The canonical storage format is ProseMirror JSON (`editor.getJSON()`); HTML (`editor.getHTML()`) is a rendering format. You can store either.
+
+From 1.0, `editor.getJSON()` writes a `schemaVersion` number at the root of the document. JSON without it is read as content saved by 0.x and loads as before. JSON saved with a newer schema than the editor knows is refused with a `ViveEditorError` whose code is `SCHEMA_TOO_NEW`, instead of loading with parts missing; `commands.replaceContent` and `commands.insertContent` return `false` for it. Update the editor before you open content saved by a newer version.
+
+While you write, the editor keeps content at most `MAX_EDIT_DEPTH` (32) levels deep: Tab in a list, a blockquote or a table that would go deeper does nothing, and `commands.insertContent`, `commands.replaceContent` and paste move blocks that would land deeper up a level, keeping all their text in order. A change that still goes deeper is dropped and reported to `error` listeners as a `ViveEditorError` with the code `TOO_DEEP`. Saved content up to 256 levels deep still opens through `setContent` and can be edited, but not made deeper.
+
+The test suite keeps a document saved by 0.1.0, as HTML, JSON and Markdown, and checks that every release reads the HTML and JSON back as the same document.
 
 ## The public API is recorded
 
@@ -2663,6 +3843,22 @@ Replace `x.y.z` with the exact version you use. The script loads its add-ons fro
 ## Security fixes
 
 Until 1.0, only the latest published minor version receives security fixes. A fix ships as a patch release of every package, because all packages share one version number. Staying on the latest minor is the way to get them. See [Security and CSP](https://editor.vivepdf.com/en/docs/security-and-csp/).
+
+From 1.0, the latest minor of the current major version gets security fixes. When a new major version comes out, the last minor of the previous major keeps getting security fixes for six more months.
+
+## Upgrade from 0.x to 1.0
+
+Stored HTML and JSON need no change. Check these points when you update:
+
+1. **Update every package together**, to the same version: `viveeditor`, all `@viveeditor/*` packages and your framework component.
+2. **Update the server sanitizer at the same time.** 1.0 adds font sizes, superscript and subscript, paragraph indent, image captions and alignment, and table cell colours. An older `@viveeditor/sanitize` or `viveeditor/sanitizer` removes them when the content is saved.
+3. **New tools in the toolbar.** The toolbar now offers clear formatting, format painter, font size, superscript and subscript, indent, special characters, outline, accessibility check, keyboard shortcuts and full screen. Leave out any of them with the `exclude` option, see [Toolbar and shortcuts](https://editor.vivepdf.com/en/docs/toolbar-and-shortcuts/).
+4. **Alt+0 opens the shortcut list.** On a Mac it is Control+Option+0, because Option+0 types `º` on many keyboard layouts. Add `'shortcuts'` to `exclude` to leave the list out.
+5. **JSON carries `schemaVersion`.** `editor.getJSON()` now writes `schemaVersion: 1` at the root. If you validate stored JSON against your own strict schema, allow this field.
+6. **Markdown links to videos are complete.** Markdown export now keeps a Vimeo private link part and a YouTube or Vimeo start time, for example `https://vimeo.com/76979871/abcdef12`. Earlier exports pointed to the bare video.
+7. **CDN users**: load the new version's script and `viveeditor.css` from the same exact-version folder. If you host the files yourself, copy every file in `dist/`, the add-ons included.
+8. **`MountDestroyedError`** is now a `ViveEditorError` with the code `DESTROYED`. `instanceof MountDestroyedError` still works.
+9. **Unsafe attribute values in JSON are repaired on load.** A value the HTML output would drop, such as a `javascript:` link or a colour with extra CSS, no longer stays in the document. The value is cleaned, falls back to its default, or the link or mention is dropped and its text kept. Values that only needed cleaning, such as an `http` image address or a padded link, come back in their clean form from `getJSON()`. Markdown export now writes `<` in text as `\<`. Before 1.0 such a link stayed in `getJSON()` while the HTML left it out, and some invalid values made loading fail. A command or a script that writes such a value now throws a `RangeError`.
 
 ---
 
@@ -2744,7 +3940,7 @@ Yes. viveeditor/laravel works with Laravel 12 or newer and PHP 8.4 or newer. It 
 > Fixes for common viveEditor problems, from CDN add-ons that fail to load to refused files, blocked players and sanitizer errors.
 
 URL: https://editor.vivepdf.com/en/docs/troubleshooting/
-Last updated: 2026-11-01
+Last updated: 2026-11-23
 
 This page lists the problems people run into most often with viveEditor and what causes them. Find the symptom, check the causes in order, and follow the link if you need the full setup.
 
@@ -2752,10 +3948,10 @@ This page lists the problems people run into most often with viveEditor and what
 
 ### Word, Markdown or a panel does not load
 
-The CDN script loads `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js` and `viveeditor.panels.iife.js` from its own folder on first use. The File menu then says "The converter could not be loaded", or a panel shows "This panel could not be loaded" with a Try again button. Check these causes:
+The CDN script loads `viveeditor.docx.iife.js`, `viveeditor.markdown.iife.js`, `viveeditor.panels.iife.js`, `viveeditor.review.iife.js` and `viveeditor.collab.iife.js` from its own folder on first use. The File menu then says "The converter could not be loaded", or a panel shows "This panel could not be loaded" with a Try again button. Check these causes:
 
 - The script address has no exact version, such as `cdn.jsdelivr.net/npm/viveeditor`. Use `viveeditor@x.y.z` with your exact version.
-- The files were renamed or combined. The main script must keep the name `viveeditor.classic.iife.js`, and the add-ons must sit next to it with their own names.
+- The files were renamed or combined. The main script must keep the name `viveeditor.classic.iife.js`, and the add-ons must sit next to it with their own names, unless the script tag names their folder with `data-addon-base` (see [Installation](https://editor.vivepdf.com/en/docs/installation/)).
 - You host the files yourself without `Access-Control-Allow-Origin`, so the fingerprint check cannot run.
 - Your Content Security Policy blocks the folder in `script-src`, or Trusted Types is enforced without the `viveeditor` policy name in `trusted-types`.
 
