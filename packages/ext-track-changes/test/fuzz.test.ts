@@ -103,7 +103,37 @@ function run(editor: Editor, view: EditorView, op: Operation): void {
   }
 }
 
+const FOUND: Operation[][] = [
+  [
+    { kind: 'insert', at: 264138526, list: true },
+    { kind: 'enter', at: 167703104 },
+    { kind: 'insert', at: 0, list: false },
+    { kind: 'enter', at: 36729824 },
+    { kind: 'type', at: 512146280, text: 'a' },
+    { kind: 'insert', at: 1418381165, list: false },
+  ],
+  [
+    { kind: 'insert', at: 264138526, list: true },
+    { kind: 'enter', at: 165510469 },
+    { kind: 'insert', at: 1298924466, list: true },
+    { kind: 'enter', at: 36724094 },
+    { kind: 'type', at: 364363713, text: 'a' },
+    { kind: 'insert', at: 1415610890, list: false },
+  ],
+]
+
 describe('suggestion invariants', () => {
+  for (const [index, ops] of FOUND.entries())
+    it(`reject all restores the document after found case ${index + 1}`, async () => {
+      const { editor, view } = await mount()
+      const original = view.state.doc
+      for (const op of ops) run(editor, view, op)
+
+      editor.commands.rejectAllChanges()
+
+      expect(view.state.doc.eq(original)).toBe(true)
+    })
+
   it('reject all always restores the original document', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(operation, { minLength: 1, maxLength: 12 }), async (ops) => {

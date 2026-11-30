@@ -69,7 +69,7 @@ export function removeEmptyBlock(transaction: Transaction, blockPos: number): bo
   return transaction.steps.length > steps
 }
 
-function textblocks(doc: ProseMirrorNode): number {
+export function textblocks(doc: ProseMirrorNode): number {
   let count = 0
   doc.descendants((node) => {
     if (node.isTextblock) count += 1

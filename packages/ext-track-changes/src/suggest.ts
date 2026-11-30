@@ -13,6 +13,7 @@ import {
   isIsolating,
   joinBefore,
   previousTextblockEnd,
+  textblocks,
 } from './structure.js'
 import {
   type BreakChange,
@@ -197,7 +198,8 @@ function markDeleted(
   for (const [start, stop, kind] of [...real].sort((a, b) => b[0] - a[0])) {
     const map = out.mapping.slice(steps)
     if (kind === 'join') {
-      if (!joinBefore(out, map.map(start))) refuse()
+      const blocks = textblocks(out.doc)
+      if (!joinBefore(out, map.map(start)) || textblocks(out.doc) !== blocks - 1) refuse()
     } else {
       out.delete(map.map(start, 1), map.map(stop, -1))
     }
@@ -221,15 +223,27 @@ function closesOnly(doc: ProseMirrorNode, from: number, to: number): boolean {
   return true
 }
 
+function blockBoundary(doc: ProseMirrorNode, at: number, slice: Slice): number {
+  const $at = doc.resolve(at)
+  const first = slice.content.firstChild
+  const closed = slice.openStart === 0 && slice.openEnd === 0
+  if (!$at.parent.isTextblock || !closed || !first?.isBlock) return at
+  if (at === $at.end()) return $at.after()
+  if (at === $at.start()) return $at.before()
+  return at
+}
+
 function insertSlice(
   out: Transaction,
-  at: number,
+  position: number,
   slice: Slice,
   context: Context,
   shared: ChangeAttrs | null,
-  end = at,
+  until = position,
 ): void {
   const { types, user } = context
+  const at = until === position ? blockBoundary(out.doc, position, slice) : position
+  const end = until === position ? at : until
   const $at = out.doc.resolve(at)
   if ($at.parent.isTextblock && !types.blocks.has($at.parent.type.name)) refuse()
   if (!$at.parent.isTextblock && slice.openStart > 0) refuse()
