@@ -208,6 +208,7 @@
 
 ### Fixed
 
+- Repository: the formatter skips changesets that pre-release mode files under `.changeset/pre/` and the generated package changelogs, so the release pull request passes lint. [2026-11-30]
 - Website: footer links show a clear hover, the footer bottom and the hero badges are centred on phones with no badge breaking onto two lines, the hero card border no longer crosses an open editor menu, and link previews use a dark vivePDF-style card. [2026-11-30]
 
 - Editor: menus opened with the mouse no longer show a thick focus ring on their first item (keyboard users still see it), and a focused editor's menus are no longer hidden under a card placed next to it. [2026-11-30]

@@ -15,7 +15,8 @@
       "!**/dist",
       "!**/playwright-report",
       "!**/test-results",
-      "!.changeset/*.md"
+      "!.changeset/**/*.md",
+      "!packages/*/CHANGELOG.md"
     ]
   },
   "formatter": {
