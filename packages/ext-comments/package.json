@@ -1,6 +1,6 @@
 {
   "name": "@viveeditor/ext-comments",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0-rc.1",
   "description": "Comments for viveEditor: anchored comment marks and a validated thread store kept beside the document.",
   "license": "MIT",
   "keywords": [

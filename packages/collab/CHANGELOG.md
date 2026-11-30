@@ -1,5 +1,12 @@
 # @viveeditor/collab
 
+## 1.0.0-rc.1
+
+### Patch Changes
+
+- @viveeditor/core@1.0.0-rc.1
+  - @viveeditor/ext-comments@1.0.0-rc.1
+
 ## 1.0.0-rc.0
 
 ### Minor Changes
