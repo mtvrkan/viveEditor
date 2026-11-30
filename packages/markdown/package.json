@@ -77,7 +77,7 @@
         "@viveeditor/core",
         "prosemirror-model"
       ],
-      "limit": "44 KB"
+      "limit": "44.5 KB"
     },
     {
       "name": "@viveeditor/markdown/paste",

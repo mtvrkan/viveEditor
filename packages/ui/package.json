@@ -105,7 +105,7 @@
         "@viveeditor/core",
         "./panel-kit.js"
       ],
-      "limit": "28.2 KB"
+      "limit": "28.7 KB"
     },
     {
       "name": "@viveeditor/ui panels (loaded on first panel open)",
@@ -113,7 +113,7 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "20.6 KB"
+      "limit": "20.9 KB"
     },
     {
       "name": "@viveeditor/ui/extras",
@@ -129,7 +129,7 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "11.1 KB"
+      "limit": "11.2 KB"
     },
     {
       "name": "@viveeditor/ui/collab",
@@ -137,7 +137,7 @@
       "ignore": [
         "@viveeditor/core"
       ],
-      "limit": "3.5 KB"
+      "limit": "3.7 KB"
     }
   ],
   "engines": {

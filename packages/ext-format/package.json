@@ -65,7 +65,7 @@
         "prosemirror-model",
         "prosemirror-state"
       ],
-      "limit": "7.2 KB"
+      "limit": "7.4 KB"
     }
   ],
   "engines": {

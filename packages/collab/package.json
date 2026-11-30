@@ -101,7 +101,7 @@
       "ignore": [
         "@viveeditor/ext-comments"
       ],
-      "limit": "0.85 KB"
+      "limit": "1 KB"
     }
   ],
   "engines": {

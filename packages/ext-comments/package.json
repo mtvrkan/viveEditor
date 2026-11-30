@@ -75,12 +75,12 @@
         "prosemirror-state",
         "prosemirror-view"
       ],
-      "limit": "1.6 KB"
+      "limit": "1.7 KB"
     },
     {
       "name": "@viveeditor/ext-comments/threads",
       "path": "dist/threads.js",
-      "limit": "2 KB"
+      "limit": "2.2 KB"
     }
   ],
   "engines": {

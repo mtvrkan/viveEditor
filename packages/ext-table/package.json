@@ -75,7 +75,7 @@
         "prosemirror-transform",
         "prosemirror-view"
       ],
-      "limit": "16.2 KB"
+      "limit": "16.4 KB"
     }
   ],
   "engines": {

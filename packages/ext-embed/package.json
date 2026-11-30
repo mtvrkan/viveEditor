@@ -82,7 +82,7 @@
         "prosemirror-transform",
         "prosemirror-view"
       ],
-      "limit": "4.13 KB"
+      "limit": "4.3 KB"
     },
     {
       "name": "@viveeditor/ext-embed/activate",

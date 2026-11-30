@@ -211,6 +211,7 @@
 - Repository: the formatter skips changesets that pre-release mode files under `.changeset/pre/` and the generated package changelogs, and the CDN script size budget makes room for the longer pre-release version string, so the release pull request passes its checks. [2026-11-30]
 - Website: footer links show a clear hover, the footer bottom and the hero badges are centred on phones with no badge breaking onto two lines, the hero card border no longer crosses an open editor menu, and link previews use a dark vivePDF-style card. [2026-11-30]
 - Track changes: a paragraph inserted into an empty list item the author had just suggested stays a suggestion and goes away on reject all, and an edit that would leave an empty filler line inside a suggested list is refused, found by the random editing test on the release build. [2026-11-30]
+- Repository: every size budget that sat within a few bytes of its measured size now has room of at least 1.5% or 150 bytes, so a version number change no longer fails the release checks (the CDN script budget is 146.9 KB, measured 144.67 KB). [2026-11-30]
 
 - Editor: menus opened with the mouse no longer show a thick focus ring on their first item (keyboard users still see it), and a focused editor's menus are no longer hidden under a card placed next to it. [2026-11-30]
 - Opening a Word file brings image captions back: a paragraph in Word's caption style right after a picture becomes that image's caption again, also in Word files in other languages. [2026-11-30]

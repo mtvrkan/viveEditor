@@ -70,7 +70,7 @@
     {
       "name": "@viveeditor/core",
       "path": "dist/index.js",
-      "limit": "64.5 KB"
+      "limit": "65.5 KB"
     }
   ],
   "engines": {

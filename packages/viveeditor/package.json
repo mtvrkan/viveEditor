@@ -83,43 +83,43 @@
     {
       "name": "viveeditor (CDN script, everything included)",
       "path": "dist/viveeditor.classic.iife.js",
-      "limit": "144.6 KB",
+      "limit": "146.9 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.markdown add-on (loaded on first use)",
       "path": "dist/viveeditor.markdown.iife.js",
-      "limit": "43.9 KB",
+      "limit": "44.7 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.docx add-on (loaded on first use)",
       "path": "dist/viveeditor.docx.iife.js",
-      "limit": "21.8 KB",
+      "limit": "22.1 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.panels add-on (loaded on first panel open)",
       "path": "dist/viveeditor.panels.iife.js",
-      "limit": "20.7 KB",
+      "limit": "21 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.review add-on (loaded when a threads field is set)",
       "path": "dist/viveeditor.review.iife.js",
-      "limit": "12.4 KB",
+      "limit": "12.6 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.collab add-on (loaded when a textarea has data-collab-token-url)",
       "path": "dist/viveeditor.collab.iife.js",
-      "limit": "41.2 KB",
+      "limit": "41.9 KB",
       "rolldown": false
     },
     {
       "name": "viveeditor.css",
       "path": "dist/viveeditor.css",
-      "limit": "10.8 KB",
+      "limit": "10.9 KB",
       "rolldown": false
     }
   ],
