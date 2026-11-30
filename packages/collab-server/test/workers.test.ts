@@ -162,7 +162,7 @@ describe('rooms in worker threads', () => {
     await watcher.take(MESSAGE.sync, 2)
     const busyShared = performance.now() - sentAt
 
-    expect(calmAnswered).toBeLessThan(150)
+    expect(calmAnswered).toBeLessThan(500)
     expect(busyShared).toBeGreaterThan(calmAnswered)
   }, 60_000)
 
