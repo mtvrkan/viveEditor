@@ -25,7 +25,7 @@ const editor = await Editor.create(document.querySelector('#editor'), {
 editor.commands.insertMention({ id: 'u_42', label: 'Ayşe' })
 ```
 
-The menu comes from `mentionMenu` in `@viveeditor/ui/extras`. Ids must match `MENTION_ID_PATTERN`; on the server, look ids up in your own directory and build the displayed name from your data. See [Extras](https://github.com/mtvrkan/viveeditor#extras-npm).
+The menu comes from `mentionMenu` in `@viveeditor/ui/extras`. Ids must match `MENTION_ID_PATTERN`; on the server, look ids up in your own directory and build the displayed name from your data. See [Mentions](https://editor.vivepdf.com/en/docs/mentions/).
 
 ## License
 

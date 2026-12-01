@@ -23,7 +23,7 @@ const editor = await Editor.create(document.querySelector('#editor'), {
 })
 ```
 
-YouTube, Vimeo and Spotify players from a pasted link. Nothing loads from the provider until play is pressed, and saved HTML stores only the provider and id. With `facade: true`, call `activateEmbeds()` from `@viveeditor/ext-embed/activate` on the page that shows the content. See [Video and audio embeds](https://github.com/mtvrkan/viveeditor#video-and-audio-embeds).
+YouTube, Vimeo and Spotify players from a pasted link. Nothing loads from the provider until play is pressed, and saved HTML stores only the provider and id. With `facade: true`, call `activateEmbeds()` from `@viveeditor/ext-embed/activate` on the page that shows the content. See [Video and audio embeds](https://editor.vivepdf.com/en/docs/video-embeds/).
 
 ## License
 

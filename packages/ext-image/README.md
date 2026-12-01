@@ -23,7 +23,7 @@ const editor = await Editor.create(document.querySelector('#editor'), {
 })
 ```
 
-`upload(file, { signal, onProgress })` returns `{ src, width, height }`. Addresses and file bytes are checked before they reach the document; your server must still re-validate uploads. See [Images and uploads](https://github.com/mtvrkan/viveeditor#images-and-uploads).
+`upload(file, { signal, onProgress })` returns `{ src, width, height }`. Addresses and file bytes are checked before they reach the document; your server must still re-validate uploads. See [Images and uploads](https://editor.vivepdf.com/en/docs/images-and-uploads/).
 
 ## License
 
