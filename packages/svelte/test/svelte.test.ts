@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Editor } from 'viveeditor'
 import { ViveEditor, viveEditor } from '../src/index.js'
 import Bound from './Bound.svelte'
+import BoundJson from './BoundJson.svelte'
 
 async function readyEditor(onReady: ReturnType<typeof vi.fn<(editor: Editor) => void>>) {
   await vi.waitFor(() => expect(onReady).toHaveBeenCalled())
@@ -42,6 +43,34 @@ describe('ViveEditor for Svelte', () => {
 
     expect(typed).toBe('<p>b</p>')
     expect(container.querySelector('.vive-content')?.innerHTML).toBe('<p>dışarıdan</p>')
+  })
+
+  it('keeps bind:json in step in both directions with format json', async () => {
+    const onready = vi.fn<(editor: Editor) => void>()
+    const { container } = render(BoundJson, { onready })
+    const editor = await readyEditor(onready)
+
+    expect(container.querySelector('.vive-content')?.innerHTML).toBe('<p>a</p>')
+    editor.setContent('<p>b</p>')
+    flushSync()
+    const expected = editor.getJSON()
+    const typed = screen.getByTestId('json').textContent
+    await fireEvent.click(screen.getByRole('button', { name: 'clear' }))
+
+    expect(JSON.parse(typed ?? '')).toEqual(expected)
+    expect(editor.isEmpty).toBe(true)
+    expect(screen.getByTestId('json').textContent).toBe('null')
+  })
+
+  it('calls onjsonchange with the JSON value in format json', async () => {
+    const onready = vi.fn<(editor: Editor) => void>()
+    const onjsonchange = vi.fn()
+    render(ViveEditor, { format: 'json', json: null, onready, onjsonchange })
+    const editor = await readyEditor(onready)
+
+    editor.setContent('<p>a</p>')
+
+    expect(onjsonchange).toHaveBeenCalledWith(editor.getJSON(), editor)
   })
 
   it('stops editing when editable turns false', async () => {

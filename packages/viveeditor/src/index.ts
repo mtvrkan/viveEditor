@@ -10,7 +10,15 @@ export * from '@viveeditor/ext-search'
 export * from '@viveeditor/ext-table'
 export * from '@viveeditor/ext-task-list'
 export * from '@viveeditor/ui'
-export { type EditorMount, MountDestroyedError, type MountOptions, mountEditor } from './mount.js'
+export {
+  type EditorMount,
+  MountDestroyedError,
+  type MountInput,
+  type MountOptions,
+  type MountValue,
+  mountEditor,
+  type ValueFormat,
+} from './mount.js'
 export {
   type ClassicPresetOptions,
   type ClassicSuggestions,

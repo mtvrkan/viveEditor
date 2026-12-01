@@ -10,7 +10,7 @@ import {
   TextSelection,
 } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
-import { parseContent } from './content.js'
+import { parseContent, parseDocument } from './content.js'
 import { deepens, fitDepth, MAX_EDIT_DEPTH } from './depth.js'
 import { defineExtension, type Extension, type FoundItem } from './extension.js'
 import { cleanPastedHtml } from './paste.js'
@@ -206,7 +206,7 @@ export const Base: Extension<Record<string, never>> = defineExtension({
     replaceContent: (content) => (state, dispatch) => {
       let doc: ProseMirrorNode
       try {
-        doc = parseContent(schema, content)
+        doc = parseDocument(schema, content)
       } catch {
         return false
       }

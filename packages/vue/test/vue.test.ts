@@ -62,6 +62,33 @@ describe('ViveEditor for Vue', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
+  it('binds JSON through v-model:json with format json', async () => {
+    const start = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }],
+    }
+    const { wrapper, editor } = await mountEditor({ format: 'json', json: start })
+
+    expect(wrapper.find('.vive-content').element.innerHTML).toBe('<p>a</p>')
+    editor.setContent('<p>b</p>')
+    expect(wrapper.emitted('update:json')?.at(-1)).toEqual([editor.getJSON()])
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    await wrapper.setProps({ json: null })
+    expect(editor.isEmpty).toBe(true)
+    expect(wrapper.emitted('update:json')).toHaveLength(1)
+  })
+
+  it('emits error for a JSON value that does not fit when a listener is bound', async () => {
+    const onError = vi.fn()
+    const { wrapper } = await mountEditor({ format: 'json', json: null })
+    await wrapper.setProps({ onError } as never)
+
+    await wrapper.setProps({ json: { type: 'doc', content: [{ type: 'table' }] } })
+
+    expect(onError.mock.calls[0]?.[0]).toMatchObject({ code: 'INVALID_CONTENT' })
+  })
+
   it('stops editing when editable turns false', async () => {
     const { wrapper, editor } = await mountEditor({})
 

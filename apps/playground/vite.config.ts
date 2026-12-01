@@ -21,6 +21,7 @@ const config: UserConfig = defineConfig({
         main: page('index'),
         ui: page('ui'),
         react: page('react'),
+        reactJson: page('react-json'),
         vue: page('vue'),
         svelte: page('svelte'),
         angular: page('angular'),

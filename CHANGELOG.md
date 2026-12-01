@@ -4,6 +4,7 @@
 
 ### Added
 
+- Store documents as JSON: every framework component and `<vive-editor>` take `format="json"` and then give and take the editor's JSON (React `value`/`onChange`, Vue `v-model:json`, Svelte `bind:json`, Angular forms, form-field JSON text); `cleanContent(schema, json)` in `@viveeditor/core` checks stored JSON on a server without a DOM by the editor's own rules. [2026-12-01]
 - Website: a frequently asked questions section on the home page (one answer open at a time, with FAQPage data), a SoftwareApplication entry for search engines, an author on every docs page and a grouped FAQ heading on docs pages. [2026-11-30]
 - Docs: the Angular section explains how to keep a new app's first page under Angular's default 500 kB bundle budget by loading the editor on its own route or with `@defer`. [2026-11-30]
 - Large photos are shrunk in the browser before they are uploaded: JPEG, PNG and WebP images above 12.5 million pixels are redrawn at that size (`downscale` option, `false` turns it off), so 24 MP and 48 MP phone photos fit the Laravel upload defaults; the size limit is checked after shrinking. [2026-11-30]
@@ -208,6 +209,7 @@
 
 ### Fixed
 
+- `getJSON` returns a copy and JSON given to the editor is copied on the way in, so changing either object, or passing a Vue or Svelte reactive proxy, can no longer change the document behind the editor's back or make `getJSON` throw; `setContent`, `replaceContent` and `Editor.create` refuse JSON whose root is not a document instead of loading a broken document. [2026-12-01]
 - Repository: the formatter skips changesets that pre-release mode files under `.changeset/pre/` and the generated package changelogs, and the CDN script size budget makes room for the longer pre-release version string, so the release pull request passes its checks. [2026-11-30]
 - Website: footer links show a clear hover, the footer bottom and the hero badges are centred on phones with no badge breaking onto two lines, the hero card border no longer crosses an open editor menu, and link previews use a dark vivePDF-style card. [2026-11-30]
 - Track changes: a paragraph inserted into an empty list item the author had just suggested stays a suggestion and goes away on reject all, and an edit that would leave an empty filler line inside a suggested list is refused, found by the random editing test on the release build. [2026-11-30]
