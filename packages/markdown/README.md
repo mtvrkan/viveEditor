@@ -22,7 +22,7 @@ const markdown = toMarkdown(editor)
 const extensions = [MarkdownPaste.configure({ load: () => import('@viveeditor/markdown') })]
 ```
 
-Headings, emphasis, links, images, lists, checklists, quotes, fenced code and tables are read and written. Raw HTML inside Markdown is never let through. See [Markdown](https://github.com/mtvrkan/viveeditor#markdown).
+Headings, emphasis, links, images, lists, checklists, quotes, fenced code and tables are read and written. Raw HTML inside Markdown is never let through. See [Markdown](https://editor.vivepdf.com/en/docs/open-save-print/#markdown).
 
 ## License
 
