@@ -119,33 +119,32 @@ test.describe('site home', () => {
     await page.locator('[data-hero-editor] .ve-count').click()
     await expect(panel).toBeVisible()
 
-    const covered = await panel.evaluate(async (element) => {
-      const frame = () =>
-        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-      const overlapsIndex = () => {
+    const overlapsIndex = () =>
+      panel.evaluate((element) => {
         const box = element.getBoundingClientRect()
         const index = document.querySelector('.toc')?.getBoundingClientRect()
         return Boolean(index && index.top < box.bottom - 20 && index.bottom > box.top + 20)
-      }
-      for (let y = 360; y <= 900 && !overlapsIndex(); y += 20) {
-        scrollTo(0, y)
-        await frame()
-      }
-      const box = element.getBoundingClientRect()
-      const hidden: string[] = []
-      for (let x = box.left + 12; x < box.right - 12; x += 40)
-        for (
-          let y = Math.max(box.top, 100) + 12;
-          y < Math.min(box.bottom, innerHeight) - 12;
-          y += 20
-        ) {
-          const top = document.elementFromPoint(x, y)
-          if (top && !element.contains(top)) hidden.push(top.className.toString())
-        }
-      return { overlaps: overlapsIndex(), hidden: [...new Set(hidden)] }
-    })
+      })
+    for (let y = 380; y <= 900 && !(await overlapsIndex()); y += 20)
+      await page.evaluate((top) => scrollTo(0, top), y)
+    const coveringClasses = () =>
+      panel.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        const hidden: string[] = []
+        for (let x = box.left + 12; x < box.right - 12; x += 40)
+          for (
+            let y = Math.max(box.top, 100) + 12;
+            y < Math.min(box.bottom, innerHeight) - 12;
+            y += 20
+          ) {
+            const top = document.elementFromPoint(x, y)
+            if (top && !element.contains(top)) hidden.push(top.className.toString())
+          }
+        return [...new Set(hidden)]
+      })
 
-    expect(covered).toEqual({ overlaps: true, hidden: [] })
+    expect(await overlapsIndex()).toBe(true)
+    await expect.poll(coveringClasses).toEqual([])
   })
 
   test('keeps the feature the scroll chose when the pointer rests on the list', async ({
