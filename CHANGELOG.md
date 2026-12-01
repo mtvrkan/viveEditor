@@ -209,6 +209,7 @@
 
 ### Fixed
 
+- Website: the readability panel opened from the hero word count stays above the page index while the page scrolls, the feature list no longer jumps to the item under a resting pointer while the page scrolls it, the last row of footer links takes the pointer again on wide screens (the large wordmark covered it), and footer links show one underline instead of two. [2026-12-01]
 - `getJSON` returns a copy and JSON given to the editor is copied on the way in, so changing either object, or passing a Vue or Svelte reactive proxy, can no longer change the document behind the editor's back or make `getJSON` throw; `setContent`, `replaceContent` and `Editor.create` refuse JSON whose root is not a document instead of loading a broken document. [2026-12-01]
 - Repository: the formatter skips changesets that pre-release mode files under `.changeset/pre/` and the generated package changelogs, and the CDN script size budget makes room for the longer pre-release version string, so the release pull request passes its checks. [2026-11-30]
 - Website: footer links show a clear hover, the footer bottom and the hero badges are centred on phones with no badge breaking onto two lines, the hero card border no longer crosses an open editor menu, and link previews use a dark vivePDF-style card. [2026-11-30]

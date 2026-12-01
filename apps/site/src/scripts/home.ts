@@ -224,7 +224,9 @@ function showcase() {
     loop()
   }
   items.forEach((item, index) => {
-    item.addEventListener('pointerenter', () => show(index))
+    item.addEventListener('pointerenter', () => {
+      if (!looping) show(index)
+    })
     item.addEventListener('focusin', () => show(index))
     item
       .querySelector('.feature-bar')
