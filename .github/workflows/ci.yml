@@ -49,22 +49,16 @@ jobs:
   e2e:
     name: e2e (${{ matrix.project }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - project: chromium
-            browser: chromium
-          - project: firefox
-            browser: firefox
-          - project: webkit
-            browser: webkit
-          - project: mobile-safari
-            browser: webkit
+        project: [chromium, firefox, webkit, mobile-safari]
     env:
       PW_PROJECT: ${{ matrix.project }}
-      PW_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,23 +69,14 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Resolve Playwright version
-        id: pw
-        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ matrix.browser }}
-      - name: Install browser and system deps
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 20
-        run: pnpm exec playwright install --with-deps "$PW_BROWSER"
-      - name: Install system deps only
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 20
-        run: pnpm exec playwright install-deps "$PW_BROWSER"
+      - name: Check the Playwright image matches the installed version
+        run: |
+          image=$(sed -n 's#.*mcr\.microsoft\.com/playwright:v\([0-9.]*\)-.*#\1#p' .github/workflows/ci.yml | head -n 1)
+          installed=$(pnpm exec playwright --version | awk '{print $2}')
+          if [ "$image" != "$installed" ]; then
+            echo "::error::The container image is Playwright $image but @playwright/test is $installed; update the image tag and digest together."
+            exit 1
+          fi
       - run: pnpm e2e --project="$PW_PROJECT"
         timeout-minutes: 15
       - name: Upload traces on failure

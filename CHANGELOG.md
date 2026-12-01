@@ -153,6 +153,7 @@
 
 ### Changed
 
+- CI: browser tests run inside the official Playwright image pinned by digest, so no system packages are downloaded per run; a step fails the run when the image and the installed Playwright version differ. [2026-12-01]
 - CI: browser tests get 40 minutes per job, with 20 minutes for installing system packages and 15 for the tests, so a slow package mirror no longer cancels a run and a stuck step fails under its own name. [2026-12-01]
 - Repository: the README follows the vivePDF layout (icon, badges, preview card, short sections that link to the documentation) and has a Turkish copy, `README.tr.md`; package READMEs link to documentation pages instead of README sections that moved. The Frameworks documentation page explains storing JSON. [2026-12-01]
 - Website: a new logo (the family V whose right stroke is an amber text cursor) in the header, favicons, app icons and share images, and a new look on every page: a white page with a sticky header bar, numbered section labels and a ruled footer; the home page keeps the live readability score in a navy side panel with a section index (a strip at the top on phones), and features and security points are shown as ruled lists. [2026-11-30]
