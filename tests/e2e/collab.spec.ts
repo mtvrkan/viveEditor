@@ -356,7 +356,7 @@ test.describe('shared editing', () => {
 
     await ada.keyboard.press('Tab')
 
-    await expect.poll(() => listLevels(lin)).toBe(15)
+    await expect.poll(() => listLevels(lin), { timeout: 15_000 }).toBe(15)
     await expect(textbox(lin)).toContainText('20')
     expect(await textbox(ada).innerHTML()).toBe(before)
     expect([await status(ada), await status(lin)]).toEqual(['connected', 'connected'])

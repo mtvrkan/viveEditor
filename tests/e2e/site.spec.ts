@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 const SITE = 'http://localhost:4174'
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -25,6 +25,11 @@ async function watchCsp(page: Page): Promise<string[]> {
     })
   })
   return violations
+}
+
+async function clickBelowTheBars(target: Locator): Promise<void> {
+  await target.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await target.click()
 }
 
 async function expectNoAxeViolations(page: Page): Promise<void> {
@@ -248,7 +253,7 @@ test.describe('site demo', () => {
     await expect(demo.locator('.katex').first()).toBeVisible()
     await expect(demo.locator('table')).toBeVisible()
     const typed = 'Bold from the test'
-    await demo.getByRole('heading', { name: 'Weekly newsletter' }).click()
+    await clickBelowTheBars(demo.getByRole('heading', { name: 'Weekly newsletter' }))
     await page.keyboard.press('End')
     await page.keyboard.type(typed)
     for (const _ of typed) await page.keyboard.press('Shift+ArrowLeft')
@@ -267,7 +272,7 @@ test.describe('site demo', () => {
     await page.goto('/')
     const demo = await openDemo(page)
     const editor = demo.getByRole('textbox', { name: 'Demo editor' })
-    await demo.getByRole('heading', { name: 'Weekly newsletter' }).click()
+    await clickBelowTheBars(demo.getByRole('heading', { name: 'Weekly newsletter' }))
     await page.keyboard.type('Zqx')
     await expect(editor).toContainText('Zqx')
 
