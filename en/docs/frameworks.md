@@ -3,13 +3,13 @@
 > Use viveEditor in React, Vue, Svelte and Angular, or as a <vive-editor> form field, with notes for server rendering.
 
 URL: https://editor.vivepdf.com/en/docs/frameworks/
-Last updated: 2026-11-29
+Last updated: 2026-12-01
 
 viveEditor has a small component package for React, Vue, Svelte and Angular, and a `<vive-editor>` custom element for any page. Each one gives you the same editor as the one-script build, with every extension and the toolbar, and keeps no editor logic of its own.
 
 ## What every component shares
 
-- The value is HTML, and an empty document is `''`.
+- The value is HTML, and an empty document is `''`. With `format="json"` it is the editor's JSON instead; see [Store JSON instead of HTML](#store-json-instead-of-html).
 - Pass `extensions` to choose your own list, or `ui: false` to leave out the toolbar. `ui` also takes the toolbar options, such as `{ theme: 'dark' }`.
 - `locale` picks Turkish or English, and `label` names the editing area for screen readers.
 - A new value from outside is applied without firing a change event and without entering the undo history. Setting the current value again does nothing.
@@ -135,6 +135,40 @@ export const routes: Routes = [
 - `defineViveEditor('my-editor')` registers it under another tag name.
 
 The element is an npm package; the CDN script does not include it.
+
+## Store JSON instead of HTML
+
+When your app keeps documents in its own structure, or you simply want no HTML in the database, give the component `format="json"`. It then takes and gives the editor's JSON (what `editor.getJSON()` returns) and `null` for an empty document:
+
+```tsx
+const [doc, setDoc] = useState<JSONContent | null>(null)
+
+;<ViveEditor format="json" value={doc} onChange={setDoc} label="Announcement" />
+```
+
+Vue uses `<ViveEditor format="json" v-model:json="doc" />`, Svelte `<ViveEditor format="json" bind:json={doc} />` (or `onjsonchange`), Angular `<vive-ng-editor format="json" [formControl]="body" />`, and `<vive-editor format="json">` sends the JSON as text with the form (`''` when empty).
+
+- The value you get is a copy: change it freely, the editor does not notice. A value that holds the same document, in any key order or without `schemaVersion`, is not loaded again, so saving and reloading never moves the cursor.
+- A string is read as HTML, so rows saved before the switch still open; the next change gives JSON. On `<vive-editor>` the value is always text: text that starts with `{` is read as JSON, `null` or empty text as an empty document and anything else as HTML. Stored text that cannot be opened is still sent with the form unchanged, so the server never receives an empty value in its place.
+- A value that does not fit the editor (another root than `doc`, a node or mark the editor does not have) keeps the current document and goes to `onError` (`@error` in Vue, `onerror` in Svelte, `(editorError)` plus Angular's `ErrorHandler`, a cancelable `error` event on `<vive-editor>`). Without a handler it is thrown where the browser shows it. A first value that cannot be opened at all, such as one written by a newer editor, stops the editor from starting instead of showing an empty page that could be saved over it.
+
+Give only the features your storage can hold, so nothing is lost when you convert. The toolbar shows only what the extensions provide, and pasted content the list cannot hold becomes plain text or is left out:
+
+```ts
+import { Bold, Heading, Italic, Link } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+
+const announcement = [Heading, Bold, Italic, Link, ...listExtensions]
+```
+
+Check JSON on the server with the same list. `cleanContent` needs no DOM, applies the editor's own rules (schema, schema version, nesting depth, link addresses and every other attribute), removes NUL characters and broken surrogate pairs that databases such as PostgreSQL refuse, and returns the document in the form `getJSON` writes, or `null` for an empty document. Anything else throws a `ViveEditorError` with the code `INVALID_CONTENT` or `SCHEMA_TOO_NEW`. Limit the request body size before parsing, as you would for HTML; `<vive-editor>` posts `''` for an empty document, so read that as `null`.
+
+```ts
+import { cleanContent, createSchema } from '@viveeditor/core'
+
+const schema = createSchema(announcement)
+const clean = cleanContent(schema, request.body.doc)
+```
 
 ## Collaboration
 
