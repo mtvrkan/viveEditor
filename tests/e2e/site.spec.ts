@@ -110,6 +110,102 @@ test.describe('site home', () => {
     expect(scoreBox?.y ?? Infinity).toBeLessThan(editorBox?.y ?? -Infinity)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   })
+
+  test('keeps the readability panel above the page index after a scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await page.evaluate(() => scrollTo(0, 360))
+    const panel = page.locator('[data-hero-editor] .ve-measure')
+    await page.locator('[data-hero-editor] .ve-count').click()
+    await expect(panel).toBeVisible()
+
+    const covered = await panel.evaluate(async (element) => {
+      const frame = () =>
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      const overlapsIndex = () => {
+        const box = element.getBoundingClientRect()
+        const index = document.querySelector('.toc')?.getBoundingClientRect()
+        return Boolean(index && index.top < box.bottom - 20 && index.bottom > box.top + 20)
+      }
+      for (let y = 360; y <= 900 && !overlapsIndex(); y += 20) {
+        scrollTo(0, y)
+        await frame()
+      }
+      const box = element.getBoundingClientRect()
+      const hidden: string[] = []
+      for (let x = box.left + 12; x < box.right - 12; x += 40)
+        for (
+          let y = Math.max(box.top, 100) + 12;
+          y < Math.min(box.bottom, innerHeight) - 12;
+          y += 20
+        ) {
+          const top = document.elementFromPoint(x, y)
+          if (top && !element.contains(top)) hidden.push(top.className.toString())
+        }
+      return { overlaps: overlapsIndex(), hidden: [...new Set(hidden)] }
+    })
+
+    expect(covered).toEqual({ overlaps: true, hidden: [] })
+  })
+
+  test('keeps the feature the scroll chose when the pointer rests on the list', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a phone has no resting pointer and no scroll-driven list')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const showcase = page.locator('[data-showcase]')
+    await showcase.evaluate((root) => {
+      const track = root.parentElement as HTMLElement
+      scrollTo(
+        0,
+        track.getBoundingClientRect().top + scrollY + (track.offsetHeight - innerHeight) / 2,
+      )
+    })
+    const following = await showcase.evaluate((root) => root.classList.contains('scrolling'))
+    test.skip(!following, 'the list follows the scroll only when motion is on')
+    const items = showcase.locator('.feature-grid > li')
+    await expect(items.locator('xpath=self::*[contains(@class, "on")]')).toHaveCount(1)
+    const chosen = await items.evaluateAll((all) =>
+      all.findIndex((item) => item.classList.contains('on')),
+    )
+    const other = items.nth(chosen === 0 ? 1 : 0)
+
+    await other.hover()
+
+    await expect(items.nth(chosen)).toHaveClass(/\bon\b/)
+    await expect(other).not.toHaveClass(/\bon\b/)
+  })
+})
+
+test.describe('site footer', () => {
+  test('lets every footer link take the pointer on a wide screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/tr/')
+
+    const blocked = await page.locator('footer ul a').evaluateAll((links) =>
+      links.flatMap((link) => {
+        link.scrollIntoView({ block: 'center' })
+        const box = link.getBoundingClientRect()
+        const middle = box.top + box.height / 2
+        const points = [
+          [box.left + 2, middle],
+          [box.left + box.width / 2, middle],
+          [box.right - 2, middle],
+          [box.left + box.width / 2, box.top + 2],
+          [box.left + box.width / 2, box.bottom - 2],
+        ]
+        const missed = points.some(([x = 0, y = 0]) => {
+          const top = document.elementFromPoint(x, y)
+          return !(top && link.contains(top))
+        })
+        return missed ? [link.textContent?.trim()] : []
+      }),
+    )
+
+    expect(blocked).toEqual([])
+  })
 })
 
 test.describe('site faq', () => {
