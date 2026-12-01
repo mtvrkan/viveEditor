@@ -106,6 +106,7 @@ const TOKEN_FAILURES = 5
 const STABLE_AFTER = 15_000
 const TOO_LARGE_STRIKES = 3
 const FLUSH_DELAY = 500
+const AWARENESS_INTERVAL = 100
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 function checkUrl(url: string): string {
@@ -189,6 +190,8 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   let token = options.token ?? null
   let stableTimer: ReturnType<typeof setTimeout> | null = null
   let flushTimer: ReturnType<typeof setTimeout> | null = null
+  let awarenessTimer: ReturnType<typeof setTimeout> | null = null
+  let awarenessSentAt = Number.NEGATIVE_INFINITY
   let strikes = 0
   let held: TooLargeChange | null = null
   let announced: { message: number; documentSize: number } | null = null
@@ -225,10 +228,12 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     if (reauthTimer) clearTimeout(reauthTimer)
     if (stableTimer) clearTimeout(stableTimer)
     if (flushTimer) clearTimeout(flushTimer)
+    if (awarenessTimer) clearTimeout(awarenessTimer)
     retryTimer = null
     reauthTimer = null
     stableTimer = null
     flushTimer = null
+    awarenessTimer = null
   }
 
   const messageLimit = (): number | null => {
@@ -619,7 +624,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
         learn(transaction.beforeState, transaction.afterState)
         return
       }
-      if (access !== 'write') return
+      if (access !== 'write' || !serverVector) return
       if (held) {
         scheduleFlush()
         return
@@ -633,6 +638,16 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     },
   )
 
+  const sendAwareness = (): void => {
+    if (awarenessTimer) clearTimeout(awarenessTimer)
+    awarenessTimer = null
+    awarenessSentAt = Date.now()
+    const update = encodeAwarenessUpdate(awareness, [doc.clientID])
+    send(
+      encodeMessage(MESSAGE.awareness, (encoder) => encoding.writeVarUint8Array(encoder, update)),
+    )
+  }
+
   awareness.on(
     'update',
     (
@@ -640,12 +655,15 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       origin: unknown,
     ) => {
       if (origin === provider) return
-      const changed = [...added, ...updated, ...removed].filter((id) => id === doc.clientID)
-      if (changed.length === 0) return
-      const update = encodeAwarenessUpdate(awareness, changed)
-      send(
-        encodeMessage(MESSAGE.awareness, (encoder) => encoding.writeVarUint8Array(encoder, update)),
-      )
+      if (![...added, ...updated, ...removed].includes(doc.clientID)) return
+      if (awareness.getLocalState() === null) {
+        sendAwareness()
+        return
+      }
+      if (awarenessTimer) return
+      const wait = awarenessSentAt + AWARENESS_INTERVAL - Date.now()
+      if (wait <= 0) sendAwareness()
+      else awarenessTimer = setTimeout(sendAwareness, wait)
     },
   )
 

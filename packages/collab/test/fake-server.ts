@@ -14,6 +14,8 @@ export interface FakeServer {
   grant: (token: string) => Grant | number
   maxMessage: number | null
   refuseWith: { code: number; reason: string }
+  holdStateVector: boolean
+  held: (() => void)[]
   Socket: typeof WebSocket
   send(socket: FakeSocket, type: number, write: (encoder: encoding.Encoder) => void): void
 }
@@ -81,7 +83,10 @@ function receive(server: FakeServer, socket: FakeSocket, data: Uint8Array): void
         JSON.stringify({ expiresAt: Date.now() + 3_600_000, ...grant }),
       ),
     )
-    server.send(socket, MESSAGE.sync, (encoder) => writeSyncStep1(encoder, server.doc))
+    const sendVector = () =>
+      server.send(socket, MESSAGE.sync, (encoder) => writeSyncStep1(encoder, server.doc))
+    if (server.holdStateVector) server.held.push(sendVector)
+    else sendVector()
     return
   }
   if (type === MESSAGE.sync) {
@@ -122,6 +127,8 @@ export function createFakeServer(grant: FakeServer['grant']): FakeServer {
     grant,
     maxMessage: null,
     refuseWith: { code: 1009, reason: '' },
+    holdStateVector: false,
+    held: [],
     Socket: class extends FakeSocket {
       constructor(url: string) {
         super(url, server)

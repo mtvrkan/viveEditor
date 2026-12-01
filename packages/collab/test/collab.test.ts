@@ -1,10 +1,11 @@
 import { createSchema, Editor } from '@viveeditor/core'
 import { basicExtensions } from '@viveeditor/ext-basic'
 import { TrackChanges } from '@viveeditor/ext-track-changes'
+import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import type { EditorView } from 'prosemirror-view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { removeAwarenessStates } from 'y-protocols/awareness'
+import { Awareness, applyAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness'
 import * as Y from 'yjs'
 import {
   buildCursor,
@@ -190,6 +191,32 @@ describe('createCollabProvider', () => {
     expect(server.auths).toHaveLength(1)
   })
 
+  it('sends no edit before the server tells what it has, so a change made while reconnecting is not refused as a gap', async () => {
+    const server = createFakeServer(grants(() => server))
+    server.holdStateVector = true
+    const writer = provider(server, 'writer')
+    keepLocalText(writer, 'typed while offline')
+    await mount(writer)
+    await vi.waitFor(() => expect(writer.status).toBe('connected'))
+    const socket = server.sockets.find((item) => item.access === 'write')
+    const edits = (): number =>
+      (socket?.sent ?? []).filter((message) => message[0] === MESSAGE.sync && message[1] === 2)
+        .length
+
+    keepLocalText(writer, 'typed while reconnecting')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const sentEarly = edits()
+    for (const release of server.held.splice(0)) release()
+
+    expect(sentEarly).toBe(0)
+    await vi.waitFor(() => {
+      const stored = server.doc.getXmlFragment(FRAGMENT).toString()
+      expect(stored).toContain('typed while offline')
+      expect(stored).toContain('typed while reconnecting')
+    })
+    expect(writer.status).toBe('connected')
+  })
+
   it('still reports a refused change when the catch-up went through and a later edit is refused', async () => {
     const server = createFakeServer(grants(() => server))
     const writer = provider(server, 'writer')
@@ -340,6 +367,32 @@ describe('Collaboration', () => {
     removeAwarenessStates(first.awareness, [second.doc.clientID], 'timeout')
 
     expect(sent()).toBe(before)
+  })
+
+  it('sends at most one cursor update per 100 ms and always the latest one', async () => {
+    const server = createFakeServer(grants(() => server))
+    const writer = provider(server, 'writer')
+    await mount(writer)
+    await vi.waitFor(() => expect(writer.synced).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    const socket = server.sockets.find((item) => item.access === 'write')
+    const before = socket?.sent.length ?? 0
+    const presence = (): Uint8Array[] =>
+      (socket?.sent ?? []).slice(before).filter((message) => message[0] === MESSAGE.awareness)
+
+    for (let step = 1; step <= 30; step++) writer.awareness.setLocalStateField('step', step)
+    const burst = presence().length
+    await new Promise((resolve) => setTimeout(resolve, 150))
+
+    expect(burst).toBe(1)
+    expect(presence()).toHaveLength(2)
+    const watcher = new Awareness(new Y.Doc())
+    for (const message of presence()) {
+      const decoder = decoding.createDecoder(message)
+      decoding.readVarUint(decoder)
+      applyAwarenessUpdate(watcher, decoding.readVarUint8Array(decoder), 'test')
+    }
+    expect(watcher.getStates().get(writer.doc.clientID)?.step).toBe(30)
   })
 
   it('undoes only the changes made in this editor', async () => {
