@@ -191,6 +191,33 @@ describe('rooms in worker threads', () => {
     })
   }, 30_000)
 
+  it('stops a worker that passes its memory cap and opens the document again', async () => {
+    const { url, events } = await start({
+      extensions: fragile,
+      workers: { module: FRAGILE, count: 1, memory: 64 },
+    })
+    const greedy = new Peer(url)
+    await greedy.signIn('greedy', fragile)
+    const doc = new Y.Doc()
+    const element = new Y.XmlElement('fragile')
+    element.setAttribute('kind', 'fill-memory')
+    doc.getXmlFragment('default').push([element])
+
+    greedy.update(Y.encodeStateAsUpdate(doc))
+
+    expect(await greedy.closed).toBe(1011)
+    expect(events).toContainEqual({ type: 'failed', stage: 'worker', document: null })
+    await vi.waitFor(
+      async () => {
+        const again = new Peer(url)
+        expect(await Promise.race([again.signIn('greedy', fragile), again.closed])).toMatchObject({
+          access: 'write',
+        })
+      },
+      { timeout: 20_000, interval: 250 },
+    )
+  }, 30_000)
+
   it('reports a store hook that fails in the worker as a failed store', async () => {
     const { url, events } = await start({
       store: () => {
