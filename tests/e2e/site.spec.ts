@@ -234,6 +234,8 @@ test.describe('site faq', () => {
 })
 
 test.describe('site demo', () => {
+  test.use({ reducedMotion: 'reduce' })
+
   test('waits for a scroll or a key before loading the demo below the fold', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/')

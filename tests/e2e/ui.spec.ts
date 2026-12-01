@@ -35,6 +35,7 @@ test('shows the selection bubble and applies italic from it', async ({ page }) =
       return { x: line.left + 8, y: line.top + line.height / 2 }
     })
   await page.mouse.dblclick(word.x, word.y)
+  await expect.poll(() => page.evaluate(() => String(getSelection()).trim())).not.toBe('')
   await expect(bubble).toBeVisible()
   await bubble.getByRole('button', { name: /^İtalik/ }).click()
 
