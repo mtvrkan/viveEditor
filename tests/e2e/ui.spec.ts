@@ -25,6 +25,7 @@ test('applies bold from the floating toolbar and marks the button pressed', asyn
 
 test('shows the selection bubble and applies italic from it', async ({ page }) => {
   await page.goto('/ui.html')
+  await expect(toolbar(page)).toBeVisible()
   const bubble = page.getByRole('toolbar', { name: 'Seçim araçları' })
 
   const word = await surface(page)
