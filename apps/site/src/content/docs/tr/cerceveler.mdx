@@ -2,14 +2,14 @@
 key: frameworks
 title: Çerçeveler
 description: viveEditor'ü React, Vue, Svelte ve Angular'da ya da <vive-editor> form alanı olarak kullanın; sunucu tarafı işleme notlarıyla.
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 viveEditor'ün React, Vue, Svelte ve Angular için küçük birer bileşen paketi, herhangi bir sayfa için de `<vive-editor>` özel öğesi var. Hepsi tek betikli sürümdeki editörün aynısını, tüm eklentiler ve araç çubuğuyla birlikte verir; kendilerine ait editör mantığı taşımazlar.
 
 ## Bütün bileşenlerde ortak olanlar
 
-- Değer HTML'dir; boş belge `''` olur.
+- Değer HTML'dir; boş belge `''` olur. `format="json"` verilince değer editörün JSON'u olur; bkz. [HTML yerine JSON saklama](#html-yerine-json-saklama).
 - Kendi eklenti listeniz için `extensions`, araç çubuğunu kaldırmak için `ui: false` verin. `ui`, `{ theme: 'dark' }` gibi araç çubuğu seçeneklerini de alır.
 - `locale` Türkçe ya da İngilizceyi seçer; `label` yazma alanına ekran okuyucuların okuyacağı adı verir.
 - Dışarıdan gelen yeni değer, değişiklik olayı tetiklenmeden ve geri alma geçmişine girmeden uygulanır. Aynı değeri yeniden vermek hiçbir şey yapmaz.
@@ -135,6 +135,40 @@ export const routes: Routes = [
 - `defineViveEditor('my-editor')` öğeyi başka bir etiket adıyla kaydeder.
 
 Öğe bir npm paketidir; CDN betiğinde yer almaz.
+
+## HTML yerine JSON saklama
+
+Uygulamanız belgeleri kendi yapısında tutuyorsa ya da veritabanında hiç HTML olmasın istiyorsanız bileşene `format="json"` verin. Bileşen o zaman editörün JSON'unu (`editor.getJSON()` ne veriyorsa onu) alır ve verir; boş belge `null` olur:
+
+```tsx
+const [doc, setDoc] = useState<JSONContent | null>(null)
+
+;<ViveEditor format="json" value={doc} onChange={setDoc} label="Duyuru" />
+```
+
+Vue'da `<ViveEditor format="json" v-model:json="doc" />`, Svelte'te `<ViveEditor format="json" bind:json={doc} />` (ya da `onjsonchange`), Angular'da `<vive-ng-editor format="json" [formControl]="body" />` kullanılır; `<vive-editor format="json">` JSON'u formla metin olarak gönderir (boşken `''`).
+
+- Aldığınız değer bir kopyadır: istediğiniz gibi değiştirin, editör bundan etkilenmez. Aynı belgeyi taşıyan bir değer, anahtar sırası farklı ya da `schemaVersion` eksik olsa bile yeniden yüklenmez; kaydedip geri yüklemek imleci yerinden oynatmaz.
+- Metin olarak gelen değer HTML sayılır; geçişten önce kaydedilmiş satırlar yine açılır, ilk değişiklikten sonra JSON gelir. `<vive-editor>`'de değer her zaman metindir: `{` ile başlayan metin JSON, `null` ya da boş metin boş belge, geri kalanı HTML olarak okunur. Açılamayan kayıtlı metin formla olduğu gibi gönderilir; sunucu onun yerine boş bir değer almaz.
+- Editöre uymayan bir değer (kökü `doc` olmayan, editörde olmayan bir düğüm ya da biçim içeren) mevcut belgeyi korur ve `onError`'a gider (Vue'da `@error`, Svelte'te `onerror`, Angular'da `(editorError)` ile birlikte `ErrorHandler`, `<vive-editor>`'de iptal edilebilir bir `error` olayı). Dinleyen yoksa hata tarayıcının gösterdiği yere fırlatılır. Hiç açılamayan bir ilk değer, örneğin daha yeni bir editörün yazdığı belge, üzerine kaydedilebilecek boş bir sayfa göstermek yerine editörün açılmasını durdurur.
+
+Dönüştürürken bir şey kaybolmasın diye yalnızca saklama yapınızın tutabildiği özellikleri verin. Araç çubuğu yalnızca eklentilerin sağladıklarını gösterir; listenin tutamadığı yapıştırılan içerik düz metne döner ya da dışarıda kalır:
+
+```ts
+import { Bold, Heading, Italic, Link } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+
+const announcement = [Heading, Bold, Italic, Link, ...listExtensions]
+```
+
+JSON'u sunucuda aynı listeyle denetleyin. `cleanContent` DOM gerektirmez; editörün kendi kurallarını (şema, şema sürümü, iç içe geçme derinliği, bağlantı adresleri ve diğer bütün nitelikler) uygular, PostgreSQL gibi veritabanlarının reddettiği NUL karakterlerini ve bozuk vekil çiftlerini temizler ve belgeyi `getJSON`'un yazdığı biçimde, boş belge için `null` olarak döndürür. Bunun dışındaki her şey `INVALID_CONTENT` ya da `SCHEMA_TOO_NEW` kodlu bir `ViveEditorError` fırlatır. HTML'de olduğu gibi istek gövdesinin boyutunu ayrıştırmadan önce sınırlayın; `<vive-editor>` boş belge için `''` gönderir, onu `null` olarak okuyun.
+
+```ts
+import { cleanContent, createSchema } from '@viveeditor/core'
+
+const schema = createSchema(announcement)
+const clean = cleanContent(schema, request.body.doc)
+```
 
 ## Gerçek zamanlı işbirliği
 

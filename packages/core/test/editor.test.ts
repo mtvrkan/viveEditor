@@ -202,6 +202,98 @@ describe('schema version', () => {
   })
 })
 
+describe('document root', () => {
+  const paragraph = { type: 'paragraph', content: [{ type: 'text', text: 'metin' }] }
+
+  it('refuses JSON whose root is not a document at start', async () => {
+    const error = await mount({ content: paragraph }).catch((reason: unknown) => reason)
+
+    expect(error).toBeInstanceOf(ViveEditorError)
+    expect((error as ViveEditorError).code).toBe('INVALID_CONTENT')
+  })
+
+  it('keeps the document when setContent or replaceContent get a non-document root', async () => {
+    const editor = await mount({ content: '<p>önce</p>' })
+
+    const thrown = (() => {
+      try {
+        editor.setContent(paragraph)
+        return null
+      } catch (error) {
+        return (error as ViveEditorError).code
+      }
+    })()
+    const replaced = editor.commands.replaceContent(paragraph)
+
+    expect(thrown).toBe('INVALID_CONTENT')
+    expect(replaced).toBe(false)
+    expect(editor.getHTML()).toBe('<p>önce</p>')
+  })
+
+  it('still inserts a single node through insertContent', async () => {
+    const editor = await mount({ content: '<p>a</p>' })
+
+    const inserted = editor.commands.insertContent(paragraph)
+
+    expect(inserted).toBe(true)
+    expect(editor.getText()).toContain('metin')
+  })
+
+  it('gives getJSON as a copy whose attributes cannot change the document', async () => {
+    const Callout = defineExtension({
+      name: 'test-callout',
+      defaultOptions: {},
+      nodes: () => ({
+        callout: {
+          group: 'block',
+          content: 'inline*',
+          attrs: { tone: { default: 'info' } },
+          parseDOM: [
+            { tag: 'aside', getAttrs: (node) => ({ tone: (node as HTMLElement).dataset.tone }) },
+          ],
+          toDOM: (node) => ['aside', { 'data-tone': node.attrs.tone as string }, 0],
+        },
+      }),
+    })
+    const editor = await mount({
+      extensions: [TestMarks, Callout],
+      content: '<aside data-tone="info">metin</aside>',
+    })
+    const json = editor.getJSON()
+    const callout = (json.content as unknown as Array<{ attrs: { tone: string } }>)[0]
+
+    if (callout) callout.attrs.tone = 'danger'
+
+    expect(editor.getHTML()).toBe('<aside data-tone="info">metin</aside>')
+    expect(editor.getJSON()).not.toEqual(json)
+  })
+  it('keeps its own copy of JSON content, even from a reactive proxy', async () => {
+    const Box = defineExtension({
+      name: 'test-box',
+      defaultOptions: {},
+      nodes: () => ({
+        box: {
+          group: 'block',
+          content: 'inline*',
+          attrs: { sizes: { default: [] } },
+          toDOM: () => ['section', 0],
+        },
+      }),
+    })
+    const sizes = new Proxy([120], {})
+    const box = { type: 'box', attrs: { sizes }, content: [{ type: 'text', text: 'a' }] }
+    const editor = await mount({
+      extensions: [TestMarks, Box],
+      content: { type: 'doc', content: [box] },
+    })
+
+    sizes.push(240)
+    const json = editor.getJSON()
+
+    expect(json.content?.[0]?.attrs).toEqual({ sizes: [120] })
+  })
+})
+
 describe('sanitization by schema', () => {
   it('drops scripts, event handlers and unknown elements', async () => {
     const editor = await mount({

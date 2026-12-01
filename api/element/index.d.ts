@@ -5,7 +5,7 @@ export declare class ViveEditorElement extends HTMLElement {
   static readonly observedAttributes: readonly string[];
   constructor();
   get value(): string;
-  set value(html: string);
+  set value(text: string);
   get editor(): Editor | null;
   get ready(): Promise<Editor>;
   get form(): HTMLFormElement | null;

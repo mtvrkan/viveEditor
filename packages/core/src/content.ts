@@ -6,7 +6,7 @@ import {
   type Node as ProseMirrorNode,
   type Schema,
 } from 'prosemirror-model'
-import type { EditorContent } from './editor.js'
+import type { EditorContent, JSONContent } from './editor.js'
 import { ViveEditorError } from './errors.js'
 import { withRestoredSpaces } from './whitespace.js'
 
@@ -179,6 +179,16 @@ function repairNode(schema: Schema, node: unknown, depth: number): unknown {
   return repaired
 }
 
+const plainCopy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+export function isEmptyDocument(doc: ProseMirrorNode): boolean {
+  return (
+    doc.childCount === 1 &&
+    doc.firstChild?.isTextblock === true &&
+    doc.firstChild.content.size === 0
+  )
+}
+
 export function parseContent(schema: Schema, content: EditorContent | undefined): ProseMirrorNode {
   if (content === undefined || content === '') {
     return schema.topNodeType.createAndFill() as ProseMirrorNode
@@ -189,7 +199,7 @@ export function parseContent(schema: Schema, content: EditorContent | undefined)
       const body = new DOMParser().parseFromString(content, 'text/html').body
       return withRestoredSpaces(ProseMirrorDOMParser.fromSchema(schema).parse(body))
     }
-    const node = schema.nodeFromJSON(repairContent(schema, content))
+    const node = schema.nodeFromJSON(repairContent(schema, plainCopy(content)))
     node.check()
     return node
   } catch (cause) {
@@ -197,4 +207,48 @@ export function parseContent(schema: Schema, content: EditorContent | undefined)
       cause,
     })
   }
+}
+
+export function parseDocument(schema: Schema, content: EditorContent | undefined): ProseMirrorNode {
+  const doc = parseContent(schema, content)
+  if (doc.type !== schema.topNodeType) {
+    throw new ViveEditorError(
+      'INVALID_CONTENT',
+      `Content must be a ${schema.topNodeType.name} node, not ${doc.type.name}.`,
+    )
+  }
+  return doc
+}
+
+export function docToJSON(doc: ProseMirrorNode): JSONContent {
+  const { type, ...rest } = plainCopy(doc.toJSON()) as JSONContent
+  return { type, schemaVersion: SCHEMA_VERSION, ...rest }
+}
+
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
+
+const isEmptyText = (value: unknown): boolean =>
+  isObject(value) && value.type === 'text' && value.text === ''
+
+function storable(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return value.replaceAll('\u0000', '').replace(LONE_SURROGATE, '\uFFFD')
+  }
+  if (Array.isArray(value)) {
+    return value.map(storable).filter((child) => !isEmptyText(child))
+  }
+  if (isObject(value)) {
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, storable(child)]))
+  }
+  return value
+}
+
+export function cleanContent(schema: Schema, content: unknown): JSONContent | null {
+  if (content === null) return null
+  if (!isObject(content)) {
+    throw new ViveEditorError('INVALID_CONTENT', 'Content must be a JSON object or null.')
+  }
+  const doc = parseDocument(schema, content as unknown as JSONContent)
+  const kept = parseDocument(schema, storable(doc.toJSON()) as JSONContent)
+  return isEmptyDocument(kept) ? null : docToJSON(kept)
 }

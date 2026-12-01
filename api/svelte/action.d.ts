@@ -1,14 +1,14 @@
-import { type Editor, type MountOptions } from 'viveeditor';
-export interface ViveEditorOptions extends Pick<MountOptions, 'extensions' | 'ui' | 'locale' | 'label' | 'onError'> {
-    value?: string;
+import { type Editor, type MountInput, type MountOptions, type MountValue, type ValueFormat } from 'viveeditor';
+export interface ViveEditorOptions<F extends ValueFormat = 'html'> extends Pick<MountOptions<F>, 'format' | 'extensions' | 'ui' | 'locale' | 'label' | 'onError'> {
+    value?: MountInput<F>;
     editable?: boolean;
-    onChange?: (html: string, editor: Editor) => void;
+    onChange?: (value: MountValue<F>, editor: Editor) => void;
     onReady?: (editor: Editor) => void;
     onFocus?: (editor: Editor) => void;
     onBlur?: (editor: Editor) => void;
 }
-export interface ViveEditorAction {
-    update(options: ViveEditorOptions): void;
+export interface ViveEditorAction<F extends ValueFormat = 'html'> {
+    update(options: ViveEditorOptions<F>): void;
     destroy(): void;
 }
-export declare function viveEditor(host: HTMLElement, options?: ViveEditorOptions): ViveEditorAction;
+export declare function viveEditor<F extends ValueFormat = 'html'>(host: HTMLElement, options?: ViveEditorOptions<F>): ViveEditorAction<F>;

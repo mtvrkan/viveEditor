@@ -1,4 +1,14 @@
-import { type Editor, type EditorMount, mountEditor, resolveLocale } from 'viveeditor'
+import {
+  type Editor,
+  type EditorMount,
+  type JSONContent,
+  type MountInput,
+  type MountValue,
+  mountEditor,
+  resolveLocale,
+  type ValueFormat,
+  ViveEditorError,
+} from 'viveeditor'
 
 const REQUIRED_MESSAGES = {
   tr: 'Bu alan boş bırakılamaz.',
@@ -10,30 +20,42 @@ export class ViveEditorElement extends HTMLElement {
   static readonly observedAttributes: readonly string[] = ['readonly', 'disabled', 'required']
 
   readonly #internals: ElementInternals
-  #mount: EditorMount | null = null
+  #mount: EditorMount<ValueFormat> | null = null
+  #format: ValueFormat | null = null
   #value: string | null = null
   #initial: string | null = null
   #formDisabled = false
   #focusValue = ''
   #ready: Promise<Editor>
   #resolveReady: (editor: Editor) => void = () => undefined
+  #rejectReady: (error: unknown) => void = () => undefined
 
   constructor() {
     super()
     this.#internals = this.attachInternals()
-    this.#ready = new Promise((resolve) => {
+    this.#ready = new Promise((resolve, reject) => {
       this.#resolveReady = resolve
+      this.#rejectReady = reject
     })
+    this.#ready.catch(() => undefined)
   }
 
   get value(): string {
-    if (this.#mount) return this.#mount.getValue()
+    if (this.#mount) return this.#text(this.#mount.getValue())
     return this.#value ?? this.getAttribute('value') ?? ''
   }
 
-  set value(html: string) {
-    this.#value = String(html)
-    this.#mount?.setValue(this.#value)
+  set value(text: string) {
+    const next = String(text)
+    let content: MountInput<ValueFormat>
+    try {
+      content = this.#content(next)
+    } catch (error) {
+      this.#report(error)
+      return
+    }
+    this.#value = next
+    this.#mount?.setValue(content)
     this.#sync()
   }
 
@@ -79,8 +101,19 @@ export class ViveEditorElement extends HTMLElement {
     this.#initial ??= this.getAttribute('value') ?? ''
     const locale = this.getAttribute('locale') ?? undefined
     const label = this.getAttribute('label') ?? this.getAttribute('aria-label') ?? undefined
-    this.#mount = mountEditor(this, {
-      value: this.#value ?? this.#initial,
+    this.#format = this.getAttribute('format') === 'json' ? 'json' : 'html'
+    let value: MountInput<ValueFormat>
+    try {
+      value = this.#content(this.#value ?? this.#initial)
+    } catch (error) {
+      this.#sync()
+      this.#rejectReady(error)
+      this.#report(error)
+      return
+    }
+    this.#mount = mountEditor<ValueFormat>(this, {
+      format: this.#format,
+      value,
       editable: this.#editable(),
       ...(locale === undefined ? {} : { locale }),
       ...(label === undefined ? {} : { label }),
@@ -101,13 +134,17 @@ export class ViveEditorElement extends HTMLElement {
         this.#sync()
         this.#resolveReady(editor)
       },
+      onError: (error) => {
+        if (!this.#mount?.editor) this.#rejectReady(error)
+        this.#report(error)
+      },
     })
     this.#sync()
   }
 
   disconnectedCallback(): void {
     if (!this.#mount) return
-    this.#value = this.#mount.getValue()
+    this.#value = this.#text(this.#mount.getValue())
     this.#mount.destroy()
     this.#mount = null
   }
@@ -128,6 +165,37 @@ export class ViveEditorElement extends HTMLElement {
 
   formStateRestoreCallback(state: unknown): void {
     if (typeof state === 'string') this.value = state
+  }
+
+  #json(): boolean {
+    return (this.#format ?? this.getAttribute('format')) === 'json'
+  }
+
+  #text(value: MountInput<ValueFormat> | MountValue<ValueFormat>): string {
+    if (typeof value === 'string') return value
+    return value === null ? '' : JSON.stringify(value)
+  }
+
+  #content(text: string): MountInput<ValueFormat> {
+    if (!this.#json()) return text
+    const trimmed = text.trim()
+    if (trimmed === '' || trimmed === 'null') return null
+    if (!trimmed.startsWith('{')) return text
+    try {
+      return JSON.parse(trimmed) as JSONContent
+    } catch (cause) {
+      throw new ViveEditorError('INVALID_CONTENT', 'The value is not valid JSON.', { cause })
+    }
+  }
+
+  #report(error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error)
+    const event = new ErrorEvent('error', { error, message, cancelable: true })
+    if (this.dispatchEvent(event)) {
+      queueMicrotask(() => {
+        throw error
+      })
+    }
   }
 
   #editable(): boolean {

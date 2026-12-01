@@ -1,7 +1,7 @@
 import type { Mark, Node as ProseMirrorNode, Schema } from 'prosemirror-model'
 import { type Command, EditorState, Plugin, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
-import { parseContent, SCHEMA_VERSION } from './content.js'
+import { docToJSON, isEmptyDocument, parseDocument } from './content.js'
 import { deepens, MAX_EDIT_DEPTH } from './depth.js'
 import { ViveEditorError } from './errors.js'
 import { Emitter } from './events.js'
@@ -127,7 +127,7 @@ export class Editor {
     this.queryFactories = resolved.queries
     this.transformers = resolved.transformers
     const state = EditorState.create({
-      doc: parseContent(this.schema, options.content),
+      doc: parseDocument(this.schema, options.content),
       plugins: [plainTextPaste(), readOnlyState(), ...resolved.plugins],
     })
     this.lastDoc = state.doc
@@ -170,12 +170,7 @@ export class Editor {
   }
 
   get isEmpty(): boolean {
-    const doc = this.currentDoc()
-    return (
-      doc.childCount === 1 &&
-      doc.firstChild?.isTextblock === true &&
-      doc.firstChild.content.size === 0
-    )
+    return isEmptyDocument(this.currentDoc())
   }
 
   get dom(): HTMLElement {
@@ -242,8 +237,7 @@ export class Editor {
   }
 
   getJSON(): JSONContent {
-    const { type, ...rest } = this.currentDoc().toJSON() as JSONContent
-    return { type, schemaVersion: SCHEMA_VERSION, ...rest }
+    return docToJSON(this.currentDoc())
   }
 
   isActive(name: string, attrs: Record<string, unknown> = {}): boolean {
@@ -277,7 +271,7 @@ export class Editor {
 
   setContent(content: EditorContent): void {
     this.assertAlive()
-    const doc = parseContent(this.schema, content)
+    const doc = parseDocument(this.schema, content)
     const { state } = this.view
     const transaction = state.tr
       .replaceWith(0, state.doc.content.size, doc.content)

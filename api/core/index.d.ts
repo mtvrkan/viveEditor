@@ -205,6 +205,7 @@ export declare const SCHEMA_VERSION = 1;
 export declare function holdsAttrRules(node: Node$1): boolean;
 export declare const MAX_CONTENT_DEPTH = 256;
 export declare function repairContent(schema: Schema, node: unknown): unknown;
+export declare function cleanContent(schema: Schema, content: unknown): JSONContent | null;
 export declare const MAX_EDIT_DEPTH = 32;
 export declare function limitDepth(command: Command): Command;
 export declare function readPendingSelection(view: EditorView): void;

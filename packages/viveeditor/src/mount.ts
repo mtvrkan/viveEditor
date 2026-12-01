@@ -1,27 +1,44 @@
-import { Editor, type Extension, ViveEditorError } from '@viveeditor/core'
+import {
+  Editor,
+  type Extension,
+  type JSONContent,
+  repairContent,
+  ViveEditorError,
+} from '@viveeditor/core'
 import { createUI, type EditorUI, type UiOptions } from '@viveeditor/ui'
 import { classicPreset } from './presets.js'
 
-export interface MountOptions {
-  value?: string
+export type ValueFormat = 'html' | 'json'
+
+export type MountValue<F extends ValueFormat = 'html'> = F extends 'json'
+  ? JSONContent | null
+  : string
+
+export type MountInput<F extends ValueFormat = 'html'> = F extends 'json'
+  ? JSONContent | string | null
+  : string
+
+export interface MountOptions<F extends ValueFormat = 'html'> {
+  format?: F
+  value?: MountInput<F>
   extensions?: readonly Extension[]
   ui?: UiOptions | false
   locale?: string
   label?: string
   editable?: boolean
-  onChange?: (html: string, editor: Editor) => void
+  onChange?: (value: MountValue<F>, editor: Editor) => void
   onReady?: (editor: Editor) => void
   onFocus?: (editor: Editor) => void
   onBlur?: (editor: Editor) => void
   onError?: (error: unknown) => void
 }
 
-export interface EditorMount {
+export interface EditorMount<F extends ValueFormat = 'html'> {
   readonly ready: Promise<Editor>
   readonly editor: Editor | null
   readonly ui: EditorUI | null
-  getValue(): string
-  setValue(html: string): void
+  getValue(): MountInput<F>
+  setValue(value: MountInput<F>): void
   setEditable(editable: boolean): void
   destroy(): void
 }
@@ -35,39 +52,110 @@ export class MountDestroyedError extends ViveEditorError {
 
 const htmlOf = (editor: Editor): string => (editor.isEmpty ? '' : editor.getHTML())
 
-export function mountEditor(host: HTMLElement, options: MountOptions = {}): EditorMount {
+const jsonOf = (editor: Editor): JSONContent | null => (editor.isEmpty ? null : editor.getJSON())
+
+const canonical = (editor: Editor, content: JSONContent): string | null => {
+  try {
+    return JSON.stringify(
+      editor.schema.nodeFromJSON(repairContent(editor.schema, content)).toJSON(),
+    )
+  } catch {
+    return null
+  }
+}
+
+const textOf = (value: unknown): string | null => {
+  try {
+    return JSON.stringify(value)
+  } catch {
+    return null
+  }
+}
+
+const raise = (error: unknown): void => {
+  queueMicrotask(() => {
+    throw error
+  })
+}
+
+export function mountEditor<F extends ValueFormat = 'html'>(
+  host: HTMLElement,
+  options: MountOptions<F> = {},
+): EditorMount<F> {
+  const json = options.format === 'json'
+  const currentValue = (editor: Editor): MountValue<F> =>
+    (json ? jsonOf(editor) : htmlOf(editor)) as MountValue<F>
+  const empty = (json ? null : '') as MountInput<F>
   const container = host.ownerDocument.createElement('div')
   container.className = 'vive-editor'
   host.append(container)
   const locale = options.locale ?? (options.ui ? options.ui.locale : undefined)
-  const initial = options.value ?? ''
+  const initial = options.value ?? empty
   let value = initial
   let editable = options.editable ?? true
   let editor: Editor | null = null
   let ui: EditorUI | null = null
   let destroyed = false
   let applying = false
-  let applied: { input: string; output: string } | null = null
+  let shown: MountInput<F> | MountValue<F> = initial
+  let shownText: string | null = null
   const unsubscribers: Array<() => void> = []
   const shared =
     options.extensions?.some((extension) => extension.name === 'collaboration') ?? false
 
-  const apply = (target: Editor, html: string): void => {
-    if (shared) return
-    const current = htmlOf(target)
-    if (html === current || (applied?.input === html && applied.output === current)) return
-    applying = true
+  const report = (error: unknown): void => {
     try {
-      target.setContent(html)
-    } finally {
-      applying = false
+      if (!options.onError) throw error
+      options.onError(error)
+    } catch (unhandled) {
+      raise(unhandled)
     }
-    applied = { input: html, output: htmlOf(target) }
+  }
+
+  const matches = (target: Editor, next: MountInput<F>): boolean => {
+    if (next === null) return target.isEmpty
+    if (typeof next !== 'string') {
+      const wanted = canonical(target, next)
+      return wanted !== null && wanted === canonical(target, target.getJSON())
+    }
+    return next === htmlOf(target)
+  }
+
+  const show = (next: MountInput<F> | MountValue<F>): void => {
+    shown = next
+    shownText = null
+  }
+
+  const sameAsShown = (next: MountInput<F>): boolean => {
+    if (typeof next !== 'object' || next === null) return false
+    if (typeof shown !== 'object' || shown === null) return false
+    shownText ??= textOf(shown)
+    return shownText !== null && textOf(next) === shownText
+  }
+
+  const apply = (target: Editor, next: MountInput<F>): void => {
+    if (shared || next === shown) return
+    if (sameAsShown(next)) {
+      shown = next
+      return
+    }
+    if (!matches(target, next)) {
+      applying = true
+      try {
+        target.setContent(next ?? '')
+      } catch (error) {
+        report(error)
+        return
+      } finally {
+        applying = false
+      }
+    }
+    show(next)
   }
 
   const ready = Editor.create(container, {
     extensions: options.extensions ?? classicPreset(locale),
-    content: initial,
+    content: initial ?? '',
     editable,
     ...(options.label === undefined ? {} : { label: options.label }),
   }).then(
@@ -81,7 +169,10 @@ export function mountEditor(host: HTMLElement, options: MountOptions = {}): Edit
       if (created.isEditable !== editable) created.setEditable(editable)
       unsubscribers.push(
         created.on('change', () => {
-          if (!applying) options.onChange?.(htmlOf(created), created)
+          if (applying) return
+          const next = currentValue(created)
+          show(next)
+          options.onChange?.(next, created)
         }),
         created.on('focus', () => options.onFocus?.(created)),
         created.on('blur', () => options.onBlur?.(created)),
@@ -94,7 +185,7 @@ export function mountEditor(host: HTMLElement, options: MountOptions = {}): Edit
     },
     (error: unknown) => {
       container.remove()
-      if (!destroyed) options.onError?.(error)
+      if (!destroyed) report(error)
       throw error
     },
   )
@@ -108,10 +199,10 @@ export function mountEditor(host: HTMLElement, options: MountOptions = {}): Edit
     get ui() {
       return ui
     },
-    getValue: () => (editor ? htmlOf(editor) : value),
-    setValue: (html) => {
-      value = html
-      if (editor && !destroyed) apply(editor, html)
+    getValue: () => (editor ? currentValue(editor) : value),
+    setValue: (next) => {
+      value = next
+      if (editor && !destroyed) apply(editor, next)
     },
     setEditable: (next) => {
       editable = next
