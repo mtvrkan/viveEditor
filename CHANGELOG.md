@@ -153,6 +153,7 @@
 
 ### Changed
 
+- Website: the hero heading no longer fades in from invisible; it rises out of a blur while readable from the first frame, so the page's largest text paints as soon as the page does. [2026-12-02]
 - Tests: the site demo tests run with reduced motion so the scroll-linked tilt no longer moves the article under the click in Firefox, the server checks that a room worker over its memory cap is stopped and the document opens again, and the editor checks the ProseMirror DOM observer hook it relies on. [2026-12-02]
 - CI: browser tests run inside the official Playwright image pinned by digest, so no system packages are downloaded per run; a step fails the run when the image and the installed Playwright version differ. [2026-12-01]
 - CI: browser tests get 40 minutes per job, with 20 minutes for installing system packages and 15 for the tests, so a slow package mirror no longer cancels a run and a stuck step fails under its own name. [2026-12-01]
