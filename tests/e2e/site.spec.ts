@@ -159,6 +159,7 @@ test.describe('site home', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     const showcase = page.locator('[data-showcase]')
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
     await showcase.evaluate((root) => {
       const track = root.parentElement as HTMLElement
       scrollTo(
@@ -169,6 +170,7 @@ test.describe('site home', () => {
     const following = await showcase.evaluate((root) => root.classList.contains('scrolling'))
     test.skip(!following, 'the list follows the scroll only when motion is on')
     const items = showcase.locator('.feature-grid > li')
+    await expect(items.first()).not.toHaveClass(/\bon\b/)
     await expect(items.locator('xpath=self::*[contains(@class, "on")]')).toHaveCount(1)
     const chosen = await items.evaluateAll((all) =>
       all.findIndex((item) => item.classList.contains('on')),
