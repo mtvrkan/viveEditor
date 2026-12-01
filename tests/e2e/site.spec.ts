@@ -111,7 +111,11 @@ test.describe('site home', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   })
 
-  test('keeps the readability panel above the page index after a scroll', async ({ page }) => {
+  test('keeps the readability panel above the page index after a scroll', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'desktop layout only')
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     await page.evaluate(() => scrollTo(0, 360))
