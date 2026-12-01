@@ -1,5 +1,15 @@
 # @viveeditor/collab-server
 
+## 1.0.0-rc.2
+
+### Patch Changes
+
+- Updated dependencies [517535e]
+- Updated dependencies [7b60e61]
+  - @viveeditor/collab@1.0.0-rc.2
+  - @viveeditor/core@1.0.0-rc.2
+  - @viveeditor/ext-comments@1.0.0-rc.2
+
 ## 1.0.0-rc.1
 
 ### Patch Changes

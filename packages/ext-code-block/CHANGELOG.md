@@ -1,5 +1,12 @@
 # @viveeditor/ext-code-block
 
+## 1.0.0-rc.2
+
+### Patch Changes
+
+- Updated dependencies [7b60e61]
+  - @viveeditor/core@1.0.0-rc.2
+
 ## 1.0.0-rc.1
 
 ### Patch Changes

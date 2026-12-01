@@ -1,6 +1,6 @@
 {
   "name": "@viveeditor/sanitize",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "Server-side sanitizer that keeps exactly the HTML viveEditor produces and removes everything else.",
   "license": "MIT",
   "keywords": [
