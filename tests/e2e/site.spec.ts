@@ -181,8 +181,10 @@ test.describe('site home', () => {
       all.findIndex((item) => item.classList.contains('on')),
     )
     const other = items.nth(chosen === 0 ? 1 : 0)
+    const box = await other.boundingBox()
+    if (!box) throw new Error('the other feature has no box')
 
-    await other.hover()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 
     await expect(items.nth(chosen)).toHaveClass(/\bon\b/)
     await expect(other).not.toHaveClass(/\bon\b/)
