@@ -1,6 +1,6 @@
 {
   "name": "@viveeditor/collab",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "Real-time collaboration for viveEditor: a Yjs binding, a provider for @viveeditor/collab-server, presence and shared comment threads.",
   "license": "MIT",
   "keywords": [

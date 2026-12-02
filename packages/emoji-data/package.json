@@ -1,6 +1,6 @@
 {
   "name": "@viveeditor/emoji-data",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "Compact emoji list for the viveEditor emoji menu, generated from Emojibase.",
   "license": "MIT",
   "keywords": [

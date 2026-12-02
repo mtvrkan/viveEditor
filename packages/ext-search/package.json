@@ -1,6 +1,6 @@
 {
   "name": "@viveeditor/ext-search",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "Find and replace extension for viveEditor with Turkish-aware matching.",
   "license": "MIT",
   "keywords": [

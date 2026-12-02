@@ -1,6 +1,6 @@
 {
   "name": "@viveeditor/ext-track-changes",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "Track changes for viveEditor: suggestion mode that records insertions, deletions and paragraph breaks by author, with accept and reject.",
   "license": "MIT",
   "keywords": [
