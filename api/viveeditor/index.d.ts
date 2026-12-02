@@ -1,4 +1,5 @@
-import { Editor, EditorOptions, Extension, JSONContent, ViveEditorError } from "@viveeditor/core";
+import { a as MountCoreOptions, c as MountValue, d as mountEditorCore, l as MountedUI, n as EditorCoreMount, o as MountDestroyedError, s as MountInput, u as ValueFormat } from "./mount-core.chunk.js";
+import { Editor, EditorOptions, Extension } from "@viveeditor/core";
 import { ImageUploader } from "@viveeditor/ext-image";
 import { EditorUI, UiOptions } from "@viveeditor/ui";
 import { ChangeAuthor } from "@viveeditor/ext-track-changes";
@@ -15,9 +16,6 @@ export * from "@viveeditor/ext-search";
 export * from "@viveeditor/ext-table";
 export * from "@viveeditor/ext-task-list";
 export * from "@viveeditor/ui";
-type ValueFormat = "html" | "json";
-type MountValue<F extends ValueFormat = "html"> = F extends "json" ? JSONContent | null : string;
-type MountInput<F extends ValueFormat = "html"> = F extends "json" ? JSONContent | string | null : string;
 interface MountOptions<F extends ValueFormat = "html"> {
   format?: F;
   value?: MountInput<F>;
@@ -32,18 +30,7 @@ interface MountOptions<F extends ValueFormat = "html"> {
   onBlur?: (editor: Editor) => void;
   onError?: (error: unknown) => void;
 }
-interface EditorMount<F extends ValueFormat = "html"> {
-  readonly ready: Promise<Editor>;
-  readonly editor: Editor | null;
-  readonly ui: EditorUI | null;
-  getValue(): MountInput<F>;
-  setValue(value: MountInput<F>): void;
-  setEditable(editable: boolean): void;
-  destroy(): void;
-}
-export declare class MountDestroyedError extends ViveEditorError {
-  constructor();
-}
+interface EditorMount<F extends ValueFormat = "html"> extends EditorCoreMount<F, EditorUI> {}
 export declare function mountEditor<F extends ValueFormat = "html">(host: HTMLElement, options?: MountOptions<F>): EditorMount<F>;
 interface ClassicSuggestions {
   user: ChangeAuthor | null;
@@ -74,4 +61,4 @@ interface TextareaEditor {
 }
 export declare function upgradeTextarea(textarea: HTMLTextAreaElement, options?: TextareaEditorOptions): Promise<TextareaEditor>;
 export declare function upgradeAll(root?: ParentNode, options?: TextareaEditorOptions): Promise<TextareaEditor[]>;
-export type { ClassicPresetOptions, ClassicSuggestions, ClassicUpload, EditorMount, MountInput, MountOptions, MountValue, TextareaEditor, TextareaEditorOptions, ValueFormat };
+export { type ClassicPresetOptions, type ClassicSuggestions, type ClassicUpload, type EditorCoreMount, type EditorMount, type MountCoreOptions, MountDestroyedError, type MountInput, type MountOptions, type MountValue, type MountedUI, type TextareaEditor, type TextareaEditorOptions, type ValueFormat, mountEditorCore };

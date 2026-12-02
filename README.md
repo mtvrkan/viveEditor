@@ -73,6 +73,31 @@ import { ViveEditor } from '@viveeditor/react'
 
 Vue (`v-model`), Svelte (`bind:value`), Angular (`ngModel` and reactive forms) and the `<vive-editor>` form field work the same way. To store JSON instead of HTML, give the component `format="json"`. Both are on the [Frameworks](https://editor.vivepdf.com/en/docs/frameworks/) page.
 
+### Only what you use
+
+`viveeditor` brings every feature. To ship only some, build the editor from the core and the features you pick; `viveeditor/mount` and `@viveeditor/react/core` load nothing else:
+
+```tsx
+import '@viveeditor/core/style.css'
+import '@viveeditor/ui/style.css'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+import { createUI } from '@viveeditor/ui'
+import { ViveEditor } from '@viveeditor/react/core'
+
+const extensions = [...basicExtensions, ...listExtensions]
+
+;<ViveEditor
+  extensions={extensions}
+  ui={(editor) => createUI(editor)}
+  format="json"
+  value={doc}
+  onChange={setDoc}
+/>
+```
+
+Measured with brotli: the core with text formatting, links and lists is about 69 KB, 114 KB with the toolbar; `viveeditor` with everything is about 155 KB. Without React, `mountEditorCore(host, { extensions, ui })` from `viveeditor/mount` does the same. The JSON uses TipTap's node and mark names; see [`@viveeditor/core`](packages/core/README.md#tiptap-json).
+
 Step-by-step guides: [Your first editor](https://editor.vivepdf.com/en/docs/first-editor/), [Installation](https://editor.vivepdf.com/en/docs/installation/), [Images and uploads](https://editor.vivepdf.com/en/docs/images-and-uploads/), [Security and CSP](https://editor.vivepdf.com/en/docs/security-and-csp/), [Laravel](https://editor.vivepdf.com/en/docs/laravel/), [Troubleshooting](https://editor.vivepdf.com/en/docs/troubleshooting/), [FAQ](https://editor.vivepdf.com/en/docs/faq/).
 
 ## Packages

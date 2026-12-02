@@ -21,7 +21,7 @@ const panelsFromAddon = {
 
 const config: UserConfig[] = defineConfig([
   {
-    entry: ['src/index.ts'],
+    entry: { index: 'src/index.ts', mount: 'src/mount-core.ts' },
     format: 'esm',
     platform: 'browser',
     dts: true,

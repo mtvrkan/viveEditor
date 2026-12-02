@@ -11,12 +11,16 @@ export * from '@viveeditor/ext-table'
 export * from '@viveeditor/ext-task-list'
 export * from '@viveeditor/ui'
 export {
+  type EditorCoreMount,
   type EditorMount,
+  type MountCoreOptions,
   MountDestroyedError,
+  type MountedUI,
   type MountInput,
   type MountOptions,
   type MountValue,
   mountEditor,
+  mountEditorCore,
   type ValueFormat,
 } from './mount.js'
 export {
