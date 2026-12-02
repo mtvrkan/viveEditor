@@ -1,6 +1,6 @@
 {
   "name": "@viveeditor/collab-server",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "Self-hosted WebSocket server for viveEditor collaboration: host authentication, read and write access, limits and persistence hooks.",
   "license": "MIT",
   "keywords": [

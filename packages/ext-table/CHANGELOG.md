@@ -1,5 +1,49 @@
 # @viveeditor/ext-table
 
+## 1.0.0
+
+### Minor Changes
+
+- 96ea657: Image captions and positions, table cell colour and vertical alignment. `@viveeditor/ext-image` gives the image node `caption` and `align` (`'left' | 'center' | 'right'`, exported as `ImageAlign`), set through `setImageAttributes` and returned by `selectedImage`; an image with either is written as `<figure data-align><img><figcaption>`, one with neither stays a plain `<img>`. `@viveeditor/ext-table` gives cells `background` and `verticalAlign` with `setCellBackground`, `setCellVerticalAlign` and `query.cellStyle()`. `@viveeditor/core` now exports `normalizeColor` (still re-exported by `@viveeditor/ext-format`, whose highlight no longer picks up a cell background). The interface adds caption and position to the image panel and cell colour and vertical alignment to the table panel. `@viveeditor/sanitize` keeps `figure` with a checked `data-align`, `figcaption` and the two cell styles; its profile gains `imageAlign` and `verticalAlign`. Both sanitizers now also drop fully transparent `hsl()` and `hsla()` colours. `@viveeditor/docx` writes and reads cell shading and vertical alignment and writes captions as Caption paragraphs; `@viveeditor/markdown` writes a caption as an italic line under the image.
+  
+  `getJSON()` now writes `caption: null, align: null` on every image and `background: null, verticalAlign: null` on every table cell. Documents from 0.1.0 load unchanged and their HTML and Markdown output is identical, but code that compares `getJSON()` output with a stored object must allow the new attributes.
+- 9f59c19: Tables get richer properties. Cells take a horizontal alignment (`setCellTextAlign`) next to the background and vertical alignment, and every cell command now changes all selected cells. Tables take full width, centring, borders (all, rows only or none), striped rows and a border colour (`setTableWidth`, `setTableAlign`, `setTableBorder`, `setTableStriped`, `setTableBorderColor`, read with the `tableStyle` query). New `selectRow`, `selectColumn`, `selectTable` and `distributeColumns` commands. The `cellStyle` query also returns `textAlign`.
+- 05a641f: Table rows get a height. Drag a row's bottom edge to set it (double-click the handle to reset), or use "Make row taller", "Make row shorter" and "Reset row height" in the table panel and the Row submenu of the context menu. New `setRowHeight` and `resizeRow` commands and a `rowHeight` query; the height is a minimum, saved as `<tr style="height: Npx">` (24 to 2000 px). Both sanitizers keep it within the new `maxRowHeight` limit, and Word files write and read it as an at-least row height.
+- bd7fb9c: On touch screens, tapping a table cell shows grips on its right and bottom edges; dragging them with a finger or pen sets the column width and the row height in one undoable step. Mice keep the hover handles, the grips stay hidden while typing or scrolling, in read-only mode and with `resizable: false`, and page scrolling outside the grips is unchanged.
+
+### Patch Changes
+
+- e1bf101: Every node and mark attribute now has a validator built on the same cleaners the HTML output uses, so a value the output would drop (an unsafe link or image address, a style injection in a colour) is refused when the node or mark is created, by commands, transactions and remote steps alike. JSON content is repaired on load with the new `repairContent(schema, json)`: an invalid value falls back to its default, a mark or node with an invalid required value is dropped, and a tracked insertion with invalid attributes is dropped with its text. `toMarkdown` and `exportDocx` repair the JSON they are given the same way, and Markdown skips images without a source. Validators accept a value only in its clean form; an attribute spec may carry a `clean` function, and `repairContent` uses it before falling back to the default. Core exports `attributeValidator`, `nullOr`, `cleanAttribute`, `exactValidator` and `cleanUrl` for extension authors. Table cell spans are limited to 100 and column widths to 99999 px. Markdown export escapes `<` in text and percent-encodes `<`, `>` and spaces in link and image addresses.
+- 1602a36: The collaboration server can check and share changes in worker threads (`workers: { module, count }`), so one large change no longer holds up other documents; a worker that stops closes only its own documents, is reported as a `failed` event with stage `worker` and is started again. Each person may ask for at most `outgoingBytes` (40 MB) of document state and comment snapshots a minute across their connections, and the client id owners are stored with the document (`StoredDocument.owners`) so the first-writer rule holds after a reload. The schema fingerprint now covers the `configure()` options that change what a document may hold (fingerprint version 2), so update the editor and the server together. Suggestions no longer split when the browser rewrites a letter it already had, as Firefox does while typing accented letters.
+- 06bd356: Content made in the editor now stays at most `MAX_EDIT_DEPTH` (32) levels deep, so it always opens again and the collaboration server with default limits always accepts it. `limitDepth(command)` makes a command answer `false` when its change would go deeper; Tab in lists and task lists, `toggleBlockquote` and `insertTable` use it. `insertContent`, `replaceContent` and paste move blocks that would land too deep up a level and keep all text in order, and any other local change past the limit is dropped and reported to `error` listeners as `ViveEditorError('TOO_DEEP')`. Remote changes and `setContent` are not limited, and saved documents up to 256 levels deep still open and can be edited, but not made deeper. The collaboration server's default `limits.depth` is now `MAX_EDIT_DEPTH`.
+- 06bd356: Every entry point now has a `default` export condition next to `import`, pointing to the same ES module, so CommonJS code on Node.js 22.12 or newer can load the package with `require()`.
+- 05a641f: Table rows no longer grow when the pointer reaches a column border: the resize handle no longer brings back the bottom margin of the last paragraph in the cell.
+- Updated dependencies [e1bf101]
+- Updated dependencies [06bd356]
+- Updated dependencies [1602a36]
+- Updated dependencies [7b3b8ec]
+- Updated dependencies [7b3b8ec]
+- Updated dependencies [c70aa2f]
+- Updated dependencies [9f59c19]
+- Updated dependencies [e8c82d0]
+- Updated dependencies [96ea657]
+- Updated dependencies [06bd356]
+- Updated dependencies [1a1a861]
+- Updated dependencies [96ea657]
+- Updated dependencies [96ea657]
+- Updated dependencies [7b60e61]
+- Updated dependencies [319b968]
+- Updated dependencies [454c370]
+- Updated dependencies [96ea657]
+- Updated dependencies [96ea657]
+- Updated dependencies [06bd356]
+- Updated dependencies [96ea657]
+- Updated dependencies [06bd356]
+- Updated dependencies [095b69b]
+- Updated dependencies [2a59676]
+- Updated dependencies [96ea657]
+  - @viveeditor/core@1.0.0
+
 ## 1.0.0-rc.2
 
 ### Patch Changes

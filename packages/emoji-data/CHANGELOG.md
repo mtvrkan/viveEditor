@@ -1,5 +1,15 @@
 # @viveeditor/emoji-data
 
+## 1.0.0
+
+### Minor Changes
+
+- 06bd356: Turkish emoji search. `@viveeditor/emoji-data/tr` holds Turkish names and keywords generated from the Unicode CLDR 49 annotations (Unicode License v3, see `NOTICE`), and `emojiMenu` takes `locales: { tr: () => import('@viveeditor/emoji-data/tr') }`. When the editor's locale is `tr` the menu loads it with the English list, shows the Turkish name and matches Turkish and English words without regard to case or accents, with Turkish İ/ı casing; English editors never download it.
+
+### Patch Changes
+
+- 06bd356: Every entry point now has a `default` export condition next to `import`, pointing to the same ES module, so CommonJS code on Node.js 22.12 or newer can load the package with `require()`.
+
 ## 1.0.0-rc.2
 
 No changes in this release.
