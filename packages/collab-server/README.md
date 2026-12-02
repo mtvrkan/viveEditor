@@ -4,8 +4,6 @@ Self-hosted WebSocket server for viveEditor collaboration, used with `@viveedito
 
 Part of [viveEditor](https://github.com/mtvrkan/viveeditor#readme), a free, open-source rich text editor.
 
-This package is part of the 1.0 release candidate.
-
 ## Usage
 
 ```js

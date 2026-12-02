@@ -153,6 +153,7 @@
 
 ### Changed
 
+- First stable release: every npm package moves from 1.0.0-rc.2 to 1.0.0 and npm `latest` points at it; the release candidate phase is over. [2026-12-02]
 - Package metadata: the repository address now matches the GitHub repository name exactly (`mtvrkan/viveEditor`), which npm trusted publishing compares letter for letter. [2026-12-02]
 - Website: the hero heading no longer fades in from invisible; it rises out of a blur while readable from the first frame, so the page's largest text paints as soon as the page does. [2026-12-02]
 - Tests: the site demo tests run with reduced motion so the scroll-linked tilt no longer moves the article under the click in Firefox, the server checks that a room worker over its memory cap is stopped and the document opens again, and the editor checks the ProseMirror DOM observer hook it relies on. [2026-12-02]
