@@ -1,4 +1,5 @@
-import { CSSProperties, ForwardRefExoticComponent, ReactNode, RefAttributes, RefObject } from "react";
+import { n as ViveEditorHandle } from "./hook.chunk.js";
+import { CSSProperties, ForwardRefExoticComponent, ReactNode, RefAttributes } from "react";
 import { Editor, MountInput, MountOptions, MountValue, ValueFormat } from "viveeditor";
 export interface ViveEditorOptions<F extends ValueFormat = "html"> extends Pick<MountOptions<F>, "format" | "extensions" | "ui" | "locale" | "label" | "onError"> {
   value?: MountInput<F>;
@@ -14,10 +15,6 @@ export interface ViveEditorProps<F extends ValueFormat = "html"> extends ViveEdi
   className?: string;
   style?: CSSProperties;
 }
-export interface ViveEditorHandle {
-  ref: RefObject<HTMLDivElement | null>;
-  editor: Editor | null;
-}
 export declare function useViveEditor<F extends ValueFormat = "html">(options: ViveEditorOptions<F>): ViveEditorHandle;
 export interface ViveEditorJsonProps extends ViveEditorProps<"json"> {
   format: "json";
@@ -27,3 +24,4 @@ export interface ViveEditorComponent extends ForwardRefExoticComponent<ViveEdito
   (props: ViveEditorProps & RefAttributes<Editor | null>): ReactNode;
 }
 export declare const ViveEditor: ViveEditorComponent;
+export type { ViveEditorHandle };

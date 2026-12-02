@@ -37,6 +37,11 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./mount": {
+      "types": "./dist/mount.d.ts",
+      "import": "./dist/mount.js",
+      "default": "./dist/mount.js"
+    },
     "./style.css": "./dist/viveeditor.css"
   },
   "unpkg": "./dist/viveeditor.classic.iife.js",
@@ -71,6 +76,9 @@
   },
   "devDependencies": {
     "@size-limit/preset-small-lib": "^14.3.0",
+    "@tiptap/core": "^3.35.0",
+    "@tiptap/pm": "^3.35.0",
+    "@tiptap/starter-kit": "^3.35.0",
     "@viveeditor/ext-footnote": "workspace:*",
     "@viveeditor/ext-math": "workspace:*",
     "@viveeditor/ext-mention": "workspace:*",
@@ -80,6 +88,42 @@
     "vitest": "^5.0.5"
   },
   "size-limit": [
+    {
+      "name": "viveeditor npm: mountEditor with the classic preset and toolbar",
+      "path": "dist/index.js",
+      "import": "{ mountEditor }",
+      "limit": "155.2 KB"
+    },
+    {
+      "name": "viveeditor/mount npm: core, basic, lists",
+      "path": [
+        "dist/mount.js",
+        "../ext-basic/dist/index.js",
+        "../ext-list/dist/index.js"
+      ],
+      "import": {
+        "dist/mount.js": "{ mountEditorCore }",
+        "../ext-basic/dist/index.js": "{ basicExtensions }",
+        "../ext-list/dist/index.js": "{ listExtensions }"
+      },
+      "limit": "68.7 KB"
+    },
+    {
+      "name": "viveeditor/mount npm: core, basic, lists, toolbar",
+      "path": [
+        "dist/mount.js",
+        "../ext-basic/dist/index.js",
+        "../ext-list/dist/index.js",
+        "../ui/dist/index.js"
+      ],
+      "import": {
+        "dist/mount.js": "{ mountEditorCore }",
+        "../ext-basic/dist/index.js": "{ basicExtensions }",
+        "../ext-list/dist/index.js": "{ listExtensions }",
+        "../ui/dist/index.js": "{ createUI }"
+      },
+      "limit": "113.5 KB"
+    },
     {
       "name": "viveeditor (CDN script, everything included)",
       "path": "dist/viveeditor.classic.iife.js",
