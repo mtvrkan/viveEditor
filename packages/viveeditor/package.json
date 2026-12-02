@@ -20,7 +20,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mtvrkan/viveeditor.git",
+    "url": "git+https://github.com/mtvrkan/viveEditor.git",
     "directory": "packages/viveeditor"
   },
   "type": "module",
