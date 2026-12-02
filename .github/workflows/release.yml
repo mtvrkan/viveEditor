@@ -124,7 +124,6 @@ jobs:
           path: packs
       - name: Publish tarballs in dependency order
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ needs.build-pack.outputs.version }}
         run: |
           dist_tag=latest
