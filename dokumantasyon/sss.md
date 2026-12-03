@@ -3,7 +3,7 @@
 > viveEditor'ün lisansı, kurulumu, çerçeveleri, güvenliği, Word desteği, dilleri, ekstraları ve sürümleri hakkında kısa yanıtlar.
 
 URL: https://editor.vivepdf.com/dokumantasyon/sss/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-12-03
 
 Bunlar, viveEditor'ü bir siteye eklemeden önce en sık sorulan sorular. Yanıtlar kısa; ayrıntılar bağlantı verilen sayfalarda.
 
@@ -63,7 +63,11 @@ viveEditor tam klavye kontrolü ve ekran okuyucu bildirimleriyle WCAG 2.2 AA dü
 
 ## Bir güncelleme kayıtlı içeriğimi bozar mı?
 
-Hayır. Herhangi bir 0.x sürümüyle kaydedilen HTML ve JSON, sonraki her 0.x sürümünde okunabilir kalır. API'nin kendisi ise 1.0'dan önce bir ara sürümde değişebilir.
+Hayır. 0.x dahil önceki herhangi bir sürümle kaydedilen HTML ve JSON, sonraki her sürümde okunabilir kalır. 1.0'dan itibaren API'yi mevcut kodu bozacak şekilde yalnızca ana sürümler değiştirir.
+
+## İçeriğimi TipTap'ten taşıyabilir miyim?
+
+Evet. viveEditor'ün JSON'u TipTap'in StarterKit'iyle aynı düğüm ve biçim adlarını kullanır; TipTap JSON'u olduğu gibi açılır. Metin rengi biçimleri gibi birkaç fark Çerçeveler sayfasında listelenir.
 
 ## Laravel paketi var mı?
 

@@ -11,7 +11,7 @@ URL: https://editor.vivepdf.com/dokumantasyon/
 > viveEditor'ü tek bir CDN betiğiyle ya da npm'den kurun, ihtiyacınız olan paketleri seçin ve doğru stil dosyalarını yükleyin.
 
 URL: https://editor.vivepdf.com/dokumantasyon/kurulum/
-Son güncelleme: 2026-11-23
+Son güncelleme: 2026-12-03
 
 viveEditor'ü bir sayfaya CDN'den tek bir betikle ekleyebilir ya da npm'den kurup kendi paketleyicinizle derleyebilirsiniz. Bu sayfa iki yolu, hangi paketleri seçmeniz gerektiğini ve hangi stil dosyalarını yüklemeniz gerektiğini anlatıyor.
 
@@ -76,6 +76,32 @@ Her özellik ayrı bir pakettir. `@viveeditor/core` motorun kendisidir ve araç 
 npm install @viveeditor/core @viveeditor/ext-basic @viveeditor/ext-list @viveeditor/ui
 ```
 
+Editörü bu paketlerden `viveeditor/mount` içindeki `mountEditorCore` ile kurun. Yalnızca `@viveeditor/core` ile verdiğiniz eklentileri yükler; araç çubuğu `ui` işlevinden gelir:
+
+```sh
+npm install viveeditor @viveeditor/core @viveeditor/ui @viveeditor/ext-basic @viveeditor/ext-list
+```
+
+```ts
+import '@viveeditor/core/style.css'
+import '@viveeditor/ui/style.css'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+import { createUI } from '@viveeditor/ui'
+import { mountEditorCore } from 'viveeditor/mount'
+
+const host = document.getElementById('editor') as HTMLElement
+
+mountEditorCore(host, {
+  extensions: [...basicExtensions, ...listExtensions],
+  ui: (editor) => createUI(editor, { locale: 'tr' }),
+  label: 'Makale metni',
+  onChange: (html) => console.log(html),
+})
+```
+
+Metin biçimlendirme, bağlantılar ve listelerle editör brotli ile yaklaşık 69 KB, araç çubuğuyla 114 KB tutar; tüm özelliklerle yaklaşık 155 KB'tır. React'te `@viveeditor/react/core` aynısını yapar; bkz. [Çerçeveler](https://editor.vivepdf.com/dokumantasyon/cerceveler/#yaln%C4%B1zca-kulland%C4%B1%C4%9F%C4%B1n%C4%B1z-%C3%B6zellikler).
+
 Tam liste [Paketler](https://editor.vivepdf.com/dokumantasyon/paketler/) sayfasında.
 
 ## Stil dosyaları
@@ -103,7 +129,7 @@ Formüller için KaTeX'in kendi stil dosyası `katex/dist/katex.min.css` de gere
 
 ## Sürümü sabitleyin
 
-Tüm npm paketleri aynı sürüm numarasıyla birlikte yayımlanır; bu yüzden viveEditor paketlerinin hepsini aynı sürümde kurun. CDN betiğinde sürümü her zaman tam yazın (`viveeditor@x.y.z`); ek dosyalar o sürüme gömülü parmak izleriyle denetlenir. 1.0'dan önce bir ara sürüm uyumu bozan değişiklik içerebilir; bkz. [Sürüm politikası](https://editor.vivepdf.com/dokumantasyon/surum-politikasi/).
+Tüm npm paketleri aynı sürüm numarasıyla birlikte yayımlanır; bu yüzden viveEditor paketlerinin hepsini aynı sürümde kurun. CDN betiğinde sürümü her zaman tam yazın (`viveeditor@x.y.z`); ek dosyalar o sürüme gömülü parmak izleriyle denetlenir. 1.0'dan itibaren uyumu bozan değişiklikler yalnızca ana sürümlerde gelir; bkz. [Sürüm politikası](https://editor.vivepdf.com/dokumantasyon/surum-politikasi/).
 
 ## Sonraki adımlar
 
@@ -117,7 +143,7 @@ Tüm npm paketleri aynı sürüm numarasıyla birlikte yayımlanır; bu yüzden 
 > Bir textarea'yı editöre çevirin, editörü herhangi bir öğeye yerleştirin ya da Editor.create ve createUI ile kendiniz kurun.
 
 URL: https://editor.vivepdf.com/dokumantasyon/ilk-editor/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-12-03
 
 Bir editörü başlatmanın üç yolu var: formdaki bir textarea'yı editöre çevirmek, `mountEditor` ile herhangi bir öğeye editör yerleştirmek ya da `Editor.create` ve `createUI` ile editörü kendiniz kurmak. Bu sayfa üçünü de gösteriyor; ardından içeriği okumayı, değişiklikleri dinlemeyi, etiketi ve dili ayarlamayı anlatıyor.
 
@@ -212,7 +238,7 @@ const ui = createUI(editor, { locale: 'tr', theme: 'auto' })
 - `editor.isEmpty` belgenin boş olup olmadığını söyler.
 - `editor.setContent(content)` HTML ya da JSON yükler. Geri alma geçmişine girmez.
 
-HTML ya da JSON saklayabilirsiniz. İkisi de sonraki 0.x sürümlerinde okunabilir kalır; bkz. [Sürüm politikası](https://editor.vivepdf.com/dokumantasyon/surum-politikasi/).
+HTML ya da JSON saklayabilirsiniz. İkisi de sonraki her sürümde okunabilir kalır; bkz. [Sürüm politikası](https://editor.vivepdf.com/dokumantasyon/surum-politikasi/).
 
 ## Değişiklikleri dinleyin
 
@@ -249,9 +275,9 @@ Arayüz Türkçe ve İngilizce konuşur. Dili `locale` ile seçin. Verilmezse ed
 > viveEditor'ü React, Vue, Svelte ve Angular'da ya da <vive-editor> form alanı olarak kullanın; sunucu tarafı işleme notlarıyla.
 
 URL: https://editor.vivepdf.com/dokumantasyon/cerceveler/
-Son güncelleme: 2026-12-01
+Son güncelleme: 2026-12-03
 
-viveEditor'ün React, Vue, Svelte ve Angular için küçük birer bileşen paketi, herhangi bir sayfa için de `<vive-editor>` özel öğesi var. Hepsi tek betikli sürümdeki editörün aynısını, tüm eklentiler ve araç çubuğuyla birlikte verir; kendilerine ait editör mantığı taşımazlar.
+viveEditor'ün React, Vue, Svelte ve Angular için küçük birer bileşen paketi, herhangi bir sayfa için de `<vive-editor>` özel öğesi var. Hepsi tek betikli sürümdeki editörün aynısını, tüm eklentiler ve araç çubuğuyla birlikte verir; kendilerine ait editör mantığı taşımazlar. React'te yalnızca verdiğiniz özellikleri yükleyen bir giriş de var; bkz. [Yalnızca kullandığınız özellikler](#yalnızca-kullandığınız-özellikler).
 
 ## Bütün bileşenlerde ortak olanlar
 
@@ -288,6 +314,42 @@ export function ArticleForm() {
 - Bileşene verilen `ref` size `Editor` nesnesini verir.
 - `useViveEditor(options)` kendi işaretlemeniz için `{ ref, editor }` döndürür; `ref` değerini bir `div` öğesine bağlayın.
 - Bileşen, StrictMode'da olduğu gibi editör hazır olmadan kaldırılırsa editör oluşur oluşmaz kapatılır ve `onReady` hiç çağrılmaz.
+
+### Yalnızca kullandığınız özellikler
+
+`@viveeditor/react`, tek betikli sürüm gibi bütün eklentileri getirir. `@viveeditor/react/core` aynı `ViveEditor` ve `useViveEditor` ile gelir, ama yalnızca verdiğiniz eklentileri yükler; paketinize başka bir şey girmez:
+
+```tsx
+import { useState } from 'react'
+import '@viveeditor/core/style.css'
+import '@viveeditor/ui/style.css'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+import { createUI } from '@viveeditor/ui'
+import { ViveEditor } from '@viveeditor/react/core'
+
+const extensions = [...basicExtensions, ...listExtensions]
+
+export function ArticleForm() {
+  const [html, setHtml] = useState('')
+  return (
+    <ViveEditor
+      extensions={extensions}
+      ui={(editor) => createUI(editor, { locale: 'tr' })}
+      value={html}
+      onChange={setHtml}
+      label="Makale metni"
+    />
+  )
+}
+```
+
+- `extensions` zorunludur. `locale` özelliği yoktur; dili `createUI`'a verin.
+- Araç çubuğu `ui` işlevinden gelir; verilmezse araç çubuğu olmaz.
+- `@viveeditor/core`, `@viveeditor/ui` ve kullandığınız `@viveeditor/ext-*` paketlerini `@viveeditor/react` ile birlikte kurun; `viveeditor/style.css` yerine onların stil dosyalarını yükleyin.
+- Metin biçimlendirme, bağlantılar ve listelerle editör brotli ile yaklaşık 69 KB, araç çubuğuyla 114 KB tutar; tüm özelliklerle yaklaşık 155 KB'tır.
+
+Vue, Svelte, Angular ve `<vive-editor>` için böyle bir giriş henüz yok. React dışında aynı editörü `viveeditor/mount` içindeki `mountEditorCore` kurar; bkz. [Kurulum](https://editor.vivepdf.com/dokumantasyon/kurulum/#yaln%C4%B1zca-gereken-par%C3%A7alar).
 
 ## Vue
 
@@ -415,6 +477,19 @@ import { cleanContent, createSchema } from '@viveeditor/core'
 const schema = createSchema(announcement)
 const clean = cleanContent(schema, request.body.doc)
 ```
+
+### TipTap JSON
+
+Editörün JSON'u TipTap'in StarterKit'iyle aynı düğüm ve biçim adlarını kullanır (`paragraph`, `heading`, `bulletList`, `orderedList`, `listItem`, `blockquote`, `codeBlock`, `horizontalRule`, `hardBreak`, `bold`, `italic`, `underline`, `strike`, `code`, `link`). Bu yüzden TipTap JSON'u okuyan ya da yazan kod onunla da çalışır; `value`, `setContent` ve `Editor.create` TipTap JSON'unu olduğu gibi alır. Farklar:
+
+| Ne | viveEditor | TipTap |
+| --- | --- | --- |
+| Kökteki `schemaVersion` anahtarı | `getJSON()` yazar | yüklerken yok sayılır |
+| Ek nitelikler (`bulletList.bulletStyle`, `paragraph.textAlign`, …) | yazılır, ayarlanmamışsa `null` | yüklerken yok sayılır |
+| `link` nitelikleri `rel` ve `class` | yüklerken atılır (`rel`, `Link` seçeneklerinden gelir) | yazılır |
+| Metin rengi, vurgu, yazı boyutu ve yazı tipi | `textColor`, `highlight`, `fontSize`, `fontFamily` biçimleri | `textStyle` ve `highlight` |
+
+Editörün eklentilerinin tanımadığı bir düğüm, örneğin `@viveeditor/ext-code-block` olmadan `codeBlock`, içeriği geçersiz kılar (`INVALID_CONTENT`). Test paketi bu uyumu TipTap'in kendisiyle iki yönde de denetler.
 
 ## Gerçek zamanlı işbirliği
 
@@ -3521,7 +3596,7 @@ Hayır. Saklanan HTML'i, basarken temizleyen @viveHtml ile gösterin; böylece e
 > viveEditor'ün tüm paketleri, ne işe yaradıkları, hangi giriş noktalarını sundukları ve genel API raporlarının yeri.
 
 URL: https://editor.vivepdf.com/dokumantasyon/paketler/
-Son güncelleme: 2026-11-29
+Son güncelleme: 2026-12-03
 
 viveEditor küçük paketlere bölünmüştür; yalnızca kullandığınızı yüklersiniz. Bu sayfada her paketi, ne yaptığını ve ek giriş noktalarını bulacaksınız. Her npm paketinin genel API'si deponun [`api/` klasöründe](https://github.com/mtvrkan/viveeditor/tree/main/api) kayıtlıdır.
 
@@ -3529,7 +3604,7 @@ viveEditor küçük paketlere bölünmüştür; yalnızca kullandığınızı y�
 
 | Paket | Ne yapar |
 | --- | --- |
-| `viveeditor` | Textarea'ları araç çubuklu editöre çeviren tek betik. `mountEditor`, `upgradeTextarea`, `upgradeAll` ve içerdiği paketlerin dışa aktardığı her şey de buradan alınabilir. |
+| `viveeditor` | Textarea'ları araç çubuklu editöre çeviren tek betik. `mountEditor`, `upgradeTextarea`, `upgradeAll` ve içerdiği paketlerin dışa aktardığı her şey de buradan alınabilir; `viveeditor/mount` editörü yalnızca verdiğiniz eklentilerle kurar. |
 | `@viveeditor/core` | ProseMirror üzerine kurulu editör motoru ve eklenti sistemi: şema, komutlar, HTML ve JSON, yapıştırma temizliği. Araç çubuğu yoktur. |
 | `@viveeditor/ui` | Yüzen araç çubuğu, seçim balonu, `/` menüsü, paneller, Dosya menüsü ve okunabilirlik göstergesi. |
 
@@ -3588,7 +3663,7 @@ Yorumlar ve değişiklik izleme CDN betiğinin içindedir; paneli ve canlı işb
 
 | Paket | Ne yapar |
 | --- | --- |
-| `@viveeditor/react` | React bileşeni ve `useViveEditor` kancası |
+| `@viveeditor/react` | React bileşeni ve `useViveEditor` kancası; `@viveeditor/react/core` yalnızca verdiğiniz eklentileri yükler |
 | `@viveeditor/vue` | `v-model` destekli Vue bileşeni ve `useViveEditor` birleşimi |
 | `@viveeditor/svelte` | `bind:value` destekli Svelte bileşeni ve `use:viveEditor` eylemi |
 | `@viveeditor/angular` | `ngModel` ve reaktif formlar için Angular bileşeni |
@@ -3610,6 +3685,8 @@ PHP paketleri Composer ile kurulur ve ayrı sürümlenir. Bkz. [Sunucuda temizle
 
 Bazı paketlerin birden fazla girişi vardır; böylece ağır kod ya da yalnızca yayın sayfasında gereken kod editör paketinin dışında kalır:
 
+- `viveeditor/mount`: `mountEditorCore`; yalnızca verdiğiniz eklentilerle ve `ui` işlevinden gelen araç çubuğuyla bir editör.
+- `@viveeditor/react/core`: yalnızca verdiğiniz eklentileri yükleyen `ViveEditor` ve `useViveEditor`.
 - `@viveeditor/ui/extras`: `mentionMenu`, `emojiMenu`, `templateMenu`, `mathTools`, `footnoteTools`, `aiAssistant` ve `suggestionMenu`.
 - `@viveeditor/ui/panels`: panel kiti; ilk açılışta yüklenmesi yerine paketinize dahil etmek isterseniz.
 - `@viveeditor/ext-code-block/highlight`: `CodeHighlight` ve `shikiHighlighter`.
@@ -3809,18 +3886,13 @@ Arayüzde kelime, cümle, ortalama cümle uzunluğu, okuma süresi ve okunabilir
 > viveEditor paketlerini nasıl sürümler, 1.0'dan itibaren hangi değişiklik uyumu bozar, kullanımdan kaldırma nasıl işler ve 0.x'ten nasıl geçilir.
 
 URL: https://editor.vivepdf.com/dokumantasyon/surum-politikasi/
-Son güncelleme: 2026-11-21
+Son güncelleme: 2026-12-03
 
-viveEditor, alışılmış 0.x kuralıyla anlamsal sürümlemeyi izler ve tüm npm paketleri tek bir sürüm numarasını paylaşır. Bu sayfa sürümler arasında nelerin değişebileceğini, nelerin hiç bozulmayacağını ve bir sürümü nasıl güvenle sabitleyeceğinizi anlatıyor.
+viveEditor anlamsal sürümlemeyi izler ve tüm npm paketleri tek bir sürüm numarasını paylaşır. Bu sayfa sürümler arasında nelerin değişebileceğini, nelerin hiç bozulmayacağını ve bir sürümü nasıl güvenle sabitleyeceğinizi anlatıyor.
 
-## 0.x kuralı
+## 1.0'dan önce
 
-viveEditor şu anda ilk kararlı sürümünden önceki 0.x aşamasında.
-
-- Uyumu bozan bir değişiklik, 0.1'den 0.2'ye geçiş gibi bir ara sürümde gelebilir ve o sürümün notlarında anlatılır.
-- 0.1.0'dan 0.1.1'e geçiş gibi yama sürümleri hiçbir şeyi bozmaz.
-
-Yeni bir ara sürüme geçmeden önce sürüm notlarını okuyun. Her sürüm etiketlenir ve bir [GitHub sürümü](https://github.com/mtvrkan/viveeditor/releases) olarak yayımlanır.
+viveEditor, 2 Aralık 2026'da yayımlanan 1.0.0'a kadar 0.x aşamasındaydı; bu aşamada uyumu bozan bir değişiklik, 0.1'den 0.2'ye geçiş gibi bir ara sürümde gelebiliyordu. Yükseltme adımları [0.x'ten 1.0'a geçiş](#0xten-10a-geçiş) bölümünde.
 
 ## 1.0'dan itibaren
 
@@ -3829,6 +3901,8 @@ Yeni bir ara sürüme geçmeden önce sürüm notlarını okuyun. Her sürüm et
 - **Ana sürüm** (1.x'ten 2.0'a): uyumu bozan değişikliklerin geldiği tek yer. Sürüm notları her değişikliği ve ne yapmanız gerektiğini listeler.
 - **Ara sürüm** (1.1'den 1.2'ye): yeni özellikler ve yeni seçenekler. Daha önceki bir 1.x için yazılmış kod çalışmaya devam eder.
 - **Yama sürümü** (1.1.0'dan 1.1.1'e): yalnızca hata ve güvenlik düzeltmeleri.
+
+Her sürüm etiketlenir ve notlarıyla birlikte bir [GitHub sürümü](https://github.com/mtvrkan/viveeditor/releases) olarak yayımlanır.
 
 ### Hangi değişiklik uyumu bozar
 
@@ -3865,7 +3939,7 @@ PHP paketleri `viveeditor/sanitizer` ve `viveeditor/laravel` ise Composer üzeri
 
 ## Kayıtlı içerik okunabilir kalır
 
-Herhangi bir 0.x sürümüyle kaydedilen HTML ve JSON, sonraki her 0.x sürümünde okunabilir kalır. Güncelleme yaptığınızda kayıtlı içerik için hiçbir zaman taşıma gerekmez.
+0.x dahil önceki herhangi bir sürümle kaydedilen HTML ve JSON, sonraki her sürümde okunabilir kalır. Güncelleme yaptığınızda kayıtlı içerik için hiçbir zaman taşıma gerekmez.
 
 Asıl saklama biçimi ProseMirror JSON'udur (`editor.getJSON()`); HTML (`editor.getHTML()`) bir gösterim biçimidir. İkisinden birini saklayabilirsiniz.
 
@@ -3916,7 +3990,7 @@ Kayıtlı HTML ve JSON'da hiçbir değişiklik gerekmez. Güncellerken şunlara 
 > viveEditor'ün lisansı, kurulumu, çerçeveleri, güvenliği, Word desteği, dilleri, ekstraları ve sürümleri hakkında kısa yanıtlar.
 
 URL: https://editor.vivepdf.com/dokumantasyon/sss/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-12-03
 
 Bunlar, viveEditor'ü bir siteye eklemeden önce en sık sorulan sorular. Yanıtlar kısa; ayrıntılar bağlantı verilen sayfalarda.
 
@@ -3976,7 +4050,11 @@ viveEditor tam klavye kontrolü ve ekran okuyucu bildirimleriyle WCAG 2.2 AA dü
 
 ## Bir güncelleme kayıtlı içeriğimi bozar mı?
 
-Hayır. Herhangi bir 0.x sürümüyle kaydedilen HTML ve JSON, sonraki her 0.x sürümünde okunabilir kalır. API'nin kendisi ise 1.0'dan önce bir ara sürümde değişebilir.
+Hayır. 0.x dahil önceki herhangi bir sürümle kaydedilen HTML ve JSON, sonraki her sürümde okunabilir kalır. 1.0'dan itibaren API'yi mevcut kodu bozacak şekilde yalnızca ana sürümler değiştirir.
+
+## İçeriğimi TipTap'ten taşıyabilir miyim?
+
+Evet. viveEditor'ün JSON'u TipTap'in StarterKit'iyle aynı düğüm ve biçim adlarını kullanır; TipTap JSON'u olduğu gibi açılır. Metin rengi biçimleri gibi birkaç fark Çerçeveler sayfasında listelenir.
 
 ## Laravel paketi var mı?
 

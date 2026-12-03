@@ -3,7 +3,7 @@
 > Turn a textarea into an editor, mount one into any element, or build it from Editor.create and createUI, then read its HTML.
 
 URL: https://editor.vivepdf.com/en/docs/first-editor/
-Last updated: 2026-11-01
+Last updated: 2026-12-03
 
 There are three ways to start an editor: upgrade a textarea in a form, mount an editor into any element with `mountEditor`, or build one yourself from `Editor.create` and `createUI`. This page shows each, then how to read the content, listen for changes, and set the label and the language.
 
@@ -98,7 +98,7 @@ const ui = createUI(editor, { locale: 'en', theme: 'auto' })
 - `editor.isEmpty` tells you whether the document is empty.
 - `editor.setContent(content)` loads HTML or JSON. It does not go into the undo history.
 
-Store either HTML or JSON. Both stay readable by later 0.x versions; see [Versioning](https://editor.vivepdf.com/en/docs/versioning/).
+Store either HTML or JSON. Both stay readable by every later version; see [Versioning](https://editor.vivepdf.com/en/docs/versioning/).
 
 ## Listen for changes
 

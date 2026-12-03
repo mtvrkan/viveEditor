@@ -3,7 +3,7 @@
 > Short answers about viveEditor's licence, setup, frameworks, safety, Word support, languages, extras and versions.
 
 URL: https://editor.vivepdf.com/en/docs/faq/
-Last updated: 2026-11-01
+Last updated: 2026-12-03
 
 These are the questions people ask most often before they add viveEditor to a site. Each answer is short; the linked pages have the details.
 
@@ -63,7 +63,11 @@ viveEditor targets WCAG 2.2 AA, with full keyboard control and screen reader ann
 
 ## Will an update break my stored content?
 
-No. HTML and JSON saved by any 0.x version stay readable by every later 0.x version. The API itself can still change in a minor version before 1.0.
+No. HTML and JSON saved by any earlier version, 0.x included, stay readable by every later version. From 1.0, only a major version changes the API in a way that breaks existing code.
+
+## Can I bring my content from TipTap?
+
+Yes. viveEditor's JSON uses the same node and mark names as TipTap's StarterKit, so TipTap JSON loads as it is. The few differences, such as text colour marks, are listed on the Frameworks page.
 
 ## Is there a Laravel package?
 

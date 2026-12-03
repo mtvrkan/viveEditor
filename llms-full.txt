@@ -11,7 +11,7 @@ URL: https://editor.vivepdf.com/en/docs/
 > Add viveEditor with one CDN script or from npm, pick the packages you need and load the right stylesheets.
 
 URL: https://editor.vivepdf.com/en/docs/installation/
-Last updated: 2026-11-23
+Last updated: 2026-12-03
 
 You can add viveEditor to a page with one script from a CDN, or install it from npm and build it with your bundler. This page shows both ways, which packages to choose and which stylesheets to load.
 
@@ -76,6 +76,32 @@ Every feature is a separate package. `@viveeditor/core` is the engine and has no
 npm install @viveeditor/core @viveeditor/ext-basic @viveeditor/ext-list @viveeditor/ui
 ```
 
+Build the editor from them with `mountEditorCore` from `viveeditor/mount`. It loads only `@viveeditor/core` and the extensions you pass, and the toolbar comes from the `ui` function:
+
+```sh
+npm install viveeditor @viveeditor/core @viveeditor/ui @viveeditor/ext-basic @viveeditor/ext-list
+```
+
+```ts
+import '@viveeditor/core/style.css'
+import '@viveeditor/ui/style.css'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+import { createUI } from '@viveeditor/ui'
+import { mountEditorCore } from 'viveeditor/mount'
+
+const host = document.getElementById('editor') as HTMLElement
+
+mountEditorCore(host, {
+  extensions: [...basicExtensions, ...listExtensions],
+  ui: (editor) => createUI(editor, { locale: 'en' }),
+  label: 'Article body',
+  onChange: (html) => console.log(html),
+})
+```
+
+With text formatting, links and lists the editor is about 69 KB with brotli, 114 KB with the toolbar; with every feature it is about 155 KB. In React, `@viveeditor/react/core` does the same; see [Frameworks](https://editor.vivepdf.com/en/docs/frameworks/#only-the-features-you-use).
+
 The full list is on [Packages](https://editor.vivepdf.com/en/docs/packages/).
 
 ## Stylesheets
@@ -103,7 +129,7 @@ Formulas also need KaTeX's own stylesheet, `katex/dist/katex.min.css`.
 
 ## Pin the version
 
-All npm packages are released together with the same version number, so install every viveEditor package at the same version. For the CDN script, always write the exact version (`viveeditor@x.y.z`); its add-ons are checked against fingerprints built into that version. Before 1.0 a minor version can contain breaking changes; see [Versioning](https://editor.vivepdf.com/en/docs/versioning/).
+All npm packages are released together with the same version number, so install every viveEditor package at the same version. For the CDN script, always write the exact version (`viveeditor@x.y.z`); its add-ons are checked against fingerprints built into that version. From 1.0 only a major version contains breaking changes; see [Versioning](https://editor.vivepdf.com/en/docs/versioning/).
 
 ## Next steps
 
@@ -117,7 +143,7 @@ All npm packages are released together with the same version number, so install 
 > Turn a textarea into an editor, mount one into any element, or build it from Editor.create and createUI, then read its HTML.
 
 URL: https://editor.vivepdf.com/en/docs/first-editor/
-Last updated: 2026-11-01
+Last updated: 2026-12-03
 
 There are three ways to start an editor: upgrade a textarea in a form, mount an editor into any element with `mountEditor`, or build one yourself from `Editor.create` and `createUI`. This page shows each, then how to read the content, listen for changes, and set the label and the language.
 
@@ -212,7 +238,7 @@ const ui = createUI(editor, { locale: 'en', theme: 'auto' })
 - `editor.isEmpty` tells you whether the document is empty.
 - `editor.setContent(content)` loads HTML or JSON. It does not go into the undo history.
 
-Store either HTML or JSON. Both stay readable by later 0.x versions; see [Versioning](https://editor.vivepdf.com/en/docs/versioning/).
+Store either HTML or JSON. Both stay readable by every later version; see [Versioning](https://editor.vivepdf.com/en/docs/versioning/).
 
 ## Listen for changes
 
@@ -249,9 +275,9 @@ The interface speaks Turkish and English. Pass `locale` to choose. Without it, t
 > Use viveEditor in React, Vue, Svelte and Angular, or as a <vive-editor> form field, with notes for server rendering.
 
 URL: https://editor.vivepdf.com/en/docs/frameworks/
-Last updated: 2026-12-01
+Last updated: 2026-12-03
 
-viveEditor has a small component package for React, Vue, Svelte and Angular, and a `<vive-editor>` custom element for any page. Each one gives you the same editor as the one-script build, with every extension and the toolbar, and keeps no editor logic of its own.
+viveEditor has a small component package for React, Vue, Svelte and Angular, and a `<vive-editor>` custom element for any page. Each one gives you the same editor as the one-script build, with every extension and the toolbar, and keeps no editor logic of its own. React also has an entry that loads only the features you pass; see [Only the features you use](#only-the-features-you-use).
 
 ## What every component shares
 
@@ -288,6 +314,42 @@ export function ArticleForm() {
 - A `ref` on the component gives you the `Editor`.
 - `useViveEditor(options)` returns `{ ref, editor }` for your own markup: put `ref` on a `div`.
 - If the component unmounts before the editor is ready, as in StrictMode, the editor is destroyed as soon as it exists and `onReady` is never called.
+
+### Only the features you use
+
+`@viveeditor/react` brings every extension, like the one-script build. `@viveeditor/react/core` has the same `ViveEditor` and `useViveEditor`, but loads only the extensions you pass, so your bundle holds nothing else:
+
+```tsx
+import { useState } from 'react'
+import '@viveeditor/core/style.css'
+import '@viveeditor/ui/style.css'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+import { createUI } from '@viveeditor/ui'
+import { ViveEditor } from '@viveeditor/react/core'
+
+const extensions = [...basicExtensions, ...listExtensions]
+
+export function ArticleForm() {
+  const [html, setHtml] = useState('')
+  return (
+    <ViveEditor
+      extensions={extensions}
+      ui={(editor) => createUI(editor, { locale: 'en' })}
+      value={html}
+      onChange={setHtml}
+      label="Article body"
+    />
+  )
+}
+```
+
+- `extensions` is required. There is no `locale` prop: pass the locale to `createUI`.
+- The toolbar comes from the `ui` function; without it there is no toolbar.
+- Install `@viveeditor/core`, `@viveeditor/ui` and the `@viveeditor/ext-*` packages you use next to `@viveeditor/react`, and load their stylesheets instead of `viveeditor/style.css`.
+- With text formatting, links and lists the editor is about 69 KB with brotli, 114 KB with the toolbar; with every feature it is about 155 KB.
+
+Vue, Svelte, Angular and `<vive-editor>` have no such entry yet. Outside React, `mountEditorCore` from `viveeditor/mount` builds the same editor; see [Installation](https://editor.vivepdf.com/en/docs/installation/#only-the-parts-you-need).
 
 ## Vue
 
@@ -415,6 +477,19 @@ import { cleanContent, createSchema } from '@viveeditor/core'
 const schema = createSchema(announcement)
 const clean = cleanContent(schema, request.body.doc)
 ```
+
+### TipTap JSON
+
+The editor's JSON uses the same node and mark names as TipTap's StarterKit (`paragraph`, `heading`, `bulletList`, `orderedList`, `listItem`, `blockquote`, `codeBlock`, `horizontalRule`, `hardBreak`, `bold`, `italic`, `underline`, `strike`, `code`, `link`), so code that reads or writes TipTap JSON works with it, and `value`, `setContent` and `Editor.create` take TipTap JSON as it is. The differences:
+
+| What | viveEditor | TipTap |
+| --- | --- | --- |
+| Root key `schemaVersion` | written by `getJSON()` | ignored when loaded |
+| Extra attributes (`bulletList.bulletStyle`, `paragraph.textAlign`, …) | written, `null` when unset | ignored when loaded |
+| `link` attributes `rel` and `class` | dropped when loaded (`rel` comes from the `Link` options) | written |
+| Text colour, highlight, font size and family | marks `textColor`, `highlight`, `fontSize`, `fontFamily` | `textStyle` and `highlight` |
+
+A node the editor's extensions do not know, such as `codeBlock` without `@viveeditor/ext-code-block`, makes the content invalid (`INVALID_CONTENT`). The test suite checks the compatibility against TipTap itself, in both directions.
 
 ## Collaboration
 
@@ -3506,7 +3581,7 @@ No. Show stored HTML with @viveHtml, which cleans it while printing, so old rows
 > Every viveEditor package, what it does, which entry points it has and where its public API report lives.
 
 URL: https://editor.vivepdf.com/en/docs/packages/
-Last updated: 2026-11-29
+Last updated: 2026-12-03
 
 viveEditor is split into small packages so you load only what you use. This page lists every package, what it does and its extra entry points. The public API of each npm package is recorded in the [`api/` folder](https://github.com/mtvrkan/viveeditor/tree/main/api) of the repository.
 
@@ -3514,7 +3589,7 @@ viveEditor is split into small packages so you load only what you use. This page
 
 | Package | What it does |
 | --- | --- |
-| `viveeditor` | One script that turns textareas into editors, with the toolbar. Also exports `mountEditor`, `upgradeTextarea`, `upgradeAll` and everything from the packages it bundles. |
+| `viveeditor` | One script that turns textareas into editors, with the toolbar. Also exports `mountEditor`, `upgradeTextarea`, `upgradeAll` and everything from the packages it bundles; `viveeditor/mount` builds an editor from only the extensions you pass. |
 | `@viveeditor/core` | Editor engine and extension system built on ProseMirror: schema, commands, HTML and JSON, paste cleaning. No toolbar. |
 | `@viveeditor/ui` | Floating toolbar, selection bubble, `/` menu, panels, File menu and readability meter. |
 
@@ -3573,7 +3648,7 @@ Comments and track changes are in the CDN script; their panel and live collabora
 
 | Package | What it does |
 | --- | --- |
-| `@viveeditor/react` | React component and `useViveEditor` hook |
+| `@viveeditor/react` | React component and `useViveEditor` hook; `@viveeditor/react/core` loads only the extensions you pass |
 | `@viveeditor/vue` | Vue component with `v-model` and `useViveEditor` composable |
 | `@viveeditor/svelte` | Svelte component with `bind:value` and a `use:viveEditor` action |
 | `@viveeditor/angular` | Angular component for `ngModel` and reactive forms |
@@ -3595,6 +3670,8 @@ The PHP packages are installed with Composer and versioned separately. See [Serv
 
 Some packages have more than one entry, so heavy or page-side code stays out of the editor bundle:
 
+- `viveeditor/mount`: `mountEditorCore`, an editor with only the extensions you pass and the toolbar from a `ui` function.
+- `@viveeditor/react/core`: `ViveEditor` and `useViveEditor` with only the extensions you pass.
 - `@viveeditor/ui/extras`: `mentionMenu`, `emojiMenu`, `templateMenu`, `mathTools`, `footnoteTools`, `aiAssistant` and `suggestionMenu`.
 - `@viveeditor/ui/panels`: the panel kit, if you want it in your bundle instead of loaded on first open.
 - `@viveeditor/ext-code-block/highlight`: `CodeHighlight` and `shikiHighlighter`.
@@ -3794,18 +3871,13 @@ The interface includes a readability meter that shows words, sentences, average 
 > How viveEditor versions its packages, what counts as a breaking change from 1.0, how deprecation works and how to upgrade from 0.x.
 
 URL: https://editor.vivepdf.com/en/docs/versioning/
-Last updated: 2026-11-21
+Last updated: 2026-12-03
 
-viveEditor follows semantic versioning with the usual 0.x rule, and all npm packages share one version number. This page explains what may change between versions, what never breaks, and how to pin a version safely.
+viveEditor follows semantic versioning, and all npm packages share one version number. This page explains what may change between versions, what never breaks, and how to pin a version safely.
 
-## The 0.x rule
+## Before 1.0
 
-viveEditor is in 0.x, before its first stable release.
-
-- A breaking change can ship in a minor version, such as 0.1 to 0.2. It is described in that release's notes.
-- Patch versions, such as 0.1.0 to 0.1.1, never break.
-
-Read the release notes before you move to a new minor version. Each version is tagged and published as a [GitHub release](https://github.com/mtvrkan/viveeditor/releases).
+Until 1.0.0, released on 2 December 2026, viveEditor was in 0.x, where a breaking change could ship in a minor version, such as 0.1 to 0.2. The steps to move up are in [Upgrade from 0.x to 1.0](#upgrade-from-0x-to-10).
 
 ## From 1.0
 
@@ -3814,6 +3886,8 @@ From 1.0.0 the usual semantic versioning rules apply:
 - **Major** (1.x to 2.0): the only place for a breaking change. Its release notes list every change and what to do about it.
 - **Minor** (1.1 to 1.2): new features and new options. Code written for an earlier 1.x keeps working.
 - **Patch** (1.1.0 to 1.1.1): bug and security fixes only.
+
+Each version is tagged and published as a [GitHub release](https://github.com/mtvrkan/viveeditor/releases) with its notes.
 
 ### What counts as a breaking change
 
@@ -3850,7 +3924,7 @@ The PHP packages, `viveeditor/sanitizer` and `viveeditor/laravel`, are versioned
 
 ## Stored content stays readable
 
-HTML and JSON saved by any 0.x version stay readable by every later 0.x version. Stored content never needs a migration when you update.
+HTML and JSON saved by any earlier version, 0.x included, stay readable by every later version. Stored content never needs a migration when you update.
 
 The canonical storage format is ProseMirror JSON (`editor.getJSON()`); HTML (`editor.getHTML()`) is a rendering format. You can store either.
 
@@ -3901,7 +3975,7 @@ Stored HTML and JSON need no change. Check these points when you update:
 > Short answers about viveEditor's licence, setup, frameworks, safety, Word support, languages, extras and versions.
 
 URL: https://editor.vivepdf.com/en/docs/faq/
-Last updated: 2026-11-01
+Last updated: 2026-12-03
 
 These are the questions people ask most often before they add viveEditor to a site. Each answer is short; the linked pages have the details.
 
@@ -3961,7 +4035,11 @@ viveEditor targets WCAG 2.2 AA, with full keyboard control and screen reader ann
 
 ## Will an update break my stored content?
 
-No. HTML and JSON saved by any 0.x version stay readable by every later 0.x version. The API itself can still change in a minor version before 1.0.
+No. HTML and JSON saved by any earlier version, 0.x included, stay readable by every later version. From 1.0, only a major version changes the API in a way that breaks existing code.
+
+## Can I bring my content from TipTap?
+
+Yes. viveEditor's JSON uses the same node and mark names as TipTap's StarterKit, so TipTap JSON loads as it is. The few differences, such as text colour marks, are listed on the Frameworks page.
 
 ## Is there a Laravel package?
 

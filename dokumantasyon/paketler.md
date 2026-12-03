@@ -3,7 +3,7 @@
 > viveEditor'ün tüm paketleri, ne işe yaradıkları, hangi giriş noktalarını sundukları ve genel API raporlarının yeri.
 
 URL: https://editor.vivepdf.com/dokumantasyon/paketler/
-Son güncelleme: 2026-11-29
+Son güncelleme: 2026-12-03
 
 viveEditor küçük paketlere bölünmüştür; yalnızca kullandığınızı yüklersiniz. Bu sayfada her paketi, ne yaptığını ve ek giriş noktalarını bulacaksınız. Her npm paketinin genel API'si deponun [`api/` klasöründe](https://github.com/mtvrkan/viveeditor/tree/main/api) kayıtlıdır.
 
@@ -11,7 +11,7 @@ viveEditor küçük paketlere bölünmüştür; yalnızca kullandığınızı y�
 
 | Paket | Ne yapar |
 | --- | --- |
-| `viveeditor` | Textarea'ları araç çubuklu editöre çeviren tek betik. `mountEditor`, `upgradeTextarea`, `upgradeAll` ve içerdiği paketlerin dışa aktardığı her şey de buradan alınabilir. |
+| `viveeditor` | Textarea'ları araç çubuklu editöre çeviren tek betik. `mountEditor`, `upgradeTextarea`, `upgradeAll` ve içerdiği paketlerin dışa aktardığı her şey de buradan alınabilir; `viveeditor/mount` editörü yalnızca verdiğiniz eklentilerle kurar. |
 | `@viveeditor/core` | ProseMirror üzerine kurulu editör motoru ve eklenti sistemi: şema, komutlar, HTML ve JSON, yapıştırma temizliği. Araç çubuğu yoktur. |
 | `@viveeditor/ui` | Yüzen araç çubuğu, seçim balonu, `/` menüsü, paneller, Dosya menüsü ve okunabilirlik göstergesi. |
 
@@ -70,7 +70,7 @@ Yorumlar ve değişiklik izleme CDN betiğinin içindedir; paneli ve canlı işb
 
 | Paket | Ne yapar |
 | --- | --- |
-| `@viveeditor/react` | React bileşeni ve `useViveEditor` kancası |
+| `@viveeditor/react` | React bileşeni ve `useViveEditor` kancası; `@viveeditor/react/core` yalnızca verdiğiniz eklentileri yükler |
 | `@viveeditor/vue` | `v-model` destekli Vue bileşeni ve `useViveEditor` birleşimi |
 | `@viveeditor/svelte` | `bind:value` destekli Svelte bileşeni ve `use:viveEditor` eylemi |
 | `@viveeditor/angular` | `ngModel` ve reaktif formlar için Angular bileşeni |
@@ -92,6 +92,8 @@ PHP paketleri Composer ile kurulur ve ayrı sürümlenir. Bkz. [Sunucuda temizle
 
 Bazı paketlerin birden fazla girişi vardır; böylece ağır kod ya da yalnızca yayın sayfasında gereken kod editör paketinin dışında kalır:
 
+- `viveeditor/mount`: `mountEditorCore`; yalnızca verdiğiniz eklentilerle ve `ui` işlevinden gelen araç çubuğuyla bir editör.
+- `@viveeditor/react/core`: yalnızca verdiğiniz eklentileri yükleyen `ViveEditor` ve `useViveEditor`.
 - `@viveeditor/ui/extras`: `mentionMenu`, `emojiMenu`, `templateMenu`, `mathTools`, `footnoteTools`, `aiAssistant` ve `suggestionMenu`.
 - `@viveeditor/ui/panels`: panel kiti; ilk açılışta yüklenmesi yerine paketinize dahil etmek isterseniz.
 - `@viveeditor/ext-code-block/highlight`: `CodeHighlight` ve `shikiHighlighter`.

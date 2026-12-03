@@ -3,7 +3,7 @@
 > Bir textarea'yı editöre çevirin, editörü herhangi bir öğeye yerleştirin ya da Editor.create ve createUI ile kendiniz kurun.
 
 URL: https://editor.vivepdf.com/dokumantasyon/ilk-editor/
-Son güncelleme: 2026-11-01
+Son güncelleme: 2026-12-03
 
 Bir editörü başlatmanın üç yolu var: formdaki bir textarea'yı editöre çevirmek, `mountEditor` ile herhangi bir öğeye editör yerleştirmek ya da `Editor.create` ve `createUI` ile editörü kendiniz kurmak. Bu sayfa üçünü de gösteriyor; ardından içeriği okumayı, değişiklikleri dinlemeyi, etiketi ve dili ayarlamayı anlatıyor.
 
@@ -98,7 +98,7 @@ const ui = createUI(editor, { locale: 'tr', theme: 'auto' })
 - `editor.isEmpty` belgenin boş olup olmadığını söyler.
 - `editor.setContent(content)` HTML ya da JSON yükler. Geri alma geçmişine girmez.
 
-HTML ya da JSON saklayabilirsiniz. İkisi de sonraki 0.x sürümlerinde okunabilir kalır; bkz. [Sürüm politikası](https://editor.vivepdf.com/dokumantasyon/surum-politikasi/).
+HTML ya da JSON saklayabilirsiniz. İkisi de sonraki her sürümde okunabilir kalır; bkz. [Sürüm politikası](https://editor.vivepdf.com/dokumantasyon/surum-politikasi/).
 
 ## Değişiklikleri dinleyin
 
