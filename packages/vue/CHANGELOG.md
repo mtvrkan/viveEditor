@@ -1,5 +1,12 @@
 # @viveeditor/vue
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies [80ead82]
+  - viveeditor@1.1.0
+
 ## 1.0.0
 
 ### Minor Changes

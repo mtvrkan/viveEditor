@@ -1,6 +1,6 @@
 {
   "name": "@viveeditor/ext-character-count",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Character count and limit extension for viveEditor.",
   "license": "MIT",
   "keywords": [

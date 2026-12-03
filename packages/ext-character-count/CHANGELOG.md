@@ -1,5 +1,12 @@
 # @viveeditor/ext-character-count
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies [80ead82]
+  - @viveeditor/core@1.1.0
+
 ## 1.0.0
 
 ### Patch Changes

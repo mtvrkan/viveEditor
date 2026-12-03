@@ -1,6 +1,6 @@
 {
   "name": "@viveeditor/ext-table",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Table extension for viveEditor: merged cells, column widths, keyboard navigation.",
   "license": "MIT",
   "keywords": [
