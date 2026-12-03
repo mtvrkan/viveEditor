@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
 ### Added
 
 - Ship only the features you use: `viveeditor/mount` (`mountEditorCore`) and `@viveeditor/react/core` build the editor from the core and the extensions you pass, about 69 KB instead of 155 KB with text formatting, links and lists. [2026-12-02]
