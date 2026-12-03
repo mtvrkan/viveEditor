@@ -2,7 +2,7 @@
 key: install
 title: Installation
 description: Add viveEditor with one CDN script or from npm, pick the packages you need and load the right stylesheets.
-updated: 2026-11-23
+updated: 2026-12-03
 ---
 
 You can add viveEditor to a page with one script from a CDN, or install it from npm and build it with your bundler. This page shows both ways, which packages to choose and which stylesheets to load.
@@ -68,6 +68,32 @@ Every feature is a separate package. `@viveeditor/core` is the engine and has no
 npm install @viveeditor/core @viveeditor/ext-basic @viveeditor/ext-list @viveeditor/ui
 ```
 
+Build the editor from them with `mountEditorCore` from `viveeditor/mount`. It loads only `@viveeditor/core` and the extensions you pass, and the toolbar comes from the `ui` function:
+
+```sh
+npm install viveeditor @viveeditor/core @viveeditor/ui @viveeditor/ext-basic @viveeditor/ext-list
+```
+
+```ts
+import '@viveeditor/core/style.css'
+import '@viveeditor/ui/style.css'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+import { createUI } from '@viveeditor/ui'
+import { mountEditorCore } from 'viveeditor/mount'
+
+const host = document.getElementById('editor') as HTMLElement
+
+mountEditorCore(host, {
+  extensions: [...basicExtensions, ...listExtensions],
+  ui: (editor) => createUI(editor, { locale: 'en' }),
+  label: 'Article body',
+  onChange: (html) => console.log(html),
+})
+```
+
+With text formatting, links and lists the editor is about 69 KB with brotli, 114 KB with the toolbar; with every feature it is about 155 KB. In React, `@viveeditor/react/core` does the same; see [Frameworks](/en/docs/frameworks/#only-the-features-you-use).
+
 The full list is on [Packages](/en/docs/packages/).
 
 ## Stylesheets
@@ -95,7 +121,7 @@ Formulas also need KaTeX's own stylesheet, `katex/dist/katex.min.css`.
 
 ## Pin the version
 
-All npm packages are released together with the same version number, so install every viveEditor package at the same version. For the CDN script, always write the exact version (`viveeditor@x.y.z`); its add-ons are checked against fingerprints built into that version. Before 1.0 a minor version can contain breaking changes; see [Versioning](/en/docs/versioning/).
+All npm packages are released together with the same version number, so install every viveEditor package at the same version. For the CDN script, always write the exact version (`viveeditor@x.y.z`); its add-ons are checked against fingerprints built into that version. From 1.0 only a major version contains breaking changes; see [Versioning](/en/docs/versioning/).
 
 ## Next steps
 

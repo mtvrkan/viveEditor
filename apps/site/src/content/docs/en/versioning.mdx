@@ -2,19 +2,14 @@
 key: versioning
 title: Versioning
 description: How viveEditor versions its packages, what counts as a breaking change from 1.0, how deprecation works and how to upgrade from 0.x.
-updated: 2026-11-21
+updated: 2026-12-03
 ---
 
-viveEditor follows semantic versioning with the usual 0.x rule, and all npm packages share one version number. This page explains what may change between versions, what never breaks, and how to pin a version safely.
+viveEditor follows semantic versioning, and all npm packages share one version number. This page explains what may change between versions, what never breaks, and how to pin a version safely.
 
-## The 0.x rule
+## Before 1.0
 
-viveEditor is in 0.x, before its first stable release.
-
-- A breaking change can ship in a minor version, such as 0.1 to 0.2. It is described in that release's notes.
-- Patch versions, such as 0.1.0 to 0.1.1, never break.
-
-Read the release notes before you move to a new minor version. Each version is tagged and published as a [GitHub release](https://github.com/mtvrkan/viveeditor/releases).
+Until 1.0.0, released on 2 December 2026, viveEditor was in 0.x, where a breaking change could ship in a minor version, such as 0.1 to 0.2. The steps to move up are in [Upgrade from 0.x to 1.0](#upgrade-from-0x-to-10).
 
 ## From 1.0
 
@@ -23,6 +18,8 @@ From 1.0.0 the usual semantic versioning rules apply:
 - **Major** (1.x to 2.0): the only place for a breaking change. Its release notes list every change and what to do about it.
 - **Minor** (1.1 to 1.2): new features and new options. Code written for an earlier 1.x keeps working.
 - **Patch** (1.1.0 to 1.1.1): bug and security fixes only.
+
+Each version is tagged and published as a [GitHub release](https://github.com/mtvrkan/viveeditor/releases) with its notes.
 
 ### What counts as a breaking change
 
@@ -59,7 +56,7 @@ The PHP packages, `viveeditor/sanitizer` and `viveeditor/laravel`, are versioned
 
 ## Stored content stays readable
 
-HTML and JSON saved by any 0.x version stay readable by every later 0.x version. Stored content never needs a migration when you update.
+HTML and JSON saved by any earlier version, 0.x included, stay readable by every later version. Stored content never needs a migration when you update.
 
 The canonical storage format is ProseMirror JSON (`editor.getJSON()`); HTML (`editor.getHTML()`) is a rendering format. You can store either.
 

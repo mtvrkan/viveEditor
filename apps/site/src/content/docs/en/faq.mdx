@@ -2,7 +2,7 @@
 key: faq
 title: Frequently asked questions
 description: Short answers about viveEditor's licence, setup, frameworks, safety, Word support, languages, extras and versions.
-updated: 2026-11-01
+updated: 2026-12-03
 faq:
   - q: "Is viveEditor free?"
     a: "Yes. viveEditor is open source under the MIT licence. Image uploads, tables, embeds and Word import and export are all included; there is no paid tier."
@@ -25,7 +25,9 @@ faq:
   - q: "Is it accessible?"
     a: "viveEditor targets WCAG 2.2 AA, with full keyboard control and screen reader announcements. Every editor still needs a label from you."
   - q: "Will an update break my stored content?"
-    a: "No. HTML and JSON saved by any 0.x version stay readable by every later 0.x version. The API itself can still change in a minor version before 1.0."
+    a: "No. HTML and JSON saved by any earlier version, 0.x included, stay readable by every later version. From 1.0, only a major version changes the API in a way that breaks existing code."
+  - q: "Can I bring my content from TipTap?"
+    a: "Yes. viveEditor's JSON uses the same node and mark names as TipTap's StarterKit, so TipTap JSON loads as it is. The few differences, such as text colour marks, are listed on the Frameworks page."
   - q: "Is there a Laravel package?"
     a: "Yes. viveeditor/laravel works with Laravel 12 or newer and PHP 8.4 or newer. It adds a Blade component, serves the editor files from your own site and includes the PHP sanitizer."
 ---

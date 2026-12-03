@@ -2,10 +2,10 @@
 key: frameworks
 title: Çerçeveler
 description: viveEditor'ü React, Vue, Svelte ve Angular'da ya da <vive-editor> form alanı olarak kullanın; sunucu tarafı işleme notlarıyla.
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
-viveEditor'ün React, Vue, Svelte ve Angular için küçük birer bileşen paketi, herhangi bir sayfa için de `<vive-editor>` özel öğesi var. Hepsi tek betikli sürümdeki editörün aynısını, tüm eklentiler ve araç çubuğuyla birlikte verir; kendilerine ait editör mantığı taşımazlar.
+viveEditor'ün React, Vue, Svelte ve Angular için küçük birer bileşen paketi, herhangi bir sayfa için de `<vive-editor>` özel öğesi var. Hepsi tek betikli sürümdeki editörün aynısını, tüm eklentiler ve araç çubuğuyla birlikte verir; kendilerine ait editör mantığı taşımazlar. React'te yalnızca verdiğiniz özellikleri yükleyen bir giriş de var; bkz. [Yalnızca kullandığınız özellikler](#yalnızca-kullandığınız-özellikler).
 
 ## Bütün bileşenlerde ortak olanlar
 
@@ -42,6 +42,42 @@ export function ArticleForm() {
 - Bileşene verilen `ref` size `Editor` nesnesini verir.
 - `useViveEditor(options)` kendi işaretlemeniz için `{ ref, editor }` döndürür; `ref` değerini bir `div` öğesine bağlayın.
 - Bileşen, StrictMode'da olduğu gibi editör hazır olmadan kaldırılırsa editör oluşur oluşmaz kapatılır ve `onReady` hiç çağrılmaz.
+
+### Yalnızca kullandığınız özellikler
+
+`@viveeditor/react`, tek betikli sürüm gibi bütün eklentileri getirir. `@viveeditor/react/core` aynı `ViveEditor` ve `useViveEditor` ile gelir, ama yalnızca verdiğiniz eklentileri yükler; paketinize başka bir şey girmez:
+
+```tsx
+import { useState } from 'react'
+import '@viveeditor/core/style.css'
+import '@viveeditor/ui/style.css'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+import { createUI } from '@viveeditor/ui'
+import { ViveEditor } from '@viveeditor/react/core'
+
+const extensions = [...basicExtensions, ...listExtensions]
+
+export function ArticleForm() {
+  const [html, setHtml] = useState('')
+  return (
+    <ViveEditor
+      extensions={extensions}
+      ui={(editor) => createUI(editor, { locale: 'tr' })}
+      value={html}
+      onChange={setHtml}
+      label="Makale metni"
+    />
+  )
+}
+```
+
+- `extensions` zorunludur. `locale` özelliği yoktur; dili `createUI`'a verin.
+- Araç çubuğu `ui` işlevinden gelir; verilmezse araç çubuğu olmaz.
+- `@viveeditor/core`, `@viveeditor/ui` ve kullandığınız `@viveeditor/ext-*` paketlerini `@viveeditor/react` ile birlikte kurun; `viveeditor/style.css` yerine onların stil dosyalarını yükleyin.
+- Metin biçimlendirme, bağlantılar ve listelerle editör brotli ile yaklaşık 69 KB, araç çubuğuyla 114 KB tutar; tüm özelliklerle yaklaşık 155 KB'tır.
+
+Vue, Svelte, Angular ve `<vive-editor>` için böyle bir giriş henüz yok. React dışında aynı editörü `viveeditor/mount` içindeki `mountEditorCore` kurar; bkz. [Kurulum](/dokumantasyon/kurulum/#yalnızca-gereken-parçalar).
 
 ## Vue
 
@@ -169,6 +205,19 @@ import { cleanContent, createSchema } from '@viveeditor/core'
 const schema = createSchema(announcement)
 const clean = cleanContent(schema, request.body.doc)
 ```
+
+### TipTap JSON
+
+Editörün JSON'u TipTap'in StarterKit'iyle aynı düğüm ve biçim adlarını kullanır (`paragraph`, `heading`, `bulletList`, `orderedList`, `listItem`, `blockquote`, `codeBlock`, `horizontalRule`, `hardBreak`, `bold`, `italic`, `underline`, `strike`, `code`, `link`). Bu yüzden TipTap JSON'u okuyan ya da yazan kod onunla da çalışır; `value`, `setContent` ve `Editor.create` TipTap JSON'unu olduğu gibi alır. Farklar:
+
+| Ne | viveEditor | TipTap |
+| --- | --- | --- |
+| Kökteki `schemaVersion` anahtarı | `getJSON()` yazar | yüklerken yok sayılır |
+| Ek nitelikler (`bulletList.bulletStyle`, `paragraph.textAlign`, …) | yazılır, ayarlanmamışsa `null` | yüklerken yok sayılır |
+| `link` nitelikleri `rel` ve `class` | yüklerken atılır (`rel`, `Link` seçeneklerinden gelir) | yazılır |
+| Metin rengi, vurgu, yazı boyutu ve yazı tipi | `textColor`, `highlight`, `fontSize`, `fontFamily` biçimleri | `textStyle` ve `highlight` |
+
+Editörün eklentilerinin tanımadığı bir düğüm, örneğin `@viveeditor/ext-code-block` olmadan `codeBlock`, içeriği geçersiz kılar (`INVALID_CONTENT`). Test paketi bu uyumu TipTap'in kendisiyle iki yönde de denetler.
 
 ## Gerçek zamanlı işbirliği
 
