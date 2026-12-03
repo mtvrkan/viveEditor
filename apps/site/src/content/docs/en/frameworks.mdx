@@ -2,10 +2,10 @@
 key: frameworks
 title: Frameworks
 description: Use viveEditor in React, Vue, Svelte and Angular, or as a <vive-editor> form field, with notes for server rendering.
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
-viveEditor has a small component package for React, Vue, Svelte and Angular, and a `<vive-editor>` custom element for any page. Each one gives you the same editor as the one-script build, with every extension and the toolbar, and keeps no editor logic of its own.
+viveEditor has a small component package for React, Vue, Svelte and Angular, and a `<vive-editor>` custom element for any page. Each one gives you the same editor as the one-script build, with every extension and the toolbar, and keeps no editor logic of its own. React also has an entry that loads only the features you pass; see [Only the features you use](#only-the-features-you-use).
 
 ## What every component shares
 
@@ -42,6 +42,42 @@ export function ArticleForm() {
 - A `ref` on the component gives you the `Editor`.
 - `useViveEditor(options)` returns `{ ref, editor }` for your own markup: put `ref` on a `div`.
 - If the component unmounts before the editor is ready, as in StrictMode, the editor is destroyed as soon as it exists and `onReady` is never called.
+
+### Only the features you use
+
+`@viveeditor/react` brings every extension, like the one-script build. `@viveeditor/react/core` has the same `ViveEditor` and `useViveEditor`, but loads only the extensions you pass, so your bundle holds nothing else:
+
+```tsx
+import { useState } from 'react'
+import '@viveeditor/core/style.css'
+import '@viveeditor/ui/style.css'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+import { createUI } from '@viveeditor/ui'
+import { ViveEditor } from '@viveeditor/react/core'
+
+const extensions = [...basicExtensions, ...listExtensions]
+
+export function ArticleForm() {
+  const [html, setHtml] = useState('')
+  return (
+    <ViveEditor
+      extensions={extensions}
+      ui={(editor) => createUI(editor, { locale: 'en' })}
+      value={html}
+      onChange={setHtml}
+      label="Article body"
+    />
+  )
+}
+```
+
+- `extensions` is required. There is no `locale` prop: pass the locale to `createUI`.
+- The toolbar comes from the `ui` function; without it there is no toolbar.
+- Install `@viveeditor/core`, `@viveeditor/ui` and the `@viveeditor/ext-*` packages you use next to `@viveeditor/react`, and load their stylesheets instead of `viveeditor/style.css`.
+- With text formatting, links and lists the editor is about 69 KB with brotli, 114 KB with the toolbar; with every feature it is about 155 KB.
+
+Vue, Svelte, Angular and `<vive-editor>` have no such entry yet. Outside React, `mountEditorCore` from `viveeditor/mount` builds the same editor; see [Installation](/en/docs/installation/#only-the-parts-you-need).
 
 ## Vue
 
@@ -169,6 +205,19 @@ import { cleanContent, createSchema } from '@viveeditor/core'
 const schema = createSchema(announcement)
 const clean = cleanContent(schema, request.body.doc)
 ```
+
+### TipTap JSON
+
+The editor's JSON uses the same node and mark names as TipTap's StarterKit (`paragraph`, `heading`, `bulletList`, `orderedList`, `listItem`, `blockquote`, `codeBlock`, `horizontalRule`, `hardBreak`, `bold`, `italic`, `underline`, `strike`, `code`, `link`), so code that reads or writes TipTap JSON works with it, and `value`, `setContent` and `Editor.create` take TipTap JSON as it is. The differences:
+
+| What | viveEditor | TipTap |
+| --- | --- | --- |
+| Root key `schemaVersion` | written by `getJSON()` | ignored when loaded |
+| Extra attributes (`bulletList.bulletStyle`, `paragraph.textAlign`, …) | written, `null` when unset | ignored when loaded |
+| `link` attributes `rel` and `class` | dropped when loaded (`rel` comes from the `Link` options) | written |
+| Text colour, highlight, font size and family | marks `textColor`, `highlight`, `fontSize`, `fontFamily` | `textStyle` and `highlight` |
+
+A node the editor's extensions do not know, such as `codeBlock` without `@viveeditor/ext-code-block`, makes the content invalid (`INVALID_CONTENT`). The test suite checks the compatibility against TipTap itself, in both directions.
 
 ## Collaboration
 

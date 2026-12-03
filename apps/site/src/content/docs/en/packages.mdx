@@ -2,7 +2,7 @@
 key: packages
 title: Packages
 description: Every viveEditor package, what it does, which entry points it has and where its public API report lives.
-updated: 2026-11-29
+updated: 2026-12-03
 ---
 
 viveEditor is split into small packages so you load only what you use. This page lists every package, what it does and its extra entry points. The public API of each npm package is recorded in the [`api/` folder](https://github.com/mtvrkan/viveeditor/tree/main/api) of the repository.
@@ -11,7 +11,7 @@ viveEditor is split into small packages so you load only what you use. This page
 
 | Package | What it does |
 | --- | --- |
-| `viveeditor` | One script that turns textareas into editors, with the toolbar. Also exports `mountEditor`, `upgradeTextarea`, `upgradeAll` and everything from the packages it bundles. |
+| `viveeditor` | One script that turns textareas into editors, with the toolbar. Also exports `mountEditor`, `upgradeTextarea`, `upgradeAll` and everything from the packages it bundles; `viveeditor/mount` builds an editor from only the extensions you pass. |
 | `@viveeditor/core` | Editor engine and extension system built on ProseMirror: schema, commands, HTML and JSON, paste cleaning. No toolbar. |
 | `@viveeditor/ui` | Floating toolbar, selection bubble, `/` menu, panels, File menu and readability meter. |
 
@@ -70,7 +70,7 @@ Comments and track changes are in the CDN script; their panel and live collabora
 
 | Package | What it does |
 | --- | --- |
-| `@viveeditor/react` | React component and `useViveEditor` hook |
+| `@viveeditor/react` | React component and `useViveEditor` hook; `@viveeditor/react/core` loads only the extensions you pass |
 | `@viveeditor/vue` | Vue component with `v-model` and `useViveEditor` composable |
 | `@viveeditor/svelte` | Svelte component with `bind:value` and a `use:viveEditor` action |
 | `@viveeditor/angular` | Angular component for `ngModel` and reactive forms |
@@ -92,6 +92,8 @@ The PHP packages are installed with Composer and versioned separately. See [Serv
 
 Some packages have more than one entry, so heavy or page-side code stays out of the editor bundle:
 
+- `viveeditor/mount`: `mountEditorCore`, an editor with only the extensions you pass and the toolbar from a `ui` function.
+- `@viveeditor/react/core`: `ViveEditor` and `useViveEditor` with only the extensions you pass.
 - `@viveeditor/ui/extras`: `mentionMenu`, `emojiMenu`, `templateMenu`, `mathTools`, `footnoteTools`, `aiAssistant` and `suggestionMenu`.
 - `@viveeditor/ui/panels`: the panel kit, if you want it in your bundle instead of loaded on first open.
 - `@viveeditor/ext-code-block/highlight`: `CodeHighlight` and `shikiHighlighter`.

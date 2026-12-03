@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Docs on the site: building the editor from only the features you use (`mountEditorCore` from `viveeditor/mount`, `@viveeditor/react/core`) on the Installation, Frameworks and Packages pages, TipTap JSON compatibility on the Frameworks page, and a TipTap question in the FAQ, in English and Turkish. [2026-12-03]
+
+### Changed
+
+- Docs on the site: the versioning page, the FAQ and the first-editor page no longer describe viveEditor as 0.x; stored content is promised to stay readable by every later version, and from 1.0 only a major version breaks the API. [2026-12-03]
+
 ## [1.1.0] - 2026-12-03
 
 ### Added

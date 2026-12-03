@@ -2,7 +2,7 @@
 key: install
 title: Kurulum
 description: viveEditor'ü tek bir CDN betiğiyle ya da npm'den kurun, ihtiyacınız olan paketleri seçin ve doğru stil dosyalarını yükleyin.
-updated: 2026-11-23
+updated: 2026-12-03
 ---
 
 viveEditor'ü bir sayfaya CDN'den tek bir betikle ekleyebilir ya da npm'den kurup kendi paketleyicinizle derleyebilirsiniz. Bu sayfa iki yolu, hangi paketleri seçmeniz gerektiğini ve hangi stil dosyalarını yüklemeniz gerektiğini anlatıyor.
@@ -68,6 +68,32 @@ Her özellik ayrı bir pakettir. `@viveeditor/core` motorun kendisidir ve araç 
 npm install @viveeditor/core @viveeditor/ext-basic @viveeditor/ext-list @viveeditor/ui
 ```
 
+Editörü bu paketlerden `viveeditor/mount` içindeki `mountEditorCore` ile kurun. Yalnızca `@viveeditor/core` ile verdiğiniz eklentileri yükler; araç çubuğu `ui` işlevinden gelir:
+
+```sh
+npm install viveeditor @viveeditor/core @viveeditor/ui @viveeditor/ext-basic @viveeditor/ext-list
+```
+
+```ts
+import '@viveeditor/core/style.css'
+import '@viveeditor/ui/style.css'
+import { basicExtensions } from '@viveeditor/ext-basic'
+import { listExtensions } from '@viveeditor/ext-list'
+import { createUI } from '@viveeditor/ui'
+import { mountEditorCore } from 'viveeditor/mount'
+
+const host = document.getElementById('editor') as HTMLElement
+
+mountEditorCore(host, {
+  extensions: [...basicExtensions, ...listExtensions],
+  ui: (editor) => createUI(editor, { locale: 'tr' }),
+  label: 'Makale metni',
+  onChange: (html) => console.log(html),
+})
+```
+
+Metin biçimlendirme, bağlantılar ve listelerle editör brotli ile yaklaşık 69 KB, araç çubuğuyla 114 KB tutar; tüm özelliklerle yaklaşık 155 KB'tır. React'te `@viveeditor/react/core` aynısını yapar; bkz. [Çerçeveler](/dokumantasyon/cerceveler/#yalnızca-kullandığınız-özellikler).
+
 Tam liste [Paketler](/dokumantasyon/paketler/) sayfasında.
 
 ## Stil dosyaları
@@ -95,7 +121,7 @@ Formüller için KaTeX'in kendi stil dosyası `katex/dist/katex.min.css` de gere
 
 ## Sürümü sabitleyin
 
-Tüm npm paketleri aynı sürüm numarasıyla birlikte yayımlanır; bu yüzden viveEditor paketlerinin hepsini aynı sürümde kurun. CDN betiğinde sürümü her zaman tam yazın (`viveeditor@x.y.z`); ek dosyalar o sürüme gömülü parmak izleriyle denetlenir. 1.0'dan önce bir ara sürüm uyumu bozan değişiklik içerebilir; bkz. [Sürüm politikası](/dokumantasyon/surum-politikasi/).
+Tüm npm paketleri aynı sürüm numarasıyla birlikte yayımlanır; bu yüzden viveEditor paketlerinin hepsini aynı sürümde kurun. CDN betiğinde sürümü her zaman tam yazın (`viveeditor@x.y.z`); ek dosyalar o sürüme gömülü parmak izleriyle denetlenir. 1.0'dan itibaren uyumu bozan değişiklikler yalnızca ana sürümlerde gelir; bkz. [Sürüm politikası](/dokumantasyon/surum-politikasi/).
 
 ## Sonraki adımlar
 

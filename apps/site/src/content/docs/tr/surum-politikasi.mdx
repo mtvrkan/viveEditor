@@ -2,19 +2,14 @@
 key: versioning
 title: Sürüm politikası
 description: viveEditor paketlerini nasıl sürümler, 1.0'dan itibaren hangi değişiklik uyumu bozar, kullanımdan kaldırma nasıl işler ve 0.x'ten nasıl geçilir.
-updated: 2026-11-21
+updated: 2026-12-03
 ---
 
-viveEditor, alışılmış 0.x kuralıyla anlamsal sürümlemeyi izler ve tüm npm paketleri tek bir sürüm numarasını paylaşır. Bu sayfa sürümler arasında nelerin değişebileceğini, nelerin hiç bozulmayacağını ve bir sürümü nasıl güvenle sabitleyeceğinizi anlatıyor.
+viveEditor anlamsal sürümlemeyi izler ve tüm npm paketleri tek bir sürüm numarasını paylaşır. Bu sayfa sürümler arasında nelerin değişebileceğini, nelerin hiç bozulmayacağını ve bir sürümü nasıl güvenle sabitleyeceğinizi anlatıyor.
 
-## 0.x kuralı
+## 1.0'dan önce
 
-viveEditor şu anda ilk kararlı sürümünden önceki 0.x aşamasında.
-
-- Uyumu bozan bir değişiklik, 0.1'den 0.2'ye geçiş gibi bir ara sürümde gelebilir ve o sürümün notlarında anlatılır.
-- 0.1.0'dan 0.1.1'e geçiş gibi yama sürümleri hiçbir şeyi bozmaz.
-
-Yeni bir ara sürüme geçmeden önce sürüm notlarını okuyun. Her sürüm etiketlenir ve bir [GitHub sürümü](https://github.com/mtvrkan/viveeditor/releases) olarak yayımlanır.
+viveEditor, 2 Aralık 2026'da yayımlanan 1.0.0'a kadar 0.x aşamasındaydı; bu aşamada uyumu bozan bir değişiklik, 0.1'den 0.2'ye geçiş gibi bir ara sürümde gelebiliyordu. Yükseltme adımları [0.x'ten 1.0'a geçiş](#0xten-10a-geçiş) bölümünde.
 
 ## 1.0'dan itibaren
 
@@ -23,6 +18,8 @@ Yeni bir ara sürüme geçmeden önce sürüm notlarını okuyun. Her sürüm et
 - **Ana sürüm** (1.x'ten 2.0'a): uyumu bozan değişikliklerin geldiği tek yer. Sürüm notları her değişikliği ve ne yapmanız gerektiğini listeler.
 - **Ara sürüm** (1.1'den 1.2'ye): yeni özellikler ve yeni seçenekler. Daha önceki bir 1.x için yazılmış kod çalışmaya devam eder.
 - **Yama sürümü** (1.1.0'dan 1.1.1'e): yalnızca hata ve güvenlik düzeltmeleri.
+
+Her sürüm etiketlenir ve notlarıyla birlikte bir [GitHub sürümü](https://github.com/mtvrkan/viveeditor/releases) olarak yayımlanır.
 
 ### Hangi değişiklik uyumu bozar
 
@@ -59,7 +56,7 @@ PHP paketleri `viveeditor/sanitizer` ve `viveeditor/laravel` ise Composer üzeri
 
 ## Kayıtlı içerik okunabilir kalır
 
-Herhangi bir 0.x sürümüyle kaydedilen HTML ve JSON, sonraki her 0.x sürümünde okunabilir kalır. Güncelleme yaptığınızda kayıtlı içerik için hiçbir zaman taşıma gerekmez.
+0.x dahil önceki herhangi bir sürümle kaydedilen HTML ve JSON, sonraki her sürümde okunabilir kalır. Güncelleme yaptığınızda kayıtlı içerik için hiçbir zaman taşıma gerekmez.
 
 Asıl saklama biçimi ProseMirror JSON'udur (`editor.getJSON()`); HTML (`editor.getHTML()`) bir gösterim biçimidir. İkisinden birini saklayabilirsiniz.
 
