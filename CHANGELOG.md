@@ -2,12 +2,15 @@
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-02
-
 ### Added
 
 - Ship only the features you use: `viveeditor/mount` (`mountEditorCore`) and `@viveeditor/react/core` build the editor from the core and the extensions you pass, about 69 KB instead of 155 KB with text formatting, links and lists. [2026-12-02]
 - Docs: TipTap JSON compatibility in the `@viveeditor/core` README (same node and mark names, TipTap JSON loads as it is, differences listed), checked against TipTap in both directions. [2026-12-02]
+
+## [1.0.0] - 2026-12-02
+
+### Added
+
 - Store documents as JSON: every framework component and `<vive-editor>` take `format="json"` and then give and take the editor's JSON (React `value`/`onChange`, Vue `v-model:json`, Svelte `bind:json`, Angular forms, form-field JSON text); `cleanContent(schema, json)` in `@viveeditor/core` checks stored JSON on a server without a DOM by the editor's own rules. [2026-12-01]
 - Website: a frequently asked questions section on the home page (one answer open at a time, with FAQPage data), a SoftwareApplication entry for search engines, an author on every docs page and a grouped FAQ heading on docs pages. [2026-11-30]
 - Docs: the Angular section explains how to keep a new app's first page under Angular's default 500 kB bundle budget by loading the editor on its own route or with `@defer`. [2026-11-30]
