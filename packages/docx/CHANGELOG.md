@@ -1,5 +1,14 @@
 # @viveeditor/docx
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies [80ead82]
+  - @viveeditor/core@1.1.0
+  - @viveeditor/ext-format@1.1.0
+  - @viveeditor/ext-image@1.1.0
+
 ## 1.0.0
 
 ### Minor Changes

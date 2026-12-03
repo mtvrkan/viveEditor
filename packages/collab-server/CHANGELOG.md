@@ -1,5 +1,14 @@
 # @viveeditor/collab-server
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies [80ead82]
+  - @viveeditor/core@1.1.0
+  - @viveeditor/collab@1.1.0
+  - @viveeditor/ext-comments@1.1.0
+
 ## 1.0.0
 
 ### Minor Changes

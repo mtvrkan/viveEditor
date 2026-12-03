@@ -1,5 +1,32 @@
 # viveeditor
 
+## 1.1.0
+
+### Minor Changes
+
+- 80ead82: Ship only the features you use. New `viveeditor/mount` entry with `mountEditorCore(host, { extensions, ui })`, which loads only `@viveeditor/core` and the extensions you pass; the toolbar comes from a `ui` function such as `(editor) => createUI(editor)`. `mountEditor` is unchanged and now builds on it. New `@viveeditor/react/core` entry with the same `ViveEditor` and `useViveEditor`, where `extensions` is required and the toolbar comes from `ui`. With text formatting, links and lists the editor is about 69 KB brotli (114 KB with the toolbar) instead of 155 KB. The install size does not change yet. The `@viveeditor/core` README documents TipTap JSON compatibility: node and mark names match TipTap's StarterKit, TipTap JSON loads as it is, and the differences are listed; it is checked against TipTap itself in both directions.
+
+### Patch Changes
+
+- Updated dependencies [80ead82]
+  - @viveeditor/core@1.1.0
+  - @viveeditor/collab@1.1.0
+  - @viveeditor/docx@1.1.0
+  - @viveeditor/ext-basic@1.1.0
+  - @viveeditor/ext-code-block@1.1.0
+  - @viveeditor/ext-comments@1.1.0
+  - @viveeditor/ext-embed@1.1.0
+  - @viveeditor/ext-format@1.1.0
+  - @viveeditor/ext-image@1.1.0
+  - @viveeditor/ext-list@1.1.0
+  - @viveeditor/ext-office-paste@1.1.0
+  - @viveeditor/ext-search@1.1.0
+  - @viveeditor/ext-table@1.1.0
+  - @viveeditor/ext-task-list@1.1.0
+  - @viveeditor/ext-track-changes@1.1.0
+  - @viveeditor/markdown@1.1.0
+  - @viveeditor/ui@1.1.0
+
 ## 1.0.0
 
 ### Minor Changes
